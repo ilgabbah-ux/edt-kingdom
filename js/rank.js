@@ -78,35 +78,41 @@ export async function submit(stars, level, rider = 'EDT Kingdom', g = '') {
 
 // ---- gara del weekend: percorso 18 (libero in Giro Easy). Punteggio = id del weekend * 1000 + punti del weekend,
 // così il weekend nuovo supera sempre il vecchio; i punti si leggono con s % 1000, il weekend con s / 1000.
+// Il server scarta i punteggi sopra 150-160 mila (CAP nel foglio): le classifiche settimanali contano le settimane
+// da WK0 in poi, così il numero resta piccolo e la settimana più recente vale sempre di più (il server tiene il migliore).
+// Prima (fino alla v79) si usava il numero intero della settimana (circa 2969 × 1000) e nessun punteggio veniva salvato.
+const WK0 = 2960, WKK = 1000;
+const wkEnc = (w, n) => (w - WK0) * WKK + Math.max(0, Math.min(WKK - 1, Math.round(n)));
+const wkDec = (s) => ({ w: Math.floor(s / WKK) + WK0, n: s % WKK });
 export const WE_MODE = 18;
-const weOf = (d) => ((d.boards && d.boards[WE_MODE]) || []).map((e) => ({ name: e.n, id: Math.floor(e.s / 1000), pts: e.s % 1000, rider: e.r || '' }));
+const weOf = (d) => ((d.boards && d.boards[WE_MODE]) || []).filter(real).map((e) => ({ name: e.n, id: wkDec(e.s).w, pts: wkDec(e.s).n, rider: e.r || '' }));
 export async function weTop() { return weOf(await call({ action: 'top', act: String(WE_MODE) })); }
 export async function weSubmit(id, pts, rider = L`EDT Kingdom weekend`) {
   const name = getNick();
   if (!name || pts <= 0) return null;
-  const d = await call({ action: 'add', act: String(WE_MODE), name, score: id * 1000 + Math.min(999, pts), mode: WE_MODE, rider, time: 0, win: 0, v: '1', k: getCode() });
+  const d = await call({ action: 'add', act: String(WE_MODE), name, score: wkEnc(id, pts), mode: WE_MODE, rider, time: 0, win: 0, v: '1', k: getCode() });
   return { taken: !!d.taken, list: weOf(d) };
 }
 
-// ---- minigiochi: percorso 16. Punteggio = settimana * 100000 + punti fatti nei minigiochi in quella settimana.
+// ---- minigiochi: percorso 16. Punteggio = settimana (da WK0) * 1000 + punti fatti nei minigiochi in quella settimana (max 999).
 export const MINI_MODE = 16;
-const miniOf = (d) => ((d.boards && d.boards[MINI_MODE]) || []).filter(real).map((e) => ({ name: e.n, w: Math.floor(e.s / 100000), pts: e.s % 100000, rider: e.r || '' }));
+const miniOf = (d) => ((d.boards && d.boards[MINI_MODE]) || []).filter(real).map((e) => ({ name: e.n, w: wkDec(e.s).w, pts: wkDec(e.s).n, rider: e.r || '' }));
 export async function miniTop() { return miniOf(await call({ action: 'top', act: String(MINI_MODE) })); }
 export async function miniSubmit(w, pts, rider = 'EDT Kingdom mini') {
   const name = getNick();
   if (!name || pts <= 0) return null;
-  const d = await call({ action: 'add', act: String(MINI_MODE), name, score: w * 100000 + Math.min(99999, pts), mode: MINI_MODE, rider, time: 0, win: 0, v: '1', k: getCode() });
+  const d = await call({ action: 'add', act: String(MINI_MODE), name, score: wkEnc(w, pts), mode: MINI_MODE, rider, time: 0, win: 0, v: '1', k: getCode() });
   return { taken: !!d.taken, list: miniOf(d) };
 }
 
 // ---- forziere di squadra EDT: percorso 17 (libero in Giro Easy). Punteggio = settimana * 10000 + vittorie della settimana.
 export const TEAM_MODE = 17;
-const teamOf = (d) => ((d.boards && d.boards[TEAM_MODE]) || []).map((e) => ({ name: e.n, w: Math.floor(e.s / 10000), wins: e.s % 10000, rider: e.r || '' }));
+const teamOf = (d) => ((d.boards && d.boards[TEAM_MODE]) || []).filter(real).map((e) => ({ name: e.n, w: wkDec(e.s).w, wins: wkDec(e.s).n, rider: e.r || '' }));
 export async function teamTop() { return teamOf(await call({ action: 'top', act: String(TEAM_MODE) })); }
 export async function teamSubmit(w, wins, rider = 'EDT Kingdom team') {
   const name = getNick();
   if (!name || wins <= 0) return null;
-  const d = await call({ action: 'add', act: String(TEAM_MODE), name, score: w * 10000 + Math.min(9999, wins), mode: TEAM_MODE, rider, time: 0, win: 0, v: '1', k: getCode() });
+  const d = await call({ action: 'add', act: String(TEAM_MODE), name, score: wkEnc(w, wins), mode: TEAM_MODE, rider, time: 0, win: 0, v: '1', k: getCode() });
   return { taken: !!d.taken, list: teamOf(d) };
 }
 

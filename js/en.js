@@ -1231,5 +1231,14 @@ export default {
 "<p>La tappa minigioco arriva <b>ogni {0} livelli</b> nuovi. Ti mancano <b>{1}</b> livelli.</p>": "<p>The mini-game stage comes <b>every {0} new levels</b>. <b>{1}</b> levels to go.</p>",
 "Tappa superata: si riparte! La prossima arriva tra {0} livelli.": "Stage cleared: off we go! The next one comes in {0} levels.",
 "Tappa <b>minigioco</b>": "<b>Mini-game</b> stage",
-"la tappa ogni 5 livelli e la classifica": "the stage every 5 levels and the ranking"
+"la tappa ogni 5 livelli e la classifica": "the stage every 5 levels and the ranking",
+"Fuga dalla Forestale": "Ranger getaway",
+"Fermo lì! Moto senza targa sul sentiero: favorisca i documenti… Come sarebbe <b>che scappa</b>?!": "Stop right there! Unregistered bike on the trail: papers, please… What do you mean <b>you're running</b>?!",
+"Tocca lo schermo per <b>saltare</b> i sassi e prendere le birre. Resisti <b>30 secondi</b> senza farti prendere.": "Tap the screen to <b>jump</b> the rocks and grab the beers. Last <b>30 seconds</b> without getting caught.",
+"Tocca la pista per <b>saltare</b>. I sassi ti rallentano e la Forestale si avvicina: tre botte e ti prende.": "Tap the track to <b>jump</b>. Rocks slow you down and the Ranger gets closer: three hits and you're caught.",
+"SALTA!": "JUMP!",
+"Botta!": "Ouch!",
+"Sparito nel bosco senza un graffio… Questo verbale lo scrivo contro ignoti.": "Vanished into the woods without a scratch… I'll file this ticket against person unknown.",
+"Mi è scappato anche stavolta! La prossima volta porto il quad.": "Got away again! Next time I'm bringing the quad.",
+"Preso! Documenti, libretto e quella birra la sequestro io.": "Caught you! Papers, logbook, and I'm confiscating that beer."
 };

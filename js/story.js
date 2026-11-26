@@ -158,10 +158,25 @@ export const STORY = {
     scenes: [
       { img: 'st11_3', cam: 'out', fx: ['fireworks', 'confetti'], narr: { t: L`Dieci regni, mille multe e una revisione passata per miracolo. Al Gusta Ranch si festeggia fino all'alba.`, v: 's_narr35' }, lines: [{ who: 'forestale10', t: L`Revisione superata. Ma non ditelo a nessuno.`, v: 's_forestale18' }, { who: 'gabbah', t: L`EDT per sempre! Tranquilli, era un giro easy!`, v: 's_gabbah12' }] },
     ],
+    end: { t: L`Ma la festa vera deve ancora cominciare: Mirco e il Gabbah compiono gli anni!`, v: 's_narr36' },
+  },
+  fest: {
+    title: L`Capitolo 11`, name: L`Il Mirco e Gabbah Fest`,
+    scenes: [
+      { img: 'st12_1', cam: 'in', fx: ['confetti', 'sparkle'], narr: { t: L`Due compleanni, una sola festa. Sul prato si monta il palco: è il Mirco e Gabbah Fest!`, v: 's_narr37' }, lines: [{ who: 'mirco', t: L`Microfono acceso? Si parte!` }, { who: 'gabbah', t: L`Buon compleanno a noi! Che il Fest abbia inizio!`, v: 's_gabbah13' }] },
+      { img: 'st12_2', cam: 'punch', fx: ['shake'], lines: [{ who: 'forestale11', t: L`Schiamazzi notturni! Il fonometro è nel rosso!` }, { who: 'gabbah', t: L`Ma è solo musica… a tutto volume!`, v: 's_gabbah14' }] },
+    ],
+    end: { t: L`Monta il palco, accendi la griglia… e non farti beccare dal fonometro della Forestale!`, v: 's_narr38' },
+  },
+  festfine: {
+    title: L`Gran finale`, name: L`Tanti auguri, EDT`,
+    scenes: [
+      { img: 'st12_3', cam: 'out', fx: ['fireworks', 'confetti'], narr: { t: L`Undici regni, una torta enorme e una Forestale che balla. Il Fest dell'EDT entra nella leggenda.`, v: 's_narr39' }, lines: [{ who: 'forestale11', t: L`Va bene, va bene… un ballo solo. Poi vi multo.` }, { who: 'gabbah', t: L`EDT per sempre! E l'anno prossimo si rifà!`, v: 's_gabbah15' }] },
+    ],
     end: { t: L`Fine… per ora. Grazie per aver giocato con l'Enduro Drinking Team!`, v: 's_narr8' },
   },
 };
-export const STORY_ORDER = ['intro', 'passo', 'cava', 'finale', 'marocco', 'fine', 'oktober', 'oktofine', 'hallo', 'hallofine', 'natale', 'natalefine', 'capodanno', 'capofine', 'dakar', 'dakarfine', 'gusta', 'gustafine'];
+export const STORY_ORDER = ['intro', 'passo', 'cava', 'finale', 'marocco', 'fine', 'oktober', 'oktofine', 'hallo', 'hallofine', 'natale', 'natalefine', 'capodanno', 'capofine', 'dakar', 'dakarfine', 'gusta', 'gustafine', 'fest', 'festfine'];
 
 let opts = {};
 export function initStory(o) { opts = o; }   // { I, SRC, voiceSrc, duck, canVoice, click }

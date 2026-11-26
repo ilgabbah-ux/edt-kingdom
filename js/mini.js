@@ -106,7 +106,7 @@ function playTrapano() {
   let done = 0, err = 0, score = 0, pos = 0, dir = 1, last = 0, lock = false;
   X.showCard(`<h2>${L`Il trapano di Gusta`}</h2>
     <p class="mini-tip">${L`Tocca <b>TRAPANA!</b> quando la lancetta è nel verde. Al centro vale di più. Tre errori e la gomma è da buttare.`}</p>
-    <div class="trap-tyre" style="background-image:${X.I('o_chiodata1')}"><div id="trStuds"></div></div>
+    <div class="trap-scene" style="background-image:${X.I('mg_banco')}"><div class="trap-tyre" style="background-image:${X.I('o_chiodata1')}"><div id="trStuds"></div></div></div>
     <div class="trap-bar"><i id="trZone"></i><i id="trCore"></i><em id="trPin"></em></div>
     <div class="trap-info"><span id="trDone">0/${TOT}</span><span id="trErr">${'🔩'.repeat(MAXERR)}</span><span id="trScore">0</span></div>
     <div class="row"><button id="trGo" class="btn btn-play">${L`TRAPANA!`}</button></div>`, {});
@@ -196,7 +196,7 @@ function playFuga() {
   const DUR = 30, LIVES = 3;
   X.showCard(`<h2>${L`Fuga dalla Forestale`}</h2>
     <p class="mini-tip">${L`Tocca la pista per <b>saltare</b>. I sassi ti rallentano e la Forestale si avvicina: tre botte e ti prende.`}</p>
-    <div class="fuga-run" id="fgRun"><div class="fg-ground" id="fgGround"></div>
+    <div class="fuga-run" id="fgRun" style="background-image:${X.I('mg_fuga')}"><div class="fg-ground" id="fgGround"></div>
       <i class="fg-cop" id="fgCop" style="background-image:${X.I('forestale')}"></i>
       <i class="fg-moto" id="fgMoto" style="background-image:${X.I('fx_moto')}"></i>
       <div id="fgThings"></div><b class="fg-msg" id="fgMsg"></b></div>

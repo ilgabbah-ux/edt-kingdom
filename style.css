@@ -1293,3 +1293,16 @@ p.small { font-size: 12px; } p.small a { color: #1f5fd6; }
 @keyframes fgmsg { 0% { opacity: 0; transform: translate(-50%, 8px); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -14px); } }
 .fuga-run.shake { animation: fgshake .3s; }
 @keyframes fgshake { 25% { transform: translateX(-5px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
+
+/* v81: sfondi veri dei minigiochi */
+.fuga-run { background: #8fd3ff center bottom/cover no-repeat; }
+.fuga-run::before { display: none; }
+.fg-ground { height: 16%; background: repeating-linear-gradient(90deg, rgba(120,80,40,.0) 0 40px, rgba(90,58,28,.28) 40px 46px, rgba(120,80,40,.0) 46px 64px); border-top: 0; }
+.trap-scene { margin: 0 -6px 10px; padding: 14px 0 8px; border-radius: 14px; border: 3px solid var(--ink); background: #5b4a3a center/cover no-repeat; }
+.trap-scene .trap-tyre { margin: 0 auto; filter: drop-shadow(0 6px 6px rgba(0,0,0,.45)); }
+
+/* v81: Il Mirco e Gabbah Fest */
+#game.fest { background: linear-gradient(180deg, rgba(60,20,70,.46), rgba(255,200,150,.05) 30%, rgba(60,20,70,.22) 70%, rgba(30,8,40,.66)), url('img/map11_bg.webp') center 30%/cover !important; }
+#board.fest .tile.chained::after { background-image: url('img/o_cavi.webp') !important; inset: -2% !important; opacity: .92 !important; }
+#board.fest .ticket { background-image: url('img/o_birrarov.webp'); background-size: 90%; background-position: center; background-repeat: no-repeat; }
+#game.fest #goals .goal[data-t="chain"] { background-color: #e3e6ea !important; }

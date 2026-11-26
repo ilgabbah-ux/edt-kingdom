@@ -192,6 +192,9 @@ export const PAGES = [
   { id: 'gusta', name: L`Il Gusta Ranch`, prize: 750, items: [
     ['gr1', L`Arrivo al Ranch`, 'st11_1', 1], ['gr2', L`La revisione`, 'st11_2', 1], ['gr3', L`Banco del trapano`, 'b_trapano', 1], ['gr4', L`Festa in officina`, 'st11_3', 3],
     ['fo10', L`La Forestale ispettore`, 'forestale10', 2], ['gr5', L`La Bestia Nera`, 'b_bestia', 2], ['gr6', L`Il Tempio del Gusta Ranch`, 'b_tempio', 2], ['gr7', L`Gomme chiodate`, 'o_chiodata2', 1]] },
+  { id: 'fest', name: L`Il Mirco e Gabbah Fest`, prize: 750, items: [
+    ['mf1', L`Si apre il Fest`, 'st12_1', 1], ['mf2', L`Il fonometro`, 'st12_2', 1], ['mf3', L`Il palco del Fest`, 'b_palco11', 1], ['mf4', L`La Forestale balla`, 'st12_3', 3],
+    ['fo11', L`La Forestale del fonometro`, 'forestale11', 2], ['mf5', L`La torta dei compleanni`, 'b_torta11', 2], ['mf6', L`Il trono dei festeggiati`, 'b_trono11', 2], ['mf7', L`Salamella alla griglia`, 'tz10_b', 1]] },
 ];
 const RAR = { 1: [L`Comune`, 10], 2: [L`Rara`, 4], 3: ['D\'oro', 1] };
 const ALL = PAGES.flatMap((p) => p.items.map(([id, name, img, r]) => ({ id, name, img, r, page: p })));
@@ -200,7 +203,7 @@ export const albumCount = () => ALL.filter((s) => X.save.album[s.id]).length;
 export const albumTotal = () => ALL.length;
 // pesca una figurina (le d'oro sono rare); restituisce { s, dup }
 // pagine dell'album di ogni scenario: le figurine che vinci sono quelle dello scenario in cui giochi
-const ZONE_PAGES = [['piloti', 'giro1'], ['forestale', 'momenti'], ['giro2', 'momenti'], ['marocco'], ['okt'], ['hallo'], ['natale'], ['capodanno'], ['dakar'], ['gusta']];
+const ZONE_PAGES = [['piloti', 'giro1'], ['forestale', 'momenti'], ['giro2', 'momenti'], ['marocco'], ['okt'], ['hallo'], ['natale'], ['capodanno'], ['dakar'], ['gusta'], ['fest']];
 export const zonePage = () => Math.max(0, PAGES.findIndex((p) => p.id === (ZONE_PAGES[X.zone ? X.zone() : 0] || ['piloti'])[0]));
 export function drawSticker() {
   const zp = ZONE_PAGES[X.zone ? X.zone() : 0] || ZONE_PAGES[0];

@@ -249,14 +249,14 @@ function goalsFrom(layout = [], tiles = []) {
 
 // difficoltà a onde (come in Royal Match): un livello "Difficile" ogni 10 e un "Super difficile" per regno,
 // con meno mosse e premi più grossi; i 2 livelli dopo sono più facili per rifiatare
-const HARD = new Set([17, 27, 37, 47, 56, 66, 79, 87, 98, 108, 117, 127, 137, 147, 157, 168, 177, 187, 198, 207, 217, 229, 237, 247, 257, 267, 277, 287, 297]);
-const SUPER = new Set([43, 73, 103, 133, 163, 193, 223, 253, 283]);
-export const isHard = (n) => (n > 300 ? n % 10 === 7 || n % 30 === 13 : HARD.has(n) || SUPER.has(n));
-export const isSuper = (n) => (n > 300 ? n % 30 === 13 : SUPER.has(n));
+const HARD = new Set([17, 27, 37, 47, 56, 66, 79, 87, 98, 108, 117, 127, 137, 147, 157, 168, 177, 187, 198, 207, 217, 229, 237, 247, 257, 267, 277, 287, 297, 307, 317, 327]);
+const SUPER = new Set([43, 73, 103, 133, 163, 193, 223, 253, 283, 313]);
+export const isHard = (n) => (n > MAX_LEVEL ? n % 10 === 7 || n % 30 === 13 : HARD.has(n) || SUPER.has(n));
+export const isSuper = (n) => (n > MAX_LEVEL ? n % 30 === 13 : SUPER.has(n));
 export const hardKind = (n) => (SUPER.has(n) ? 2 : HARD.has(n) ? 1 : 0);
 export const isBreather = (n) => !hardKind(n) && n % 5 !== 0 && (hardKind(n - 1) > 0 || hardKind(n - 2) > 0);
 // scenario "naturale" di un livello (1-30 Valle, 31-60 Passo, ...)
-export const natZone = (n) => (n > 300 ? ((n - 301) % 300) % 9 : n > 270 ? 9 : n > 240 ? 8 : n > 210 ? 7 : n > 180 ? 6 : n > 150 ? 5 : n > 120 ? 4 : n > 90 ? 3 : n > 60 ? 2 : n > 30 ? 1 : 0);
+export const natZone = (n) => (n > MAX_LEVEL ? ((n - MAX_LEVEL - 1) % 300) % 9 : n > 300 ? 10 : n > 270 ? 9 : n > 240 ? 8 : n > 210 ? 7 : n > 180 ? 6 : n > 150 ? 5 : n > 120 ? 4 : n > 90 ? 3 : n > 60 ? 2 : n > 30 ? 1 : 0);
 // z = scenario in cui si gioca: se è diverso da quello naturale il livello viene costruito con gli ostacoli di quello scenario,
 // con la difficoltà del numero di livello e le mosse tarate col simulatore (TUNED)
 // ---------- GIRO INFINITO: dopo il 300 i livelli continuano per sempre ----------
@@ -488,6 +488,14 @@ const BOSS_LINES9 = [
   L`Waypoint saltato? Un'ora di penalità e la multa in arabo.`,
   L`La tempesta di sabbia l'ho ordinata io. Buona navigazione!`,
 ];
+const BOSS_LINES11 = [
+  L`Schiamazzi notturni! Il fonometro dice novanta decibel.`,
+  L`Musica dopo mezzanotte? Verbale con dedica.`,
+  L`Salamelle senza licenza: le sequestro. Tutte. Per controllo.`,
+  L`Quella torta ha più candeline del consentito.`,
+  L`Il palco non ha il permesso. E nemmeno il DJ.`,
+  L`Buon compleanno… e tanti verbali!`,
+];
 const BOSS_LINES10 = [
   L`Revisione! Libretto, targa e bollino blu. Subito!`,
   L`Quella marmitta non è omologata. E nemmeno il meccanico.`,
@@ -519,6 +527,7 @@ function partyLevel(n, rng, tier, z) {
     for (const c of [2, 5]) { for (let r = 0; r < 2; r++) if (G[r][c] === '#') G[r][c] = '.'; G[0][c] = 'd'; }
     openForDrops(G);
     drops = 4 + Math.min(2, Math.floor(((n - 1) % 30) / 10));
+    if (z >= 10) drops = Math.min(drops, kind.includes('chain') ? 4 : 5);   // Fest: col simulatore 6 cadute (e cavi) davano 0-6% di vittorie anche con 60 mosse
   }
   let layout = thin(G.map((r) => r.join('')), rng, 18);
   const goals = goalsFrom(layout);
@@ -551,11 +560,11 @@ function bossLevel(n, rng, tier, z) {
   const colors = 6;
   const hp = Math.min(220 + (tier - 3) * 15, 430);   // oltre il livello ~110 la pazienza della Forestale non cresce più
   const layout = makeLayout(rng, tier, z >= 6 ? (rng() < 0.5 ? (z >= 8 ? 'rock' : 'crate') : 'chain') : z === 5 ? (rng() < 0.5 ? 'rock' : 'chain') : z === 4 ? (rng() < 0.5 ? 'crate' : 'chain') : z === 3 ? (rng() < 0.5 ? 'gomme' : 'chain') : rng() < 0.5 ? 'rock' : 'crate', false);
-  const LINES = [BOSS_LINES, BOSS_LINES2, BOSS_LINES3, BOSS_LINES4, BOSS_LINES5, BOSS_LINES6, BOSS_LINES7, BOSS_LINES8, BOSS_LINES9, BOSS_LINES10][Math.min(z, 9)];
+  const LINES = [BOSS_LINES, BOSS_LINES2, BOSS_LINES3, BOSS_LINES4, BOSS_LINES5, BOSS_LINES6, BOSS_LINES7, BOSS_LINES8, BOSS_LINES9, BOSS_LINES10, BOSS_LINES11][Math.min(z, 10)];
   return {
     n, moves: n > 90 ? 42 : 28, colors, boss: { hp, every: 4 },
     goals: [{ type: 'boss', n: hp }], layout,
-    intro: { who: ['forestale', 'forestale2', 'forestale3', 'forestale4', 'forestale5', 'forestale6', 'forestale7', 'forestale8', 'forestale9', 'forestale10'][Math.min(z, 9)], text: LINES[tier % LINES.length] },
+    intro: { who: ['forestale', 'forestale2', 'forestale3', 'forestale4', 'forestale5', 'forestale6', 'forestale7', 'forestale8', 'forestale9', 'forestale10', 'forestale11'][Math.min(z, 10)], text: LINES[tier % LINES.length] },
   };
 }
 function plainLevel(n, rng, tier, z) {
@@ -637,4 +646,4 @@ function makeLayout(rng, tier, kind, holes) {
   return G.map((row) => row.join(''));
 }
 
-export const MAX_LEVEL = 300;
+export const MAX_LEVEL = 330;

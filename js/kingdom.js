@@ -22,6 +22,7 @@ export const CHARS = {
   forestale8: { name: L`La Forestale vigile urbano`, img: 'forestale8' },
   forestale9: { name: L`La Forestale commissario della Dakar`, img: 'forestale9' },
   forestale10: { name: L`La Forestale ispettore della revisione`, img: 'forestale10' },
+  forestale11: { name: L`La Forestale del fonometro`, img: 'forestale11' },
 };
 
 // x,y in percentuale sulla mappa
@@ -243,6 +244,27 @@ const GUSTA = [
   { id: 'tempio', name: L`Tempio del Gusta Ranch`, ix: 50, iy: 25.5, who: 'gabbah',
     text: L`Benvenuti nel regno del nostro disastro! Gas a martello: l'EDT ha la sua officina.` },
 ];
+// Il Mirco e Gabbah Fest (301-330): la festa di compleanno di Mirco e del Gabbah
+const FEST = [
+  { id: 'palco11', name: L`Il palco del Fest`, ix: 50, iy: 63, who: 'mirco',
+    text: L`Prova microfono, uno, due… birra! Il palco è pronto: stasera canta chi è più stonato.` },
+  { id: 'spina11', name: L`Lo spillatore gigante`, ix: 31, iy: 55, who: 'purcello',
+    text: L`Lo spillatore gigante! La schiuma la teniamo: è la parte migliore.` },
+  { id: 'griglia11', name: L`La griglia delle salamelle`, ix: 73, iy: 55, who: 'costa',
+    text: L`Salamelle sulla griglia e fumo fino in Liguria. Se arriva la Forestale, è per il profumo.` },
+  { id: 'tendone11', name: L`Il tendone`, ix: 52, iy: 45, who: 'renard',
+    text: L`Sotto il tendone ci stanno cento persone. Oppure trenta enduristi con le moto.` },
+  { id: 'torta11', name: L`La torta dei compleanni`, ix: 29, iy: 37, who: 'linus',
+    text: L`Una candelina per ogni caduta dell'anno: la torta è diventata un falò.` },
+  { id: 'dj11', name: L`La consolle del DJ`, ix: 71, iy: 39, who: 'miti',
+    text: L`Alla consolle comando io: solo canzoni del Gabbah, a ripetizione.` },
+  { id: 'insegna11', name: L`L'insegna luminosa`, ix: 50, iy: 31, who: 'gabbah',
+    text: L`Il nostro nome in lampadine: si vede da tre valli. Anche dalla Forestale, purtroppo.` },
+  { id: 'bagni11', name: L`I bagni del Fest`, ix: 70, iy: 25, who: 'angelo',
+    text: L`Tre bagni per trecento invitati. Fate la coda e non spingete.` },
+  { id: 'trono11', name: L`Il trono dei festeggiati`, ix: 52, iy: 20, who: 'mirco',
+    text: L`Il trono dei festeggiati! Buon compleanno a noi: il Fest è dell'EDT!` },
+];
 export const ZONES = [
   { id: 'valle', name: L`La Valle`, bg: 'map_bg', boss: 'forestale', from: 1,
     // sentiero sulla mappa (pixel dell'immagine 1280x1280) per la moto che gira
@@ -262,6 +284,7 @@ export const ZONES = [
   { id: 'capodanno', name: L`Capodanno in città`, bg: 'map8_bg', boss: 'forestale8', from: 211, trail: [[600,1275],[590,1180],[560,1080],[510,990],[470,900],[510,820],[600,760],[660,700],[640,620],[590,560],[600,500],[660,450],[650,390],[600,330],[560,290],[600,240],[650,200],[620,170]], buildings: CAPODANNO },
   { id: 'dakar', name: L`La Dakar`, bg: 'map9_bg', boss: 'forestale9', from: 241, trail: [[600,1275],[590,1180],[560,1080],[510,990],[470,900],[510,820],[600,760],[660,700],[640,620],[590,560],[600,500],[660,450],[650,390],[600,330],[560,290],[600,240],[650,200],[620,170]], buildings: DAKAR },
   { id: 'gusta', name: L`Il Gusta Ranch`, bg: 'map10_bg', boss: 'forestale10', from: 271, trail: [[600,1275],[590,1180],[560,1080],[510,990],[470,900],[510,820],[600,760],[660,700],[640,620],[590,560],[600,500],[660,450],[650,390],[600,330],[560,290],[600,240],[650,200],[620,170]], buildings: GUSTA },
+  { id: 'fest', name: L`Il Mirco e Gabbah Fest`, bg: 'map11_bg', boss: 'forestale11', from: 301, trail: [[614,1254],[640,1126],[704,998],[794,896],[806,806],[742,730],[614,666],[512,614],[499,550],[576,499],[717,461],[768,410],[691,358],[576,320],[563,269],[653,218],[704,154]], buildings: FEST },
 ];
 VALLE.forEach((b) => { b.zone = 'valle'; });
 PASSO.forEach((b) => { b.zone = 'passo'; });
@@ -273,6 +296,7 @@ NATALE.forEach((b) => { b.zone = 'natale'; });
 CAPODANNO.forEach((b) => { b.zone = 'capodanno'; });
 DAKAR.forEach((b) => { b.zone = 'dakar'; });
 GUSTA.forEach((b) => { b.zone = 'gusta'; });
-export const BUILDINGS = [...VALLE, ...PASSO, ...CAVA, ...MAROCCO, ...OKTOBER, ...HALLO, ...NATALE, ...CAPODANNO, ...DAKAR, ...GUSTA];
+FEST.forEach((b) => { b.zone = 'fest'; });
+export const BUILDINGS = [...VALLE, ...PASSO, ...CAVA, ...MAROCCO, ...OKTOBER, ...HALLO, ...NATALE, ...CAPODANNO, ...DAKAR, ...GUSTA, ...FEST];
 // zona di un livello: 0 = Valle, 1 = Passo, 2 = Cava
-export const zoneOfLevel = (n) => (n > 240 ? 8 : n > 210 ? 7 : n > 180 ? 6 : n > 150 ? 5 : n > 120 ? 4 : n > 90 ? 3 : n > 60 ? 2 : n > 30 ? 1 : 0);
+export const zoneOfLevel = (n) => (n > 300 ? 10 : n > 270 ? 9 : n > 240 ? 8 : n > 210 ? 7 : n > 180 ? 6 : n > 150 ? 5 : n > 120 ? 4 : n > 90 ? 3 : n > 60 ? 2 : n > 30 ? 1 : 0);

@@ -9,7 +9,8 @@ const GAMES = ['trapano', 'memory'];
 const NAMES = () => ({ trapano: L`Il trapano di Gusta`, memory: L`Memory dei piloti` });
 const ICONS = { trapano: 'b_trapano', memory: 'c_gabbah' };
 const dayNo = () => { const d = new Date(); return Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000); };
-export const todayGame = () => GAMES[dayNo() % GAMES.length];
+// i giochi si alternano a ogni tappa (prima andavano a giorni: chi giocava a giorni alterni vedeva sempre lo stesso)
+export const todayGame = () => GAMES[(((X && X.save.mini && X.save.mini.plays) || 0) + 1) % GAMES.length];
 const weekNo = () => Math.floor((Date.now() / 86400000 + 3) / 7);   // settimane che iniziano il lunedì (come la squadra)
 
 function st() {

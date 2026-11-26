@@ -55,7 +55,29 @@ let MULTA_URI = I('o_multa');
 const CHAIN_K = ['chain', 'ice', 'tape', 'sand', 'garland', 'web', 'lights', 'streamers', 'straps', 'welds', 'cables'];
 const MULTA_K = ['multa', 'multa', 'multa', 'water', 'bill', 'potion', 'coal', 'ticket', 'sandstorm', 'oilspill', 'beerspill'];
 // musica di partita per scenario
-const zoneTrack = (z) => ({ 4: 'okt', 5: 'hall', 6: 'xmas', 7: 'nye', 8: 'dakar', 9: 'gusta', 10: 'fest' }[z] || 'game');
+const baseTrack = (z) => ({ 4: 'okt', 5: 'hall', 6: 'xmas', 7: 'nye', 8: 'dakar', 9: 'gusta', 10: 'fest' }[z] || 'game');
+// più canzoni del Gabbah per ogni mondo, una diversa a ogni livello (scelte con lui il 26/11)
+const ZONE_SONGS = {
+  0: ['m_s_bosco', 'm_s_giroeasy', 'm_s_reign'],
+  1: ['m_s_kickdust', 'm_s_notcrime', 'm_s_supereroi'],
+  2: ['m_s_mudmonster', 'm_s_mudcritter', 'm_s_fango'],
+  3: ['m_s_caldo', 'm_s_checalor', 'm_s_leventino'],
+  4: ['okt', 'm_s_prosecco', 'm_s_ultimo', 'm_s_spritz'],
+  5: ['hall', 'm_s_halloween', 'm_s_ethereal', 'm_s_eurozero'],
+  6: ['xmas', 'm_s_jingle', 'm_s_xmadness', 'm_s_xmasedt'],
+  7: ['nye', 'm_s_dadomani', 'm_s_nonvoglio', 'm_s_disgelo'],
+  8: ['dakar', 'm_s_sardo', 'm_s_bubi', 'm_s_re4x4'],
+  9: ['gusta', 'm_s_gasmartello', 'm_s_gamba'],
+  10: ['fest', 'm_s_cisiamo', 'm_s_palincana', 'm_s_suka'],
+};
+function zoneTrack(z, n = 0) {
+  const list = ZONE_SONGS[z]; if (!list) return baseTrack(z);
+  const at = (i) => list[((i % list.length) + list.length) % list.length];
+  const pick = at(n), next = at(n + 1);
+  if (next.startsWith('m_')) AU.preloadSong(next);   // la prossima la scarica già adesso
+  if (!pick.startsWith('m_') || AU.musicReady(pick)) return pick;
+  AU.preloadSong(pick); return baseTrack(z);          // non ancora scaricata: intanto la musica solita del mondo
+}
 const VELOX_URI = I('o_autovelox'), GOMME_URI = I('o_gomme'), DROP_URI = I('o_fusto');
 
 // ---------- salvataggio ----------
@@ -2984,7 +3006,7 @@ async function startLevel(n, extras = [], resume = null, challenge = false) {
   bf.classList.remove('beaten', 'angry', 'hit');
   if (G.boss) bf.style.backgroundImage = FORESTALE_URI;
   showScreen('game');
-  AU.playMusic(lv.boss ? 'boss' : zoneTrack(lvZone(n)));
+  AU.playMusic(lv.boss ? 'boss' : zoneTrack(lvZone(n), n));
   layout();
   { const pk = document.querySelector('#peek i'); if (pk) pk.style.backgroundImage = G.buddyObj ? I('c_' + G.buddyObj.id) : I(CHARS[V.me().who].img); $('#peek').classList.toggle('bud', !!G.buddyObj); }
   buildBoardDOM();
@@ -3117,6 +3139,7 @@ function goHome(quiet = false) {
   AU.tense(false); clearHint(); clearPreview(); forceZone = null;
   showScreen('home');
   AU.playMusic(homeTrack());
+  try { zoneTrack(lvZone(save.level), save.level); } catch { /* */ }   // scarica già la canzone del prossimo livello
   renderHome();
   if (pendingStar) setTimeout(flyStarToCounter, 350);
   else if (G.autoBuild) { G.autoBuild = false; if (save.stars >= stepCost() && nextBuilding()) setTimeout(() => tryBuild(), 450); }
@@ -3278,7 +3301,7 @@ function bindToggles() {
     if (!b) return;
     b.onclick = () => { save[key] = !save[key]; persist(); apply(save[key]); b.classList.toggle('on', save[key]); sfx.click(); if (key === 'vibra' && save.vibra) { try { navigator.vibrate && navigator.vibrate(40); } catch { /* */ } } };
   };
-  flip('tMusic', 'music', (v) => { AU.setMusic(v); if (v) AU.playMusic($('#game').classList.contains('active') ? (G.boss ? 'boss' : G.level ? zoneTrack(lvZone(G.level.n)) : 'game') : homeTrack()); });
+  flip('tMusic', 'music', (v) => { AU.setMusic(v); if (v) AU.playMusic($('#game').classList.contains('active') ? (G.boss ? 'boss' : G.level ? zoneTrack(lvZone(G.level.n), G.level.n) : 'game') : homeTrack()); });
   flip('tSfx', 'sfx', AU.setSfx);
   flip('tVib', 'vibra', FX.setVibra);
   flip('tVoice', 'voice', () => {});
@@ -3446,6 +3469,7 @@ document.addEventListener('visibilitychange', () => AU.pause(document.hidden));
 initInput();
 renderHome();
 AU.playMusic(homeTrack());
+setTimeout(() => { try { zoneTrack(lvZone(save.level), save.level); } catch { /* */ } }, 1500);
 preload.then(() => { const l = $('#loading'); if (l) { l.classList.add('done'); setTimeout(() => l.remove(), 400); } });
 const firstStory = !save.story.intro;
 const offerEvent = () => { const ep = V.eventProgress(); if (!ep || save.evSeen === ep.st.id) return false; save.evSeen = ep.st.id; persist(); V.openEvent(); return true; };

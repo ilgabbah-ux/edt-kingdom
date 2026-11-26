@@ -158,7 +158,7 @@ function loadBuf(n) {
   if (bufs[n] || loading[n] || !ensure()) return loading[n];
   loading[n] = fetch(fileSrc(n)).then((r) => { if (!r.ok) throw new Error('x'); return r.arrayBuffer(); })
     .then((a) => new Promise((res, rej) => ctx.decodeAudioData(a, res, rej)))
-    .then((b) => { bufs[n] = b; if (wantTrack && timer && (FILES[wantTrack] === n || (wantTrack === 'game' && n.startsWith('m_game')))) { gameFlip = !gameFlip; startTrack(wantTrack); } return b; })
+    .then((b) => { bufs[n] = b; if (wantTrack && timer && (FILES[wantTrack] === n || wantTrack === n || (wantTrack === 'game' && n.startsWith('m_game')))) { gameFlip = !gameFlip; startTrack(wantTrack); } return b; })
     .catch(() => null);
   return loading[n];
 }
@@ -171,7 +171,7 @@ function stopSrc() {
 function startTrack(name) {
   stopTimer(); stopSrc();
   if (!state.music || !unlocked || !ensure()) return;
-  let f = FILES[name];
+  let f = FILES[name] || (name.startsWith('m_') ? name : null);   // le canzoni del Gabbah si chiamano col nome del file
   if (name === 'game') { gameFlip = !gameFlip; f = gameFlip ? 'm_game_a' : 'm_game_b'; if (!bufs[f]) f = bufs.m_game_a ? 'm_game_a' : f; }
   if (f && bufs[f]) {
     srcNode = ctx.createBufferSource(); srcNode.buffer = bufs[f]; srcNode.loop = true; tenseOn = false;
@@ -196,10 +196,13 @@ export function winJingle() {
 function stopTimer() { if (timer) { clearInterval(timer); timer = 0; } }
 export function playMusic(name) {
   if (wantTrack === name && (timer || srcNode)) return;
-  wantTrack = name;
+  wantTrack = name; try { window.__track = name; } catch { /* */ }
   if (ctx) musicBus.gain.setTargetAtTime(0, ctx.currentTime, 0.08);
   setTimeout(() => { startTrack(name); if (ctx && state.music) musicBus.gain.setTargetAtTime(0.32, ctx.currentTime, 0.3); }, 180);
 }
+// canzoni a rotazione: il gioco chiede se è già pronta e intanto la scarica per la prossima volta
+export const musicReady = (n) => !!bufs[n];
+export function preloadSong(n) { loadBuf(n); }
 export function stopMusic() { wantTrack = null; stopTimer(); stopSrc(); }
 // ultime mosse: la musica accelera un po' (e torna normale a fine livello)
 let tenseOn = false;

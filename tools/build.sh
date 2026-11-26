@@ -6,14 +6,14 @@ npx -y esbuild@0.24.0 js/game.js --bundle --format=iife --minify --target=es2017
 V=$(date +%s)
 {
   echo "const CACHE = 'edtk-$V';"
-  printf "const FILES = ['./', 'index.html', 'style.css?v=81', 'game.min.js?v=81', 'manifest.json', 'icon2-192.png', 'icon2-512.png', 'icon2-mask.png'"
+  printf "const FILES = ['./', 'index.html', 'style.css?v=82', 'game.min.js?v=82', 'manifest.json', 'icon2-192.png', 'icon2-512.png', 'icon2-mask.png'"
   # all'installazione solo l'essenziale; storia, voci e musica si salvano la prima volta che servono
   for f in img/*.webp fonts/*.woff2; do case "$f" in img/st*) ;; *) printf ", '%s'" "$f";; esac; done
   echo "];"
   # tutto il resto (storia, voci, musiche) si scarica in sottofondo dopo l'installazione: così il gioco va anche senza campo
   echo "const MEDIA = 'edtk-media-$(ls -l img/st*.webp audio/*.mp3 | md5sum | cut -c1-8)';"
   printf "const LATE = ["
-  sep=""; for f in img/st*.webp audio/*.mp3; do printf "%s'%s'" "$sep" "$f"; sep=", "; done
+  sep=""; for f in img/st*.webp audio/*.mp3; do case "$f" in audio/m_s_*) continue;; esac; printf "%s'%s'" "$sep" "$f"; sep=", "; done   # le canzoni a rotazione (m_s_) si salvano solo quando si suonano
   echo "];"
   cat <<'JS'
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });

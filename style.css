@@ -1383,3 +1383,10 @@ p.small { font-size: 12px; } p.small a { color: #1f5fd6; }
 .sf-ic{display:inline-block;width:26px;height:26px;vertical-align:middle;margin-right:6px;background:center/contain no-repeat}
 .sf-lv{text-align:center;font-size:14px;margin:8px 0;opacity:.9}
 .sfbtn span{filter:drop-shadow(0 0 4px #ff3d00)}
+/* v88 Sfida online */
+.sf-friend{display:block;width:100%;margin:6px 0 2px;background:linear-gradient(#ff8a1e,#e0450a);color:#fff;box-shadow:0 4px 0 #8a2600}
+.sf-link{background:#fff;border:2px dashed #c9b27a;border-radius:10px;padding:8px;font-size:13px;word-break:break-all;text-align:center;margin:8px 0;user-select:all;-webkit-user-select:all}
+.sf-wa{background:linear-gradient(#3ddc6b,#1a9e45);color:#fff;box-shadow:0 4px 0 #0c6229;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.sf-wait{text-align:center;font-weight:800;margin:10px 0}
+.sf-wait i{display:inline-block;width:14px;height:14px;border:3px solid #e0450a;border-right-color:transparent;border-radius:50%;margin-right:8px;vertical-align:-2px;animation:sfspin .8s linear infinite}
+@keyframes sfspin{to{transform:rotate(360deg)}}

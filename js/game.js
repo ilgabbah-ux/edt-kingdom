@@ -3497,7 +3497,7 @@ const firstStory = !save.story.intro;
 const offerEvent = () => { const ep = V.eventProgress(); if (!ep || save.evSeen === ep.st.id) return false; save.evSeen = ep.st.id; persist(); V.openEvent(); return true; };
 const goParam = (() => { try { return new URLSearchParams(location.search).get('go'); } catch { return null; } })();
 const startup = async () => { if (/[?&]stats\b/.test(location.search)) { openStats(); return; } updateBadge();
-  if (isStandalone() && !save.appBonus) { await new Promise((r) => appFirstRun(r)); } if (await V.readProgressLink()) return; if (V.readGift()) return; if (currentZone().id === 'oktober' && !save.story.oktober && save.story.marocco) { if (!save.story.fine) await showStory('fine'); await showStory('oktober'); viewZone = null; renderHome(); }
+  if (isStandalone() && !save.appBonus) { await new Promise((r) => appFirstRun(r)); } if (SFIDA.readLink()) return; if (await V.readProgressLink()) return; if (V.readGift()) return; if (currentZone().id === 'oktober' && !save.story.oktober && save.story.marocco) { if (!save.story.fine) await showStory('fine'); await showStory('oktober'); viewZone = null; renderHome(); }
   if (currentZone().id === 'hallo' && !save.story.hallo && save.story.oktober) { if (!save.story.oktofine) await showStory('oktofine'); await showStory('hallo'); viewZone = null; renderHome(); }
   for (const [zid, prev, pre] of [['natale', 'hallo', 'hallofine'], ['capodanno', 'natale', 'natalefine'], ['dakar', 'capodanno', 'capofine'], ['gusta', 'dakar', 'dakarfine'], ['fest', 'gusta', 'gustafine']]) if (currentZone().id === zid && !save.story[zid] && save.story[prev]) { if (!save.story[pre]) await showStory(pre); await showStory(zid); viewZone = null; renderHome(); } if (goParam === 'album') { V.openAlbum(V.zonePage()); return; } if (goParam === 'gioca' && !checkDaily()) { openLevel(); return; } if (!offerResume() && !V.offerChallenge() && !checkDaily()) offerEvent(); };
 if (save.welcomed && firstStory) preload.then(() => setTimeout(async () => { await showStory('intro'); startup(); }, 500));
@@ -3505,7 +3505,8 @@ else if (save.welcomed) setTimeout(startup, 600);
 if (!save.welcomed) {
   save.welcomed = true; persist();
   // primo minuto: storia (saltabile) e poi dritti nel livello 1, oppure nella sfida dell'amico
-  if (/[?&]salva=/.test(location.search)) preload.then(() => V.readProgressLink());
+  if (/[?&]duello=/.test(location.search)) preload.then(() => setTimeout(() => SFIDA.readLink(), 400));
+  else if (/[?&]salva=/.test(location.search)) preload.then(() => V.readProgressLink());
   else preload.then(() => setTimeout(async () => { if (isStandalone()) { await new Promise((r) => appFirstRun(r)); if (save.level > 1) return; } await showStory('intro'); if (!V.offerChallenge()) { startLevel(1); toast(L`Scambia due tessere vicine!`, 1600); } }, 500));
 }
 

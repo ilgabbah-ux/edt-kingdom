@@ -147,7 +147,7 @@ class Board {
   send(n) {
     if (n <= 0) return;
     const cancel = Math.min(this.pend, n); this.pend -= cancel; n -= cancel;   // prima pago le mie multe
-    if (n > 0 && this.foe) { this.foe.pend += n; this.ui && this.ui.event(this, 'send', n); }
+    if (n > 0) { if (this.sendHook) this.sendHook(n); else if (this.foe) this.foe.pend += n; this.ui && this.ui.event(this, 'send', n); }
   }
   update(dt, fallInt) {
     if (this.dead) return;
@@ -165,6 +165,20 @@ class Board {
     if (this.tm > 0) return;
     if (this.state === 'resolve') this.resolveStep();
     else if (this.state === 'wait') { if (!this.spawn()) this.ui && this.ui.event(this, 'dead'); }
+  }
+  // stato compatto per l'online: 72 caselle | pezzo in caduta | multe in arrivo
+  snap() {
+    const e = (v) => (v == null ? '.' : String(v));
+    const c = this.cur ? [this.cur.r, this.cur.c, this.cur.o, e(this.cur.a), e(this.cur.b)].join(',') : '';
+    return this.g.map((row) => row.map(e).join('')).join('') + '|' + c + '|' + this.pend;
+  }
+  load(str) {
+    const d = (ch) => (ch === '.' ? null : /\d/.test(ch) ? +ch : ch);
+    const [g, c, p] = String(str).split('|');
+    if (!g || g.length !== ROWS * COLS) return;
+    for (let r = 0; r < ROWS; r++) for (let k = 0; k < COLS; k++) this.g[r][k] = d(g[r * COLS + k]);
+    if (c) { const [r, cc, o, a, b] = c.split(','); this.cur = { r: +r, c: +cc, o: +o, a: d(a), b: d(b) }; } else this.cur = null;
+    this.pend = +p || 0;
   }
   height() { for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (this.g[r][c] != null) return ROWS - r; return 0; }
 }
@@ -288,21 +302,23 @@ export function openSfida() {
       <p>${L`Perde chi arriva in cima.`}</p>
     </div>
     <div class="sf-lv">${L`Forestale livello`} <b>${s.lv}</b> · ${L`vinte`} ${s.w} · ${L`perse`} ${s.l}</div>
+    <button id="sfFriend" class="btn sf-friend">${L`🥊 Sfida un amico online`}</button>
     <div class="row"><button id="sfClose" class="btn btn-gray">${L`Dopo`}</button><button id="sfGo" class="btn btn-play">${L`Sfida la Forestale`}</button></div>`,
-  { sfClose: X.hideCard, sfGo: () => { X.sfx.click(); X.hideCard(); start(); } });
+  { sfClose: X.hideCard, sfGo: () => { X.sfx.click(); X.hideCard(); start(); }, sfFriend: () => { X.sfx.click(); createChallenge(); } });
 }
 
-function start() {
+function start(on = null) {
   stopGame();
-  const s = st(), seed = (Math.random() * 1e9) | 0;
-  const me = new Board(seed, X.nick() || L`Tu`), op = new Board(seed, L`La Forestale`);
+  const s = st(), seed = on ? on.seed : (Math.random() * 1e9) | 0;
+  const me = new Board(seed, myName()), op = new Board(seed, on ? on.foe : L`La Forestale`);
   me.foe = op; op.foe = me;
-  const bot = new Bot(op, s.lv);
+  const bot = on ? null : new Bot(op, s.lv);
+  if (on) netStart(me, op);
   const el = document.createElement('div'); el.id = 'sfida';
   el.style.backgroundImage = X.has('mg_arena') ? X.I('mg_arena') : X.I('map11_bg');
   el.innerHTML = `<div class="sf-top"><button class="sf-x" id="sfQuit">✕</button>
       <div class="sf-who me"><b>${esc(me.name)}</b><small id="sfPm"></small></div><b class="sf-vs">VS</b>
-      <div class="sf-who op"><span style="background-image:${X.I('forestale')}"></span><b>${L`Forestale`} <i>Lv ${s.lv}</i></b><small id="sfPo"></small></div></div>
+      <div class="sf-who op">${on ? `<b>${esc(op.name)} <i>online</i></b>` : `<span style="background-image:${X.I('forestale')}"></span><b>${L`Forestale`} <i>Lv ${s.lv}</i></b>`}<small id="sfPo"></small></div></div>
     <div class="sf-field">
       <div class="sf-b me" id="sfBm"><canvas id="sfCm"></canvas><div class="sf-fx" id="sfFm"></div></div>
       <div class="sf-side"><small>${L`Prossimi`}</small><canvas id="sfNext" width="60" height="130"></canvas>
@@ -333,7 +349,7 @@ function start() {
       else if (k === 'bomb') { X.sfx.boom(); popTxt(b, L`BOMBA!`, 'bomb'); b.shake = 0.4; }
       else if (k === 'send') popTxt(b, L`+${n} multe!`, 'send');
       else if (k === 'garbage') { if (mine) X.sfx.ticket(); b.shake = 0.25; }
-      else if (k === 'dead') end(b !== me);
+      else if (k === 'dead') { if (b === me && net) netPut('f' + net.role, 1); end(b !== me); }
     },
   };
   me.ui = ui; op.ui = ui;
@@ -369,9 +385,9 @@ function start() {
     if (k) { e.preventDefault(); act(k); }
   };
   addEventListener('keydown', onKey);
-  el.querySelector('#sfQuit').onclick = () => { X.sfx.click(); if (game && !game.over) end(false, true); };
+  el.querySelector('#sfQuit').onclick = () => { X.sfx.click(); if (game && !game.over) { if (net) netPut('f' + net.role, 1); end(false, true); } };
 
-  game = { me, op, bot, el, el0: 0, last: 0, raf: 0, onKey, count: 3, pause: true, over: false };
+  game = { me, op, bot, on, el, el0: 0, last: 0, raf: 0, onKey, count: 3, pause: true, over: false };
   const pm = el.querySelector('#sfPm'), po = el.querySelector('#sfPo'), cnt = el.querySelector('#sfCount');
   const pendTxt = (b) => (b.pend ? '🧾×' + b.pend : '');
   X.sfx.whistle();
@@ -384,14 +400,15 @@ function start() {
       if (game.count <= 0) { game.pause = false; setTimeout(() => cnt.remove(), 500); }
     } else if (!game.over && !document.hidden) {
       game.el0 += dt;
-      const fallInt = Math.max(0.16, 0.85 - game.el0 * 0.0055)   // 28/11: più calma, il massimo arriva dopo circa 2 minuti;   // sempre più veloce
-      me.update(dt, fallInt); bot.update(dt); op.update(dt, fallInt);
+      const fallInt = Math.max(0.16, 0.85 - game.el0 * 0.0055);   // 28/11: più calma, il massimo arriva dopo circa 2 minuti
+      me.update(dt, fallInt); if (bot) { bot.update(dt); op.update(dt, fallInt); }
     }
     for (const [b, cv] of [[me, cm], [op, co]]) {
       if (b.shake > 0) { b.shake -= dt; cv.style.transform = `translate(${(Math.random() - 0.5) * 8}px,${(Math.random() - 0.5) * 6}px)`; } else cv.style.transform = '';
     }
     draw(cm, me, true); draw(co, op, false); drawNext(nx, me);
     pm.textContent = pendTxt(me); po.textContent = pendTxt(op);
+    if (net) netTick(t);
     game.raf = requestAnimationFrame(loop);
   };
   game.raf = requestAnimationFrame(loop);
@@ -411,9 +428,10 @@ function stopGame() {
   cancelAnimationFrame(game.raf); removeEventListener('keydown', game.onKey);
   game.el.remove(); game = null;
 }
-function end(win, quit = false) {
+function end(win, quit = false, gone = false) {
   if (!game || game.over) return;
   game.over = true;
+  if (game.on) return endOnline(win, quit, gone);
   const s = st(), lv = s.lv;
   let coins;
   if (win) { coins = 30 + lv * 10; s.w++; s.lv = Math.min(10, lv + 1); s.best = Math.max(s.best || 1, s.lv); X.sfx.win(); }
@@ -429,5 +447,125 @@ function end(win, quit = false) {
       <div class="row"><button id="sfOut" class="btn btn-gray">${L`Basta così`}</button><button id="sfAgain" class="btn btn-play">${L`Rivincita`}</button></div>`,
     { sfOut: () => { X.hideCard(); X.refreshHome(); }, sfAgain: () => { X.sfx.click(); X.hideCard(); start(); } });
   }, quit ? 0 : 1400);
+}
+
+// ---------------- online 1 contro 1 (Firebase Realtime Database, progetto edt-kingdom) ----------------
+// Ogni sfida è /sfide/<id>: t, seed, a {n}, b {n}; durante la partita sa/sb (campo), ga/gb (multe mandate in totale),
+// fa/fb (ha perso o è uscito), r (id della rivincita). Lettura dal vivo con EventSource, scrittura con fetch.
+const DB = 'https://edt-kingdom-default-rtdb.europe-west1.firebasedatabase.app/sfide/';
+let net = null;          // { id, role, foe, es, m (copia dei dati), sent, recv, last, lastPut, seen }
+const myName = () => (X.nick() || L`Pilota`).slice(0, 18);
+const newId = () => Array.from({ length: 8 }, () => 'abcdefghijkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 32)]).join('');
+const req = (path, method, val) => fetch(DB + path + '.json', { method, body: val === undefined ? undefined : JSON.stringify(val) }).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); });
+function netPut(k, v) { if (net) req(net.id + '/' + k, 'PUT', v).catch(() => {}); }
+function listen(id, onChange) {
+  const es = new EventSource(DB + id + '.json'), box = { m: {} };
+  const set = (path, data, merge) => {
+    const keys = path.split('/').filter(Boolean);
+    if (!keys.length) { box.m = merge ? { ...box.m, ...data } : (data || {}); return; }
+    let o = box.m; for (const k of keys.slice(0, -1)) o = o[k] = o[k] && typeof o[k] === 'object' ? o[k] : {};
+    const last = keys[keys.length - 1];
+    if (merge) o[last] = { ...(o[last] || {}), ...data }; else if (data === null) delete o[last]; else o[last] = data;
+  };
+  for (const ev of ['put', 'patch']) es.addEventListener(ev, (e) => { try { const d = JSON.parse(e.data); set(d.path, d.data, ev === 'patch'); onChange(box.m); } catch { /* */ } });
+  return es;
+}
+const closeNet = () => { if (net && net.es) net.es.close(); net = null; };
+const linkOf = (id) => location.origin + location.pathname + '?duello=' + id;
+
+async function createChallenge(prevId = null, foe = null) {
+  closeNet();
+  const id = newId(), seed = (Math.random() * 1e9) | 0;
+  try { await req(id, 'PUT', { t: Date.now(), seed, a: { n: myName() } }); } catch { X.showCard(`<h2>${L`Sfida EDT`}</h2><p>${L`Niente rete: per sfidare un amico serve internet.`}</p><div class="row"><button id="sfOk" class="btn btn-play">Ok</button></div>`, { sfOk: X.hideCard }); return; }
+  if (prevId) req(prevId + '/r', 'PUT', id).catch(() => {});
+  const url = linkOf(id), msg = L`🥊 ${myName()} ti sfida a EDT Kingdom! Apri il link e accetta, si gioca subito uno contro uno: ${url}`;
+  net = { id, role: 'a', seed, es: null };
+  net.es = listen(id, (m) => { if (m.b && m.b.n && net && net.id === id && !game) { X.hideCard(); start({ seed, foe: String(m.b.n).slice(0, 18) }); } });
+  const cancel = () => { X.sfx.click(); req(id, 'DELETE').catch(() => {}); closeNet(); X.hideCard(); };
+  X.showCard(`<h2>${foe ? L`Rivincita` : L`Sfida un amico`}</h2>
+    <p>${foe ? L`Aspetto che <b>${esc(foe)}</b> accetti la rivincita…` : L`Manda il link a un amico: appena lo apre e accetta, si parte.`}</p>
+    ${foe ? '' : `<div class="sf-link">${esc(url)}</div>
+    <div class="row"><a class="btn sf-wa" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">WhatsApp</a>${navigator.share ? `<button id="sfShare" class="btn btn-play">${L`Condividi`}</button>` : `<button id="sfCopy" class="btn btn-play">${L`Copia link`}</button>`}</div>`}
+    <p class="sf-wait"><i></i>${L`In attesa dell'avversario…`}</p>
+    <div class="row"><button id="sfCancel" class="btn btn-gray">${L`Annulla`}</button></div>`,
+  { sfCancel: cancel, sfShare: () => navigator.share({ text: msg }).catch(() => {}), sfCopy: () => { try { navigator.clipboard.writeText(url); } catch { /* */ } X.sfx.click(); } });
+}
+
+// chi apre il link della sfida
+export function readLink() {
+  let id = null;
+  try { id = new URLSearchParams(location.search).get('duello'); } catch { /* */ }
+  if (!id || !/^[a-z0-9]{6,12}$/.test(id)) return false;
+  try { history.replaceState(null, '', location.pathname); } catch { /* */ }
+  joinChallenge(id);
+  return true;
+}
+async function joinChallenge(id, direct = false) {
+  let d = null;
+  try { d = await req(id, 'GET'); } catch { /* */ }
+  const ok = (t) => X.showCard(`<h2>${L`Sfida EDT`}</h2><p>${t}</p><div class="row"><button id="sfOk" class="btn btn-play">Ok</button></div>`, { sfOk: X.hideCard });
+  if (!d || !d.a) return ok(L`Questa sfida non c'è più: chiedi all'amico di mandarne un'altra.`);
+  if (d.b) return ok(L`Questa sfida è già cominciata con qualcun altro.`);
+  if (Date.now() - (d.t || 0) > 2 * 3600e3) return ok(L`Questa sfida è scaduta: chiedi all'amico di mandarne un'altra.`);
+  const foe = String(d.a.n || L`Pilota`).slice(0, 18);
+  const accept = async () => {
+    X.sfx.click();
+    try { await req(id + '/b', 'PUT', { n: myName() }); } catch { return ok(L`Niente rete: per sfidare un amico serve internet.`); }
+    closeNet();
+    net = { id, role: 'b', seed: d.seed, es: null };
+    net.es = listen(id, onNet);
+    X.hideCard(); start({ seed: d.seed, foe });
+  };
+  if (direct) return accept();
+  X.showCard(`<h2>${L`Sfida EDT`}</h2>${X.speakerHTML('gabbah', L`<b>${esc(foe)}</b> ti sfida uno contro uno! Cadono due pezzi alla volta: <b>tocca</b> per girarli, <b>trascina</b> per spostarli, <b>tira giù</b> per sganciarli. Tre uguali attaccati scoppiano e gli mandano multe. Perde chi arriva in cima.`)}
+    <div class="row"><button id="sfNo" class="btn btn-gray">${L`No grazie`}</button><button id="sfYes" class="btn btn-play">${L`Accetta!`}</button></div>`,
+  { sfNo: X.hideCard, sfYes: accept });
+}
+function netStart(me, op) {
+  Object.assign(net, { me, op, sent: 0, recv: 0, last: performance.now(), lastPut: 0, seen: '', rematch: null });
+  if (net.role === 'a') { net.es.close(); net.es = listen(net.id, onNet); }
+  me.sendHook = (n) => { net.sent += n; netPut('g' + net.role, net.sent); };
+}
+function onNet(m) {
+  if (!net) return;
+  const f = net.role === 'a' ? 'b' : 'a';
+  net.m = m;
+  if (m.r && !net.rematch && (!game || game.over)) { net.rematch = m.r; showRematch(); }
+  if (!game || game.on == null) return;
+  if (m['s' + f] && net.op) { net.op.load(m['s' + f]); net.last = performance.now(); }
+  const g = +m['g' + f] || 0;
+  if (g > net.recv && net.me) { net.me.pend += g - net.recv; net.recv = g; }
+  if (m['f' + f] && !game.over) end(true);
+}
+function netTick(t) {
+  if (!net || !game || game.pause) return;
+  const sn = net.me.snap();
+  if (sn !== net.seen && t - net.lastPut > 140) { net.seen = sn; net.lastPut = t; netPut('s' + net.role, sn); }
+  if (!game.over && t - net.last > 25000) end(true, false, true);   // l'altro è sparito
+}
+let endCard = null;
+function endOnline(win, quit, gone) {
+  const s = st();
+  const coins = win ? (gone ? 20 : 60) : quit ? 0 : 15;
+  if (win) s.ow = (s.ow || 0) + 1; else s.ol = (s.ol || 0) + 1;
+  X.save.coins += coins; X.persist(); X.coinsUI();
+  if (win) X.sfx.win(); else X.sfx.lose();
+  const foe = game.op.name, id = net && net.id;
+  if (net && net.role === 'a') setTimeout(() => { if (!net || net.id !== id) req(id, 'DELETE').catch(() => {}); }, 120000);
+  const text = win ? (gone ? L`<b>${esc(foe)}</b> è sparito: vittoria a tavolino.` : L`Hai sommerso <b>${esc(foe)}</b> di multe!`)
+    : (quit ? L`Ti sei ritirato.` : L`<b>${esc(foe)}</b> ti ha riempito lo schermo.`);
+  endCard = () => X.showCard(`<h2>${win ? L`Hai vinto!` : L`Hai perso`}</h2><p>${text}</p>
+      ${coins ? `<p>${L`Premio`}: <b>+${coins}</b> ${L`monete`}.</p>` : ''}
+      <p class="sf-lv">${L`Online`}: ${L`vinte`} ${s.ow || 0} · ${L`perse`} ${s.ol || 0}</p>
+      <div class="row"><button id="sfOut" class="btn btn-gray">${L`Basta così`}</button>${gone ? '' : `<button id="sfAgain" class="btn btn-play">${L`Rivincita`}</button>`}</div>`,
+  { sfOut: () => { closeNet(); X.hideCard(); X.refreshHome(); }, sfAgain: () => { X.sfx.click(); const prev = net && net.id; createChallenge(prev, foe); } });
+  setTimeout(() => { stopGame(); endCard(); if (net && net.rematch) showRematch(); }, quit ? 0 : 1400);
+}
+function showRematch() {
+  if (game || !net || !net.rematch) return;
+  const id = net.rematch, foe = net.op ? net.op.name : '';
+  X.showCard(`<h2>${L`Rivincita`}</h2><p>${L`<b>${esc(foe)}</b> vuole la rivincita!`}</p>
+    <div class="row"><button id="sfNo" class="btn btn-gray">${L`No grazie`}</button><button id="sfYes" class="btn btn-play">${L`Accetta!`}</button></div>`,
+  { sfNo: () => { closeNet(); X.hideCard(); X.refreshHome(); }, sfYes: () => { closeNet(); joinChallenge(id, true); } });
 }
 export { Board, Bot };   // per tools/sfsim.mjs

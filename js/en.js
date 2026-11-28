@@ -1376,4 +1376,6 @@ export default {
 "Cerco qualcuno che vuole fare una Sfida adesso… appena arriva si parte.": "Looking for someone who wants a Duel right now… as soon as they arrive, we start.",
 "Più gente gioca, prima si trova qualcuno: puoi anche mandare il link a un amico.": "The more people play, the sooner someone turns up: you can also send the link to a friend.",
 "Gioca con la Forestale": "Play the Ranger",
+"Tocca = gira · Trascina = sposta · Giù = sgancia": "Tap = turn · Drag = move · Swipe down = drop",
+"Puoi toccare ovunque sullo schermo": "You can touch anywhere on the screen",
 };

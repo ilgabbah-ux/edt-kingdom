@@ -1394,3 +1394,9 @@ p.small { font-size: 12px; } p.small a { color: #1f5fd6; }
 details.sf-how{background:rgba(0,0,0,.05);border-radius:10px;padding:6px 10px;margin:6px 0}
 details.sf-how summary{font-weight:800;cursor:pointer;text-align:center}
 #sfRank .rk{display:flex;gap:8px;align-items:center;padding:2px 6px}#sfRank .rk .nm{flex:1;text-align:left}#sfRank .rk.me{background:rgba(255,200,0,.25);border-radius:6px}
+/* v90: senza pulsanti, si tocca ovunque */
+.sf-field{margin-top:10px}
+.sf-hint{position:absolute;top:56%;left:12px;right:12px;text-align:center;color:#fff;font-weight:900;font-size:17px;text-shadow:0 2px 3px #000;pointer-events:none}
+.sf-hint small{display:block;font-weight:700;font-size:13px;opacity:.85;margin-top:4px}
+#sfida>.sf-count,#sfida>.sf-hint{position:absolute}
+#sfida>.sf-field{margin:auto 0;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 30px)}

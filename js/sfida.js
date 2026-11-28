@@ -12,12 +12,12 @@ const COLS = 6, ROWS = 12;
 const TYPES = ['t1_casco', 't2_maschera', 't3_chiave', 't4_gomma', 't5_stivale'];
 const GB = 'g', BEER = 'b', BOMB = 'x';
 // colore di fondo di ogni tipo, per riconoscerli al volo (casco rosso, maschera blu, chiave verde, gomma viola, stivale grigio)
-const TCOL = [['#ff5a4e', '#a3170e'], ['#4fb4ff', '#145a9e'], ['#8be04a', '#3a7a12'], ['#b57cff', '#5a23a8'], ['#e8e8ee', '#77778a']];
+const TCOL = [['#ff2b1c', '#9e0a00'], ['#1f8fff', '#0a3fa8'], ['#3fe01a', '#147a00'], ['#b23cff', '#4f0a9e'], ['#ffd000', '#c27400']];   // 28/11: colori pieni, stivale giallo
 function tile(ctx, x, y, s, v, a = 1) {
   const [c1, c2] = TCOL[v], r = s * 0.22;
   ctx.globalAlpha = a; const g = ctx.createLinearGradient(0, y, 0, y + s); g.addColorStop(0, c1); g.addColorStop(1, c2);
   ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, s, s, r) : ctx.rect(x, y, s, s); ctx.fill();
-  ctx.lineWidth = Math.max(1.5, s * 0.06); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.stroke(); ctx.globalAlpha = 1;
+  ctx.lineWidth = Math.max(1.5, s * 0.07); ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.stroke(); ctx.lineWidth = Math.max(1, s * 0.035); ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x + s * 0.07, y + s * 0.07, s * 0.86, s * 0.86, r * 0.7) : ctx.rect(x + s * 0.07, y + s * 0.07, s * 0.86, s * 0.86); ctx.stroke(); ctx.globalAlpha = 1;
 }
 const OFF = [[-1, 0], [0, 1], [1, 0], [0, -1]];      // dove sta il secondo pezzo: sopra, destra, sotto, sinistra
 const MULT = [1, 2, 4, 6, 8];                          // catene: la seconda raddoppia, poi sempre di più
@@ -269,7 +269,7 @@ function draw(cv, b, big) {
     if (r < 0) return;
     const im = cellImg(v), pad = cs * (v === GB ? 0.01 : 0.04), sz = (cs - pad * 2) * s;
     const x = c * cs + (cs - sz) / 2, y = r * cs + (cs - sz) / 2;
-    if (typeof v === 'number') { tile(ctx, x, y, sz, v, a); const k = sz * 0.1; ctx.globalAlpha = a; if (im.complete && im.naturalWidth) ctx.drawImage(im, x + k, y + k, sz - 2 * k, sz - 2 * k); ctx.globalAlpha = 1; return; }
+    if (typeof v === 'number') { tile(ctx, x, y, sz, v, a); const k = sz * 0.16; ctx.globalAlpha = a; if (im.complete && im.naturalWidth) ctx.drawImage(im, x + k, y + k, sz - 2 * k, sz - 2 * k); ctx.globalAlpha = 1; return; }
     ctx.globalAlpha = a;
     if (v === BEER || v === BOMB) { ctx.fillStyle = v === BEER ? 'rgba(255,210,60,.45)' : 'rgba(255,80,40,.45)'; ctx.beginPath(); ctx.arc(c * cs + cs / 2, r * cs + cs / 2, cs * (0.46 + 0.05 * Math.sin(now * 9)), 0, 7); ctx.fill(); }
     if (im.complete && im.naturalWidth) ctx.drawImage(im, x, y, sz, sz);
@@ -323,21 +323,19 @@ function start(on = null) {
       <div class="sf-who op">${on ? `<b>${esc(op.name)} <i>online</i></b>` : `<span style="background-image:${X.I('forestale')}"></span><b>${L`Forestale`} <i>Lv ${s.lv}</i></b>`}<small id="sfPo"></small></div></div>
     <div class="sf-field">
       <div class="sf-b me" id="sfBm"><canvas id="sfCm"></canvas><div class="sf-fx" id="sfFm"></div></div>
-      <div class="sf-side"><small>${L`Prossimi`}</small><canvas id="sfNext" width="60" height="130"></canvas>
+      <div class="sf-side">
         <div class="sf-b op" id="sfBo"><canvas id="sfCo"></canvas><div class="sf-fx" id="sfFo"></div></div></div>
     </div>
-    <div class="sf-pad"><button data-k="l">◀</button><button data-k="r">▶</button><button data-k="t">⟳</button><button data-k="d">▼</button></div>
-    <div class="sf-count" id="sfCount">3</div>`;
+    <div class="sf-count" id="sfCount">3</div><div class="sf-hint" id="sfHint">${L`Tocca = gira · Trascina = sposta · Giù = sgancia`}<small>${L`Puoi toccare ovunque sullo schermo`}</small></div>`;
   document.body.appendChild(el);
-  const cm = el.querySelector('#sfCm'), co = el.querySelector('#sfCo'), nx = el.querySelector('#sfNext');
+  const cm = el.querySelector('#sfCm'), co = el.querySelector('#sfCo');
   // misure: il mio campo grande, quello della Forestale piccolo a destra
   const vw = Math.min(innerWidth, 560), vh = innerHeight;
-  const cs = Math.floor(Math.min((vw - 34) / 9, (vh - 200) / ROWS));   // 6 colonne mie + 3 di quello piccolo
-  const cso = Math.floor(cs * 0.5);
+  const cs = Math.floor(Math.min((vw - 26) / 8.2, (vh - 90) / ROWS));   // 28/11: niente pulsanti né anteprima, campo più grande
+  const cso = Math.floor(cs * 0.37);
   const dpr = Math.min(2, devicePixelRatio || 1);
   const setup = (cv, c) => { cv.width = c * COLS * dpr; cv.height = c * ROWS * dpr; cv.style.width = c * COLS + 'px'; cv.style.height = c * ROWS + 'px'; };
   setup(cm, cs); setup(co, cso);
-  nx.width = 60 * dpr; nx.height = 130 * dpr; nx.style.width = '60px'; nx.style.height = '130px';
   [...TYPES, 't0_birra', 'o_multa', 'mg_multablocco', 'mg_bomba', 'p_tanica'].forEach((n) => (X.has(n) || TYPES.includes(n) || n === 't0_birra' || n === 'o_multa' || n === 'p_tanica') && img(n));
 
   const fxBox = (b) => el.querySelector(b === me ? '#sfFm' : '#sfFo');
@@ -364,10 +362,9 @@ function start(on = null) {
     else if (k === 't') me.rotate() && X.sfx.click();
     else if (k === 'd') me.drop();
   };
-  el.querySelectorAll('.sf-pad button').forEach((b) => { b.onpointerdown = (e) => { e.preventDefault(); act(b.dataset.k); }; });
   let tp = null;
-  const bm = el.querySelector('#sfBm');
-  bm.onpointerdown = (e) => { e.preventDefault(); tp = { x: e.clientX, y: e.clientY, t: performance.now(), mv: 0, done: false, drag: false }; try { bm.setPointerCapture(e.pointerId); } catch {} };
+  const bm = el;   // si comanda toccando ovunque (tranne la barra in alto)
+  bm.onpointerdown = (e) => { if (e.target.closest('.sf-top')) return; e.preventDefault(); tp = { x: e.clientX, y: e.clientY, t: performance.now(), mv: 0, done: false, drag: false }; try { bm.setPointerCapture(e.pointerId); } catch {} };
   bm.onpointermove = (e) => {
     if (!tp || tp.done) return;
     const dx = e.clientX - tp.x, dy = e.clientY - tp.y;
@@ -399,7 +396,7 @@ function start(on = null) {
     if (game.count > 0) {
       game.count -= dt; const n = Math.ceil(game.count);
       cnt.textContent = n > 0 ? n : L`VIA!`;
-      if (game.count <= 0) { game.pause = false; setTimeout(() => cnt.remove(), 500); }
+      if (game.count <= 0) { game.pause = false; setTimeout(() => { cnt.remove(); const h = el.querySelector('#sfHint'); if (h) h.remove(); }, 500); }
     } else if (!game.over && !document.hidden) {
       game.el0 += dt;
       const fallInt = Math.max(0.16, 0.85 - game.el0 * 0.0055);   // 28/11: più calma, il massimo arriva dopo circa 2 minuti
@@ -408,20 +405,12 @@ function start(on = null) {
     for (const [b, cv] of [[me, cm], [op, co]]) {
       if (b.shake > 0) { b.shake -= dt; cv.style.transform = `translate(${(Math.random() - 0.5) * 8}px,${(Math.random() - 0.5) * 6}px)`; } else cv.style.transform = '';
     }
-    draw(cm, me, true); draw(co, op, false); drawNext(nx, me);
+    draw(cm, me, true); draw(co, op, false);
     pm.textContent = pendTxt(me); po.textContent = pendTxt(op);
     if (net) netTick(t);
     game.raf = requestAnimationFrame(loop);
   };
   game.raf = requestAnimationFrame(loop);
-}
-function drawNext(cv, b) {
-  const ctx = cv.getContext('2d'), s = cv.width / 2;
-  ctx.clearRect(0, 0, cv.width, cv.height);
-  b.queue.slice(0, 2).forEach((p, i) => {
-    const x = (i ? 0.75 : 0.1) * s, y = i ? s * 2.4 : 0.1 * s, z = i ? s * 0.7 : s * 0.95;
-    for (const [v, k] of [[p.b, 0], [p.a, 1]]) { const im = cellImg(v), yy = y + k * z; if (typeof v === 'number') tile(ctx, x + z * 0.04, yy + z * 0.04, z * 0.92, v); if (im.complete && im.naturalWidth) ctx.drawImage(im, x + z * 0.12, yy + z * 0.12, z * 0.76, z * 0.76); }
-  });
 }
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 

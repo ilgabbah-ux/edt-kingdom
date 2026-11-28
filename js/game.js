@@ -10,6 +10,7 @@ import * as RANK from './rank.js';
 import { initStory, playStory, STORY, STORY_ORDER } from './story.js';
 import * as V from './viral.js';
 import * as MINI from './mini.js';
+import * as SFIDA from './sfida.js';
 
 const $ = (s) => document.querySelector(s);
 // tocca la griglia durante cascate e bonus finale: tutto va 3 volte più veloce
@@ -31,6 +32,7 @@ function setFast(on) { SPD.f = on ? 3 : 1; const g = document.getElementById('ga
 const app = $('#app');
 
 // ---------- grafica in cache ----------
+const SF_ART = new Set(['mg_bomba', 'mg_multablocco', 'mg_arena']);
 const SRC = (n) => (window.__A && window.__A[n]) || `img/${n}.webp`;
 const I = (n) => `url('${SRC(n)}')`;
 const TILE_BASE = ['t0_birra', 't1_casco', 't2_maschera', 't3_chiave', 't4_gomma', 't5_stivale'];
@@ -2711,6 +2713,7 @@ function openGuide(tab = 0) {
 }
 // ---------- condivisione, sfide, album, ruota, forziere, gara del weekend ----------
 MINI.initMini({ save, persist, showCard, hideCard, I, sfx, voice: (...a) => voice(...a), speakerHTML: (...a) => speakerHTML(...a), RANK, riderTag: () => V.riderTag(), coinsUI: () => { $('#hCoins').textContent = save.coins; }, refreshHome: () => renderHome() });
+SFIDA.initSfida({ save, persist, showCard, hideCard, I, src: SRC, has: (n) => SF_ART.has(n), sfx, speakerHTML: (...a) => speakerHTML(...a), nick: () => RANK.getNick(), coinsUI: () => { $('#hCoins').textContent = save.coins; }, refreshHome: () => renderHome() });
 V.initViral({ zone: () => lvZone(), save, persist, showCard, hideCard, I, SRC, sfx, toast, FX, beep, getNick: RANK.getNick, coinsUI: () => { $('#hCoins').textContent = save.coins; }, startLevel: (...a) => startLevel(...a), fireworks, speakerHTML: (...a) => speakerHTML(...a), IC_S, MAX_LEVEL, getCode: RANK.getCode,
   replaceSave: (sv, nick, code) => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(sv)); if (nick) RANK.setNick(nick); if (code) RANK.setCode(code); } catch { /* */ } location.reload(); } });
 V.readChallenge();
@@ -3213,6 +3216,7 @@ $('#btnWeek').onclick = () => { sfx.click(); openWeekly(); };
 $('#btnGuide').onclick = () => { sfx.click(); openGuide(); };
 $('#btnShareGame').onclick = () => V.shareGame();
 $('#btnMiniHub').onclick = () => MINI.openMiniHub();
+$('#btnSfida').onclick = () => { sfx.click(); SFIDA.openSfida(); };
 // menu "Altro": le voci usate meno (attestato, condividi, app, guida) stanno qui, così la mappa resta libera
 $('#btnMore').onclick = () => {
   sfx.click();

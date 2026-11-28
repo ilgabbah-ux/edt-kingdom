@@ -2713,7 +2713,7 @@ function openGuide(tab = 0) {
 }
 // ---------- condivisione, sfide, album, ruota, forziere, gara del weekend ----------
 MINI.initMini({ save, persist, showCard, hideCard, I, sfx, voice: (...a) => voice(...a), speakerHTML: (...a) => speakerHTML(...a), RANK, riderTag: () => V.riderTag(), coinsUI: () => { $('#hCoins').textContent = save.coins; }, refreshHome: () => renderHome() });
-SFIDA.initSfida({ save, persist, showCard, hideCard, I, src: SRC, has: (n) => SF_ART.has(n), sfx, speakerHTML: (...a) => speakerHTML(...a), nick: () => RANK.getNick(), coinsUI: () => { $('#hCoins').textContent = save.coins; }, refreshHome: () => renderHome() });
+SFIDA.initSfida({ save, persist, showCard, hideCard, I, src: SRC, has: (n) => SF_ART.has(n), sfx, speakerHTML: (...a) => speakerHTML(...a), nick: () => RANK.getNick(), RANK, riderTag: () => V.riderTag(), coinsUI: () => { $('#hCoins').textContent = save.coins; }, refreshHome: () => renderHome() });
 V.initViral({ zone: () => lvZone(), save, persist, showCard, hideCard, I, SRC, sfx, toast, FX, beep, getNick: RANK.getNick, coinsUI: () => { $('#hCoins').textContent = save.coins; }, startLevel: (...a) => startLevel(...a), fireworks, speakerHTML: (...a) => speakerHTML(...a), IC_S, MAX_LEVEL, getCode: RANK.getCode,
   replaceSave: (sv, nick, code) => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(sv)); if (nick) RANK.setNick(nick); if (code) RANK.setCode(code); } catch { /* */ } location.reload(); } });
 V.readChallenge();

@@ -105,6 +105,17 @@ export async function miniSubmit(w, pts, rider = 'EDT Kingdom mini') {
   return { taken: !!d.taken, list: miniOf(d) };
 }
 
+// ---- Sfida EDT online: percorso 15 del foglio Kingdom. Punteggio = vittorie online totali.
+export const DUEL_MODE = 15;
+const duelOf = (d) => ((d.boards && d.boards[DUEL_MODE]) || []).filter(real).map((e) => ({ name: e.n, wins: e.s, rider: e.r || '' }));
+export async function duelTop() { return duelOf(await call({ action: 'top', act: String(DUEL_MODE) })); }
+export async function duelSubmit(wins, rider = 'EDT Kingdom sfida') {
+  const name = getNick();
+  if (!name || wins <= 0) return null;
+  const d = await call({ action: 'add', act: String(DUEL_MODE), name, score: Math.min(99999, wins), mode: DUEL_MODE, rider, time: 0, win: 0, v: '1', k: getCode() });
+  return { taken: !!d.taken, list: duelOf(d) };
+}
+
 // ---- forziere di squadra EDT: percorso 17 (libero in Giro Easy). Punteggio = settimana * 10000 + vittorie della settimana.
 export const TEAM_MODE = 17;
 const teamOf = (d) => ((d.boards && d.boards[TEAM_MODE]) || []).filter(real).map((e) => ({ name: e.n, w: wkDec(e.s).w, wins: wkDec(e.s).n, rider: e.r || '' }));

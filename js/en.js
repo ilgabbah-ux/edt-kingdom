@@ -1367,4 +1367,13 @@ export default {
 "<b>{0}</b> ti ha riempito lo schermo.": "<b>{0}</b> filled up your board.",
 "Online": "Online",
 "<b>{0}</b> vuole la rivincita!": "<b>{0}</b> wants a rematch!",
+"🔎 Cerca avversario": "🔎 Find opponent",
+"🥊 Sfida un amico": "🥊 Duel a friend",
+"Chiedo la classifica della Sfida online…": "Loading the online Duel ranking…",
+"Classifica Sfida online · vittorie": "Online Duel ranking · wins",
+"Nessuno ha ancora vinto una Sfida online: il primo posto è libero!": "Nobody has won an online Duel yet: first place is up for grabs!",
+"Cerca avversario": "Find opponent",
+"Cerco qualcuno che vuole fare una Sfida adesso… appena arriva si parte.": "Looking for someone who wants a Duel right now… as soon as they arrive, we start.",
+"Più gente gioca, prima si trova qualcuno: puoi anche mandare il link a un amico.": "The more people play, the sooner someone turns up: you can also send the link to a friend.",
+"Gioca con la Forestale": "Play the Ranger",
 };

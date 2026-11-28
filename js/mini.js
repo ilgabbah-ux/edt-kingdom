@@ -5,11 +5,11 @@ import { CHARS } from './kingdom.js';
 
 let X = null;
 export const MINI_EVERY = 5;
-const GAMES = ['trapano', 'memory', 'fuga'];
-const NAMES = () => ({ trapano: L`Il trapano di Gusta`, memory: L`Memory dei piloti`, fuga: L`Fuga dalla Forestale` });
-const PLAY = () => ({ trapano: playTrapano, memory: playMemory, fuga: playFuga });
-const WHO = { trapano: 'gusta', memory: 'gabbah', fuga: 'forestale' };
-const ICONS = { trapano: 'b_trapano', memory: 'c_gabbah', fuga: 'forestale' };
+const GAMES = ['trapano', 'memory', 'fuga', 'spina'];
+const NAMES = () => ({ trapano: L`Il trapano di Gusta`, memory: L`Memory dei piloti`, fuga: L`Fuga dalla Forestale`, spina: L`Lo spillatore` });
+const PLAY = () => ({ trapano: playTrapano, memory: playMemory, fuga: playFuga, spina: playSpina });
+const WHO = { trapano: 'gusta', memory: 'gabbah', fuga: 'forestale', spina: 'purcello' };
+const ICONS = { trapano: 'b_trapano', memory: 'c_gabbah', fuga: 'forestale', spina: 'b_spina11' };
 const dayNo = () => { const d = new Date(); return Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000); };
 // i giochi si alternano a ogni tappa (prima andavano a giorni: chi giocava a giorni alterni vedeva sempre lo stesso)
 export const todayGame = () => GAMES[(((X && X.save.mini && X.save.mini.plays) || 0) + 1) % GAMES.length];
@@ -42,11 +42,13 @@ export function openMiniStage() {
     trapano: L`Alt! Ogni <b>${MINI_EVERY} livelli</b> si passa dal mio banco. Prima di ripartire mi devi chiodare una gomma: è un attimo, e ti pago in monete.`,
     memory: L`Fermi tutti! Ogni <b>${MINI_EVERY} livelli</b> c'è la <b>tappa minigioco</b>. Prima di ripartire vediamo se ti ricordi le facce della squadra: ti pago in monete.`,
     fuga: L`Fermo lì! Moto senza targa sul sentiero: favorisca i documenti… Come sarebbe <b>che scappa</b>?!`,
+    spina: L`Stasera al bancone ci sei tu! Ogni <b>${MINI_EVERY} livelli</b> si spilla: boccali pieni fino alla tacca, schiuma giusta e niente sprechi.`,
   }[g];
   const how = {
     trapano: L`Tocca <b>TRAPANA!</b> quando la lancetta è nel verde. 10 chiodi, 3 errori al massimo.`,
     memory: L`Gira le carte e trova le <b>8 coppie</b> di piloti in 60 secondi.`,
-    fuga: L`Tocca lo schermo per <b>saltare</b> i sassi e prendere le birre. Resisti <b>30 secondi</b> senza farti prendere.`,
+    fuga: L`Tocca per <b>saltare</b> (anche due volte in aria) sassi, tronchi e fango. Quattro birre danno il turbo. Resisti <b>30 secondi</b>.`,
+    spina: L`Tieni premuto <b>SPILLA</b> e lascia quando la birra arriva alla tacca. Se trabocca è un errore: tre e sei fuori.`,
   }[g];
   X.showCard(`<h2>${L`Tappa minigioco`}</h2>${X.speakerHTML(WHO[g], talk)}
     <div class="mini-today"><span style="background-image:${X.I(ICONS[g])}"></span><b>${nm[g]}<small>${how}</small></b></div>
@@ -88,7 +90,9 @@ function finish(game, score, line) {
   const m = st(), nm = NAMES();
   const record = score > (m.best[game] || 0);
   if (record) m.best[game] = score;
-  const coins = 20 + Math.round(score / 2) + (record && m.plays > 0 ? 25 : 0);
+  const coins = 20 + Math.round(score / 3) +   // 28/11: punteggi più alti coi combo, premio un po' più basso
+    (record && m.plays > 0 ? 25 : 0);
+  m.gp = m.gp || {}; m.gp[game] = (m.gp[game] || 0) + 1;
   m.ready = false; m.plays = (m.plays || 0) + 1; m.pts = (m.pts || 0) + score;
   X.save.coins += coins; X.persist(); X.coinsUI();
   X.sfx.win(); setTimeout(() => X.sfx.coin(), 500);
@@ -99,27 +103,41 @@ function finish(game, score, line) {
     <div class="row"><button id="mOk" class="btn btn-play">${L`Avanti`}</button></div>`, { mOk: () => { X.hideCard(); X.refreshHome(); } });
 }
 
-// ---------------- 1) Il trapano di Gusta: ferma la barra nel verde ----------------
+// combo condiviso: scritta grande che sale
+function pop(boxId, text, cls = '') {
+  const box = document.getElementById(boxId); if (!box) return;
+  const b = document.createElement('b'); b.className = 'mini-pop ' + cls; b.textContent = text; box.appendChild(b);
+  setTimeout(() => b.remove(), 900);
+}
+
+// ---------------- 1) Il trapano di Gusta: la gomma gira, ferma la lancetta nel verde ----------------
 function playTrapano() {
   stop(); alive = true;
   const TOT = 10, MAXERR = 3;
-  let done = 0, err = 0, score = 0, pos = 0, dir = 1, last = 0, lock = false;
+  let done = 0, err = 0, score = 0, pos = 0, dir = 1, last = 0, lock = false, rot = 0, combo = 0, gold = false;
   X.showCard(`<h2>${L`Il trapano di Gusta`}</h2>
-    <p class="mini-tip">${L`Tocca <b>TRAPANA!</b> quando la lancetta è nel verde. Al centro vale di più. Tre errori e la gomma è da buttare.`}</p>
-    <div class="trap-scene" style="background-image:${X.I('mg_banco')}"><div class="trap-tyre" style="background-image:${X.I('o_chiodata1')}"><div id="trStuds"></div></div></div>
+    <p class="mini-tip">${L`La gomma gira: tocca <b>TRAPANA!</b> quando la lancetta è nel verde. Il giallo vale di più, il <b>dorato</b> moltissimo. Colpi giusti di fila fanno combo.`}</p>
+    <div class="trap-scene" id="trScene" style="background-image:${X.I('mg_banco')}"><i class="trap-bit"></i><div class="trap-tyre" id="trTyre" style="background-image:${X.I('o_chiodata1')}"><div id="trStuds"></div></div></div>
     <div class="trap-bar"><i id="trZone"></i><i id="trCore"></i><em id="trPin"></em></div>
     <div class="trap-info"><span id="trDone">0/${TOT}</span><span id="trErr">${'🔩'.repeat(MAXERR)}</span><span id="trScore">0</span></div>
     <div class="row"><button id="trGo" class="btn btn-play">${L`TRAPANA!`}</button></div>`, {});
   const zone = document.getElementById('trZone'), core = document.getElementById('trCore'), pin = document.getElementById('trPin');
-  const zw = () => Math.max(13, 30 - done * 1.8);            // larghezza del verde in %
-  const speed = () => 62 + done * 9;                           // % al secondo
+  const tyre = document.getElementById('trTyre'), studs = document.getElementById('trStuds');
+  const zw = () => Math.max(11, 30 - done * 2);                // larghezza del verde in %: si stringe
+  const speed = () => 60 + done * 11;                          // % al secondo: accelera
   let zc = 50;
-  const place = () => { zc = 22 + Math.random() * 56; const w = zw(); zone.style.left = (zc - w / 2) + '%'; zone.style.width = w + '%'; core.style.left = (zc - w / 6) + '%'; core.style.width = (w / 3) + '%'; };
+  const place = () => {
+    zc = 18 + Math.random() * 64; const w = zw();
+    gold = done >= 2 && Math.random() < 0.22;                  // ogni tanto il centro è dorato
+    zone.style.left = (zc - w / 2) + '%'; zone.style.width = w + '%';
+    core.style.left = (zc - w / 6) + '%'; core.style.width = (w / 3) + '%'; core.classList.toggle('gold', gold);
+    if (done >= 6) dir = Math.random() < 0.5 ? -1 : 1;         // verso la fine cambia anche verso
+  };
   place();
-  const studs = document.getElementById('trStuds');
   const tick = (t) => {
     if (!alive || !document.getElementById('trPin')) { stop(); return; }
     const dt = last ? Math.min(0.05, (t - last) / 1000) : 0; last = t;
+    rot = (rot + dt * (40 + done * 6)) % 360; tyre.style.transform = `rotate(${rot}deg)`;
     if (!lock) { pos += dir * speed() * dt; if (pos >= 100) { pos = 100; dir = -1; } if (pos <= 0) { pos = 0; dir = 1; } pin.style.left = pos + '%'; }
     raf = requestAnimationFrame(tick);
   };
@@ -130,12 +148,18 @@ function playTrapano() {
     lock = true;
     if (d <= w / 2) {
       const perfect = d <= w / 6;
-      done += 1; score += perfect ? 15 : 10;
-      X.sfx.hammer(); if (perfect) X.sfx.star();
-      const a = (done - 1) / TOT * Math.PI * 2 - Math.PI / 2;
-      const s = document.createElement('i'); s.style.left = (50 + Math.cos(a) * 34) + '%'; s.style.top = (50 + Math.sin(a) * 34) + '%'; if (perfect) s.className = 'gold'; studs.appendChild(s);
+      combo += 1; done += 1;
+      const mult = combo >= 5 ? 2 : combo >= 3 ? 1.5 : 1;
+      const base = perfect ? (gold ? 30 : 15) : 10, got = Math.round(base * mult);
+      score += got;
+      X.sfx.hammer(); if (perfect) X.sfx.star(); if (combo >= 3) X.sfx.combo(combo - 2);
+      // il chiodo si pianta in alto, dove c'è la punta del trapano, e poi gira con la gomma
+      const a = (-90 - rot) * Math.PI / 180;
+      const st = document.createElement('i'); st.style.left = (50 + Math.cos(a) * 34) + '%'; st.style.top = (50 + Math.sin(a) * 34) + '%';
+      if (perfect) st.className = gold ? 'gold big' : 'gold'; studs.appendChild(st);
       pin.classList.add('ok');
-    } else { err += 1; X.sfx.bad(); pin.classList.add('ko'); }
+      pop('trScene', `+${got}${mult > 1 ? ` · COMBO x${mult}` : ''}`, perfect && gold ? 'gold' : '');
+    } else { err += 1; combo = 0; X.sfx.bad(); pin.classList.add('ko'); pop('trScene', L`Storto!`, 'ko'); }
     document.getElementById('trDone').textContent = `${done}/${TOT}`;
     document.getElementById('trErr').textContent = '🔩'.repeat(MAXERR - err) + '✖️'.repeat(err);
     document.getElementById('trScore').textContent = score;
@@ -152,24 +176,27 @@ function playTrapano() {
   const b = document.getElementById('trGo'); b.onpointerdown = (e) => { e.preventDefault(); e.stopPropagation(); hit(); };
 }
 
-// ---------------- 2) Memory dei piloti: trova le coppie prima che scada il tempo ----------------
+// ---------------- 2) Memory dei piloti: carte che si girano, la voce del pilota, combo ----------------
+const VOICED = ['alex', 'angelo', 'costa', 'erika', 'forestale', 'gabbah', 'giacu', 'gusta', 'maggie', 'mirco', 'miti', 'purcello', 'renard', 'svetlana'];
 function playMemory() {
   stop(); alive = true;
-  const PAIRS = 8, TIME = 60;
+  const m = st(), n = Math.min(2, (m.gp && m.gp.memory) || 0);
+  const PAIRS = [6, 8, 10][n], TIME = [45, 60, 75][n];        // la griglia cresce partita dopo partita
   const pool = Object.keys(CHARS).filter((k) => !/^forestale/.test(k) && CHARS[k] && CHARS[k].img && /^c_/.test(CHARS[k].img));
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  pool.sort((a, b) => (VOICED.includes(b) ? 1 : 0) - (VOICED.includes(a) ? 1 : 0));   // prima chi ha la voce
   const ids = pool.slice(0, PAIRS), deck = [...ids, ...ids];
   for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
-  let open = [], found = 0, left = TIME, busy = false, started = false;
+  let open = [], found = 0, left = TIME, busy = false, started = false, combo = 0, bonus = 0;
   X.showCard(`<h2>${L`Memory dei piloti`}</h2>
-    <p class="mini-tip">${L`Trova le <b>${PAIRS} coppie</b> di piloti prima che scada il tempo. Ogni secondo che avanza vale un punto.`}</p>
+    <p class="mini-tip">${L`Trova le <b>${PAIRS} coppie</b> di piloti. Coppie di fila senza sbagliare fanno combo; ogni secondo che avanza vale un punto.`}</p>
     <div class="mem-info"><span id="mmFound">0/${PAIRS}</span><span id="mmName"></span><span id="mmTime">${TIME}</span></div>
-    <div class="mem-grid">${deck.map((id, i) => `<button class="mem-card" data-i="${i}"><i style="background-image:${X.I(CHARS[id].img)}"></i></button>`).join('')}</div>`, {});
+    <div class="mem-grid${PAIRS > 8 ? ' big' : ''}" id="mmGrid">${deck.map((id, i) => `<button class="mem-card" data-i="${i}"><span class="mem-in"><span class="mem-back"></span><span class="mem-face" style="background-image:${X.I(CHARS[id].img)}"></span></span></button>`).join('')}</div>`, {});
   const end = () => {
-    const complete = found >= PAIRS, score = found * 10 + (complete ? left : 0);
+    const complete = found >= PAIRS, score = found * 10 + bonus + (complete ? left : 0);
     finish('memory', score, complete ? L`Li conosci tutti! Con una memoria così la Forestale non ti frega più.` : L`Tempo scaduto! Hai bevuto troppo per ricordarti le facce.`);
   };
-  const start = () => { if (started) return; started = true; timer = setInterval(() => { if (!alive || !document.getElementById('mmTime')) { stop(); return; } left -= 1; document.getElementById('mmTime').textContent = left; if (left <= 0) end(); }, 1000); };
+  const start = () => { if (started) return; started = true; timer = setInterval(() => { if (!alive || !document.getElementById('mmTime')) { stop(); return; } left -= 1; const tt = document.getElementById('mmTime'); tt.textContent = left; tt.classList.toggle('hurry', left <= 10); if (left <= 0) end(); }, 1000); };
   document.querySelectorAll('.mem-card').forEach((c) => {
     c.onpointerdown = (e) => {
       e.preventDefault(); e.stopPropagation();
@@ -178,50 +205,59 @@ function playMemory() {
       if (open.length < 2) return;
       const [a, b] = open, ia = deck[+a.dataset.i], ib = deck[+b.dataset.i];
       if (ia === ib) {
-        a.classList.add('ok'); b.classList.add('ok'); open = []; found += 1; X.sfx.star();
+        open = []; found += 1; combo += 1;
+        const extra = combo >= 2 ? Math.min(15, (combo - 1) * 5) : 0; bonus += extra;
+        setTimeout(() => { a.classList.add('ok'); b.classList.add('ok'); }, 250);
+        X.sfx.star(); if (combo >= 2) X.sfx.combo(combo - 1);
+        if (VOICED.includes(ia) && X.voice) X.voice(ia, -1, 0);   // il pilota dice la sua
         document.getElementById('mmFound').textContent = `${found}/${PAIRS}`;
         document.getElementById('mmName').textContent = CHARS[ia].name || '';
-        if (found >= PAIRS) setTimeout(() => { if (alive) end(); }, 500);
+        if (extra) pop('mmGrid', `COMBO +${extra}`);
+        if (found >= PAIRS) setTimeout(() => { if (alive) end(); }, 900);
       } else {
-        busy = true; X.sfx.bad();
-        setTimeout(() => { a.classList.remove('up'); b.classList.remove('up'); open = []; busy = false; }, 650);
+        busy = true; combo = 0; X.sfx.bad();
+        setTimeout(() => { a.classList.remove('up'); b.classList.remove('up'); open = []; busy = false; }, 700);
       }
     };
   });
 }
 
-// ---------------- 3) Fuga dalla Forestale: salta i sassi, prendi le birre, non farti prendere ----------------
+// ---------------- 3) Fuga dalla Forestale: la jeep insegue, sassi, tronchi, fango, turbo ----------------
 function playFuga() {
   stop(); alive = true;
   const DUR = 30, LIVES = 3;
   X.showCard(`<h2>${L`Fuga dalla Forestale`}</h2>
-    <p class="mini-tip">${L`Tocca la pista per <b>saltare</b>. I sassi ti rallentano e la Forestale si avvicina: tre botte e ti prende.`}</p>
-    <div class="fuga-run" id="fgRun" style="background-image:${X.I('mg_fuga')}"><div class="fg-ground" id="fgGround"></div>
-      <i class="fg-cop" id="fgCop" style="background-image:${X.I('forestale')}"></i>
+    <p class="mini-tip">${L`Tocca per <b>saltare</b>, tocca ancora in aria per il <b>doppio salto</b> (serve sui tronchi lunghi). Il fango si salta lungo. Ogni 4 birre: <b>turbo</b>!`}</p>
+    <div class="fuga-run" id="fgRun" style="background-image:${X.I('mg_fuga_loop')}"><div class="fg-ground" id="fgGround"></div>
+      <i class="fg-cop" id="fgCop" style="background-image:${X.I('mg_jeep')}"></i>
       <i class="fg-moto" id="fgMoto" style="background-image:${X.I('fx_moto')}"></i>
-      <div id="fgThings"></div><b class="fg-msg" id="fgMsg"></b></div>
-    <div class="trap-info"><span id="fgTime">${DUR}s</span><span id="fgLife">${'⛑️'.repeat(LIVES)}</span><span id="fgScore">0</span></div>
+      <div id="fgThings"></div><b class="fg-msg" id="fgMsg"></b><i class="fg-turbo" id="fgTurbo"></i></div>
+    <div class="trap-info"><span id="fgTime">${DUR}s</span><span id="fgLife">${'⛑️'.repeat(LIVES)}</span><span id="fgBeer">🍺 0/4</span><span id="fgScore">0</span></div>
     <div class="row"><button id="fgJump" class="btn btn-play">${L`SALTA!`}</button></div>`, {});
   const run = document.getElementById('fgRun'), moto = document.getElementById('fgMoto'), cop = document.getElementById('fgCop');
-  const things = document.getElementById('fgThings'), ground = document.getElementById('fgGround');
+  const things = document.getElementById('fgThings'), ground = document.getElementById('fgGround'), turboBar = document.getElementById('fgTurbo');
   const W = () => run.clientWidth, H = () => run.clientHeight;
-  const GY = 0.2;                       // altezza del terreno, frazione dell'altezza
-  let y = 0, vy = 0, t0 = 0, last = 0, lives = LIVES, beers = 0, hits = 0, inv = 0, nextObs = 1.2, nextBeer = 2.2, scroll = 0, over = false;
+  const GY = 0.2;
+  let y = 0, vy = 0, jumps = 0, t0 = 0, last = 0, lives = LIVES, beers = 0, beerRun = 0, hits = 0, inv = 0, turbo = 0, turboPts = 0;
+  let nextObs = 1.2, nextBeer = 2.0, scroll = 0, bgx = 0, over = false;
   const list = [];
-  const speed = (el) => 300 + el * 7;  // px al secondo, sale col tempo
+  const speed = (el) => (300 + el * 7) * (turbo > 0 ? 1.4 : 1);
+  const IMG = { rock: () => (Math.random() < 0.5 ? 'o_sasso1' : 'o_sasso2'), log: () => 'mg_tronco', mud: () => 'mg_fango', beer: () => 't0_birra' };
   const spawn = (kind) => {
-    const e = document.createElement('i');
-    e.className = 'fg-' + kind;
-    e.style.backgroundImage = X.I(kind === 'rock' ? (Math.random() < 0.5 ? 'o_sasso1' : 'o_sasso2') : 't0_birra');
-    things.appendChild(e);
-    list.push({ e, kind, x: W() + 30, y: kind === 'beer' ? 70 + Math.random() * 40 : 0, done: false });
+    const e = document.createElement('i'); e.className = 'fg-' + kind; e.style.backgroundImage = X.I(IMG[kind]()); things.appendChild(e);
+    list.push({ e, kind, x: W() + 40, y: kind === 'beer' ? 60 + Math.random() * 70 : 0, done: false });
   };
-  const jump = () => { if (!alive || over) return; if (y <= 0.5) { vy = 720; X.sfx.swap(); } };
-  const msg = (t) => { const m = document.getElementById('fgMsg'); if (m) { m.textContent = t; m.classList.remove('on'); void m.offsetWidth; m.classList.add('on'); } };
+  const jump = () => {
+    if (!alive || over) return;
+    if (y <= 0.5) { vy = 720; jumps = 1; X.sfx.swap(); }
+    else if (jumps === 1) { vy = 640; jumps = 2; X.sfx.whistle ? X.sfx.click() : 0; moto.classList.add('flip'); setTimeout(() => moto.classList.remove('flip'), 420); }
+  };
+  const msg = (t) => { const mm = document.getElementById('fgMsg'); if (mm) { mm.textContent = t; mm.classList.remove('on'); void mm.offsetWidth; mm.classList.add('on'); } };
+  const pts = (el) => Math.round(el * 3 + turboPts) + beers * 5;
   const end = (escaped) => {
     over = true;
     const el = Math.min(DUR, (last - t0) / 1000);
-    const score = Math.round(el * 3) + beers * 5 + (escaped ? 20 : 0) + (escaped && hits === 0 ? 10 : 0);
+    const score = pts(el) + (escaped ? 20 : 0) + (escaped && hits === 0 ? 10 : 0);
     if (!escaped) { X.sfx.bad(); moto.classList.add('caught'); }
     setTimeout(() => {
       if (!alive) return;
@@ -237,44 +273,58 @@ function playFuga() {
     const dt = last ? Math.min(0.05, (t - last) / 1000) : 0; last = t;
     if (over) return;
     const el = (t - t0) / 1000, sp = speed(el), w = W(), h = H(), gy = h * GY;
-    // salto
-    vy -= 2000 * dt; y = Math.max(0, y + vy * dt); if (y === 0 && vy < 0) vy = 0;
-    const mx = w * 0.34, ms = Math.min(78, h * 0.42);
+    vy -= 2000 * dt; y = Math.max(0, y + vy * dt); if (y === 0 && vy < 0) { vy = 0; jumps = 0; }
+    const mx = w * 0.36, ms = Math.min(78, h * 0.42);
     moto.style.width = moto.style.height = ms + 'px';
     moto.style.left = mx + 'px'; moto.style.bottom = (gy - ms * 0.12 + y) + 'px';
-    moto.classList.toggle('air', y > 0); moto.classList.toggle('blink', inv > 0);
-    // terreno che scorre
+    moto.classList.toggle('air', y > 0); moto.classList.toggle('blink', inv > 0 && turbo <= 0); moto.classList.toggle('turbo', turbo > 0);
+    // sfondo che scorre piano (parallasse), terreno veloce
     scroll = (scroll + sp * dt) % 64; ground.style.backgroundPositionX = (-scroll) + 'px';
-    // la Forestale si avvicina a ogni botta
-    const cs = Math.min(84, h * 0.46);
-    cop.style.width = cop.style.height = cs + 'px';
-    cop.style.left = (-cs * 0.35 + hits * (mx - cs * 0.35) / LIVES) + 'px'; cop.style.bottom = (gy - cs * 0.1 + Math.abs(Math.sin(el * 9)) * 4) + 'px';
-    // nuovi sassi e birre
+    bgx -= sp * dt * 0.3; run.style.backgroundPositionX = bgx + 'px';
+    // la jeep della Forestale: più botte prendi, più si avvicina
+    const cw = Math.min(124, h * 0.66), ch = cw * 0.6;
+    cop.style.width = cw + 'px'; cop.style.height = ch + 'px';
+    cop.style.left = (-cw * 0.55 + hits * (mx - cw * 0.35) / LIVES + (turbo > 0 ? -cw * 0.3 : 0)) + 'px';
+    cop.style.bottom = (gy - ch * 0.1 + Math.abs(Math.sin(el * 11)) * 3) + 'px';
+    // ostacoli: sassi da subito, tronchi dal 6° secondo, fango dal 10°
     nextObs -= dt; nextBeer -= dt;
-    if (nextObs <= 0 && el < DUR - 1) { spawn('rock'); nextObs = Math.max(0.65, 1.5 - el * 0.025) + Math.random() * 0.7; }
-    if (nextBeer <= 0 && el < DUR - 1) { spawn('beer'); nextBeer = 1.6 + Math.random() * 1.6; }
+    if (nextObs <= 0 && el < DUR - 1) {
+      const r = Math.random(); const k = el > 10 && r < 0.28 ? 'mud' : el > 6 && r < 0.55 ? 'log' : 'rock';
+      spawn(k); nextObs = Math.max(0.75, 1.55 - el * 0.025) + Math.random() * 0.7 + (k === 'mud' ? 0.35 : 0);
+    }
+    if (nextBeer <= 0 && el < DUR - 1) { spawn('beer'); nextBeer = 1.3 + Math.random() * 1.3; }
     if (inv > 0) inv -= dt;
-    const rs = Math.min(44, h * 0.24), bs = Math.min(40, h * 0.22);
+    if (turbo > 0) { turbo -= dt; turboPts += dt * 4; turboBar.style.width = Math.max(0, turbo / 3 * 100) + '%'; } else turboBar.style.width = '0';
+    const base = Math.min(44, h * 0.24);
     for (const o of list) {
       if (o.done) continue;
       o.x -= sp * dt;
-      const s = o.kind === 'rock' ? rs : bs;
-      o.e.style.width = o.e.style.height = s + 'px';
-      o.e.style.left = o.x + 'px'; o.e.style.bottom = (gy + o.y) + 'px';
-      if (o.x < -60) { o.done = true; o.e.remove(); continue; }
-      // urto: scatole un po' più strette delle immagini
+      const sw = o.kind === 'mud' ? base * 2.6 : o.kind === 'log' ? base * 2.1 : o.kind === 'beer' ? base * 0.9 : base;
+      const sh = o.kind === 'mud' ? base * 0.78 : o.kind === 'log' ? base * 1.0 : o.kind === 'beer' ? base * 0.9 : base;
+      o.e.style.width = sw + 'px'; o.e.style.height = sh + 'px';
+      o.e.style.left = o.x + 'px'; o.e.style.bottom = (gy + o.y - (o.kind === 'mud' ? sh * 0.35 : 0)) + 'px';
+      if (o.x < -sw - 20) { o.done = true; o.e.remove(); continue; }
       const ax = mx + ms * 0.2, aw = ms * 0.6, ay = gy + y, ah = ms * 0.6;
-      const bx = o.x + s * 0.15, bw = s * 0.7, by = gy + o.y, bh = s * 0.75;
+      const bx = o.x + sw * 0.12, bw = sw * 0.76, by = gy + o.y, bh = o.kind === 'mud' ? sh * 0.4 : sh * 0.8;
       if (ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by) {
-        o.done = true; o.e.remove();
-        if (o.kind === 'beer') { beers += 1; X.sfx.pop(); msg('+5 🍺'); }
-        else if (inv <= 0) { hits += 1; lives -= 1; inv = 1.1; X.sfx.bad(); msg(L`Botta!`); run.classList.remove('shake'); void run.offsetWidth; run.classList.add('shake'); }
+        o.done = true;
+        if (o.kind === 'beer') {
+          o.e.remove(); beers += 1; beerRun += 1; X.sfx.pop(); msg('+5 🍺');
+          if (beerRun >= 4) { beerRun = 0; turbo = 3; inv = 3; X.sfx.power(); msg(L`TURBO!`); }
+        } else if (turbo > 0) { o.e.classList.add('smash'); X.sfx.crack(); msg(L`Spazzato!`); turboPts += 3; }
+        else if (inv <= 0) {
+          hits += 1; lives -= 1; inv = 1.1; X.sfx.bad();
+          msg(o.kind === 'mud' ? L`Nel fango!` : o.kind === 'log' ? L`Tronco!` : L`Botta!`);
+          if (o.kind === 'mud') X.sfx.splash();
+          run.classList.remove('shake'); void run.offsetWidth; run.classList.add('shake');
+        }
       }
     }
     const left = Math.max(0, DUR - el);
     document.getElementById('fgTime').textContent = Math.ceil(left) + 's';
     document.getElementById('fgLife').textContent = '⛑️'.repeat(Math.max(0, lives)) + '✖️'.repeat(LIVES - Math.max(0, lives));
-    document.getElementById('fgScore').textContent = Math.round(el * 3) + beers * 5;
+    document.getElementById('fgBeer').textContent = turbo > 0 ? '🔥 TURBO' : `🍺 ${beerRun}/4`;
+    document.getElementById('fgScore').textContent = pts(el);
     if (lives <= 0) { end(false); return; }
     if (left <= 0) { end(true); return; }
     raf = requestAnimationFrame(tick);
@@ -283,4 +333,77 @@ function playFuga() {
   const tap = (e) => { e.preventDefault(); e.stopPropagation(); jump(); };
   document.getElementById('fgJump').onpointerdown = tap;
   run.onpointerdown = tap;
+}
+
+// ---------------- 4) Lo spillatore: tieni premuto e fermati alla tacca ----------------
+function playSpina() {
+  stop(); alive = true;
+  const TOT = 8, MAXERR = 3;
+  let done = 0, err = 0, score = 0, level = 0, foam = 0, pouring = false, last = 0, lock = false, combo = 0;
+  let band = [70, 82];
+  X.showCard(`<h2>${L`Lo spillatore`}</h2>
+    <p class="mini-tip">${L`Tieni premuto <b>SPILLA</b>: la birra sale e fa schiuma. Lascia quando tutto (birra + schiuma) è nella <b>fascia verde</b>. Se trabocca è un errore.`}</p>
+    <div class="spina-scene" id="spScene" style="background-image:${X.I('mg_pub')}">
+      <i class="sp-tap" style="background-image:${X.I('mg_spina')}"></i><i class="sp-flow" id="spFlow"></i>
+      <div class="sp-glass" id="spGlass"><i class="sp-band" id="spBand"></i><i class="sp-beer" id="spBeer"></i><i class="sp-foam" id="spFoam"></i><i class="sp-handle"></i></div>
+    </div>
+    <div class="trap-info"><span id="spDone">0/${TOT}</span><span id="spErr">${'🍺'.repeat(MAXERR)}</span><span id="spScore">0</span></div>
+    <div class="row"><button id="spGo" class="btn btn-play sp-btn">${L`SPILLA`}</button></div>`, {});
+  const beer = document.getElementById('spBeer'), foamEl = document.getElementById('spFoam'), bandEl = document.getElementById('spBand');
+  const glass = document.getElementById('spGlass'), flow = document.getElementById('spFlow');
+  const rate = () => 30 + done * 7;                           // % al secondo: sempre più veloce
+  const foamK = () => 0.18 + Math.random() * 0.04 + done * 0.012;
+  let fk = foamK();
+  const newGlass = () => {
+    level = 0; foam = 0; fk = foamK();
+    const w = Math.max(7, 13 - done);                          // la fascia si stringe
+    const lo = 62 + Math.random() * (88 - w - 62); band = [lo, lo + w];
+    bandEl.style.bottom = band[0] + '%'; bandEl.style.height = w + '%';
+    glass.classList.remove('slide', 'over', 'good'); void glass.offsetWidth; glass.classList.add('slide');
+    draw();
+  };
+  const draw = () => { beer.style.height = Math.min(100, level) + '%'; foamEl.style.bottom = Math.min(100, level) + '%'; foamEl.style.height = Math.max(0, Math.min(100 - level, foam) + (level + foam > 100 ? 6 : 0)) + '%'; };
+  newGlass();
+  const tick = (t) => {
+    if (!alive || !document.getElementById('spGlass')) { stop(); return; }
+    const dt = last ? Math.min(0.05, (t - last) / 1000) : 0; last = t;
+    if (pouring && !lock) {
+      const add = rate() * dt; level += add * (1 - fk); foam += add * fk;
+      if (level + foam > 102) { serve(true); }
+      draw();
+    }
+    flow.classList.toggle('on', pouring && !lock);
+    raf = requestAnimationFrame(tick);
+  };
+  raf = requestAnimationFrame(tick);
+  function serve(overflow = false) {
+    if (lock) return; lock = true; pouring = false;
+    const top = level + foam, mid = (band[0] + band[1]) / 2;
+    let line;
+    if (overflow || top > 100) { err += 1; combo = 0; X.sfx.splash(); glass.classList.add('over'); line = L`Trabocca!`; }
+    else if (top >= band[0] && top <= band[1]) {
+      const perfect = Math.abs(top - mid) <= (band[1] - band[0]) / 4;
+      combo += 1; const mult = combo >= 4 ? 2 : combo >= 2 ? 1.5 : 1;
+      const got = Math.round((perfect ? 20 : 12) * mult); score += got; done += 1;
+      X.sfx.pop(4); if (perfect) X.sfx.star(); if (combo >= 2) X.sfx.combo(combo - 1);
+      glass.classList.add('good'); line = `+${got}${mult > 1 ? ` · COMBO x${mult}` : ''}`;
+    } else if (top < band[0]) { combo = 0; done += 1; score += 2; X.sfx.bad(); line = L`Mezza vuota…`; }
+    else { err += 1; combo = 0; X.sfx.bad(); line = L`Troppa schiuma!`; }
+    pop('spScene', line, glass.classList.contains('good') ? '' : 'ko');
+    document.getElementById('spDone').textContent = `${done}/${TOT}`;
+    document.getElementById('spErr').textContent = '🍺'.repeat(MAXERR - err) + '✖️'.repeat(err);
+    document.getElementById('spScore').textContent = score;
+    setTimeout(() => {
+      if (!alive) return;
+      if (done >= TOT || err >= MAXERR) {
+        const ln = done >= TOT ? (err === 0 ? L`Otto boccali perfetti! Ti assumo al bancone del Fest.` : L`Spillate decenti. La schiuma la pulisci tu, però.`) : L`Mezzo bancone allagato… torna a fare il pilota, va'.`;
+        finish('spina', score, ln); return;
+      }
+      lock = false; newGlass();
+    }, 750);
+  }
+  const btn = document.getElementById('spGo');
+  btn.onpointerdown = (e) => { e.preventDefault(); e.stopPropagation(); if (lock || !alive) return; pouring = true; X.sfx.click(); };
+  const up = (e) => { if (e) { e.preventDefault(); e.stopPropagation(); } if (pouring && !lock && level + foam > 2) serve(); else pouring = false; };
+  btn.onpointerup = up; btn.onpointerleave = up; btn.onpointercancel = up;
 }

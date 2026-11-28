@@ -961,7 +961,7 @@ async function openStats() {
 const totalStars = () => Object.values(save.best).reduce((a, b) => a + b, 0);
 function submitScore() {
   if (!RANK.getNick()) return;
-  RANK.submit(totalStars(), save.level, V.riderTag(), statsG()).then((r) => { if (r && r.taken) toast(L`Nome già preso da un altro telefono`, 1600); }).catch(() => {});
+  RANK.submit(totalStars(), save.level, V.riderTag(), statsG()).then((r) => { if (r && r.list) rankFromList(r.list); if (r && r.taken) toast(L`Nome già preso da un altro telefono`, 1600); }).catch(() => {});
 }
 function askNick() {
   showCard(L`<h2>Classifica EDT</h2><p>Scegli il nome con cui comparire in classifica (lo stesso di Giro Easy, se ci giochi).</p>
@@ -988,6 +988,7 @@ async function openRanking(justJoined = false) {
   try {
     const r = totalStars() > 0 ? await RANK.submit(totalStars(), save.level, V.riderTag()) : null;
     if (r) { list = r.list; taken = r.taken; } else list = await RANK.top();
+    rankFromList(list);
   } catch {
     const p = document.querySelector('.rkload'); if (p) p.textContent = L`Niente rete: la classifica si vede quando torni online.`;
     return;
@@ -3127,13 +3128,25 @@ function homeTip(who, html, ms = 7000) {
 }
 // posizione in classifica EDT sul pulsante Classifica (aggiornata ogni 10 minuti al massimo)
 let rankCache = { t: 0, pos: 0 };
-async function rankBadge() {
+function showRankBadge() {
   const btn = $('#btnRank'); if (!btn) return;
-  const show = () => { let b = btn.querySelector('.wkpct'); if (!rankCache.pos) { b?.remove(); return; } if (!b) { b = document.createElement('b'); b.className = 'wkpct rkpos'; btn.appendChild(b); } b.textContent = rankCache.pos + '°'; btn.classList.toggle('podium', rankCache.pos <= 3); };
-  show();
-  const nick = RANK.getNick(); if (!nick || Date.now() - rankCache.t < 600000) return;
+  let b = btn.querySelector('.wkpct'); if (!rankCache.pos) { b?.remove(); btn.classList.remove('podium'); return; }
+  if (!b) { b = document.createElement('b'); b.className = 'wkpct rkpos'; btn.appendChild(b); }
+  b.textContent = rankCache.pos + '°'; btn.classList.toggle('podium', rankCache.pos <= 3);
+}
+// ogni volta che arriva una classifica (invio punteggio, apertura della classifica, controllo periodico) il numero sul pulsante si aggiorna
+// prima si aggiornava al massimo ogni 10 minuti: dopo un sorpasso restava scritto il posto vecchio
+function rankFromList(list) {
+  const nick = RANK.getNick(); if (!nick || !Array.isArray(list)) return;
+  const i = list.findIndex((e) => e.name === nick);
+  rankCache.pos = i >= 0 ? i + 1 : 0; rankCache.t = Date.now(); showRankBadge();
+  if (rankCache.pos && rankCache.pos <= 3 && !save.seen['rk' + rankCache.pos]) { save.seen['rk' + rankCache.pos] = 1; persist(); toast(L`Sei ${rankCache.pos}° nella classifica EDT! 🏆`, 2200); }
+}
+async function rankBadge() {
+  showRankBadge();
+  const nick = RANK.getNick(); if (!nick || Date.now() - rankCache.t < 120000) return;
   rankCache.t = Date.now();
-  try { const list = await RANK.top(); const i = list.findIndex((e) => e.name === nick); rankCache.pos = i >= 0 ? i + 1 : 0; show(); if (rankCache.pos && rankCache.pos <= 3 && !save.seen['rk' + rankCache.pos]) { save.seen['rk' + rankCache.pos] = 1; persist(); toast(L`Sei ${rankCache.pos}° nella classifica EDT! 🏆`, 2200); } } catch { /* offline */ }
+  try { rankFromList(await RANK.top()); } catch { /* offline */ }
 }
 function goHome(quiet = false) {
   AU.tense(false); clearHint(); clearPreview(); forceZone = null;

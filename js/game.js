@@ -2211,7 +2211,7 @@ async function winLevel() {
   const lv = G.level, n = lv.n;
   const left = G.time ? Math.min(10, Math.ceil(G.timeLeft / 6)) : G.moves;
   const ratio = G.time ? G.timeLeft / G.time : left / lv.moves;
-  const stars = ratio >= 0.35 ? 3 : ratio >= 0.15 ? 2 : 1;
+  const stars = ratio >= 0.5 ? 3 : ratio >= 0.25 ? 2 : 1;   // 28/11: 3 stelle solo avanzando metà delle mosse (prima bastava il 35%)
   if (G.boss) {
     $('#bossFace').classList.add('beaten');
     await say(ZONES[lvZone(n)].boss, pick([L`Va bene, passate. Ma ho preso la targa!`, L`Per oggi niente multa. Ma vi tengo d'occhio, eh.`, L`Il fischietto è scarico... Passate, va.`]), L`Arrivederci!`, 2);
@@ -2259,7 +2259,8 @@ async function winLevel() {
   save.best[n] = Math.max(prev, stars);
   if (save.fail && save.fail.n === n) save.fail = null;
   if (gain && blockPerfect(blockOf(n)) && !(save.perfect || {})[blockOf(n)]) setTimeout(() => toast(L`Blocco tutto a 3 stelle! Ritira il bonus in Livelli 🎁`, 2600), 1500);
-  const coins = Math.round((first ? 30 + left * 6 : 10 + left * 2) * (1 + ((G.buddyObj && G.buddyObj.perk.coins) || 0) / 100) * (lv.superHard ? 3 : lv.hard ? 2 : 1));
+  const coins = Math.round((first ? 15 + left * 3 : 5 + left) *   // 28/11: monete dei livelli dimezzate
+    (1 + ((G.buddyObj && G.buddyObj.perk.coins) || 0) / 100) * (lv.superHard ? 3 : lv.hard ? 2 : 1));
   const hardBonus = first && lv.hard ? (lv.superHard ? 2 : 1) : 0;
   save.stars += gain + hardBonus;
   pendingStar += gain + hardBonus;
@@ -2345,7 +2346,8 @@ async function loseLevel() {
   }
   sfx.lose();
   const ownMoves = !G.time && save.inv.moves > 0;
-  const price = near && !G.boughtMore ? 100 : 200;   // per un soffio: la prima spinta costa la metà
+  const buys = G.buys || 0;   // 28/11: ogni +5 mosse nello stesso livello costa il doppio (prima 100-200 monete sempre)
+  const price = Math.round((save.level > 120 ? 300 : 200) * Math.pow(2, buys) / (near && !buys ? 2 : 1));
   const canBuy = ownMoves || save.coins >= price;
   const stk = save.streak || 0, sergio = G.buddyObj && G.buddyObj.perk.streak;
   const lossList = [stk && !sergio ? L`la serie 🔥<b>${stk}</b> e i suoi regali` : '', G.level.hard && G.level.n >= save.level ? L`il bonus del livello difficile` : ''].filter(Boolean);
@@ -2360,7 +2362,7 @@ async function loseLevel() {
     cMore: () => {
       if (!canBuy) return;
       if (ownMoves) save.inv.moves--; else save.coins -= price;
-      G.boughtMore = true;
+      G.boughtMore = true; G.buys = (G.buys || 0) + 1;
       persist();
       hideCard();
       if (G.time) G.timeLeft += 20; else G.moves += 5;
@@ -2787,9 +2789,9 @@ function curBuddy() {
   if (!ul.length) return null;
   return ul.find((b) => b.id === save.buddy) || ul[ul.length - 1];
 }
-function buddyBoxHTML(b, line) {
+function buddyBoxHTML(b, line, n = 0) {
   return `<div class="buddy"><span class="bav" style="background-image:${I('c_' + b.id)}"></span>
-    <div class="btx"><small>${L`Compagno di giro`}</small><b>${b.name} <em>· ${b.nick}</em></b><p>${b.desc}</p>${line ? `<q>${line}</q>` : ''}</div>
+    <div class="btx"><small>${L`Compagno di giro`}</small><b>${b.name} <em>· ${b.nick}</em></b><p>${b.desc}${b.perk.moves && n > 120 && !(save.fail && save.fail.n === n) ? ` <small class="bmv">${L`Le mosse in più arrivano dal secondo tentativo.`}</small>` : ''}</p>${line ? `<q>${line}</q>` : ''}</div>
     <button id="cBuddy" class="bchg">${L`Cambia`}</button></div>`;
 }
 function openBuddyPicker(back) {
@@ -2856,7 +2858,10 @@ function buddyCheer(kind) {
 function applyBuddy(extras) {
   const b = G.buddyObj; if (!b) return extras;
   const p = b.perk;
-  if (p.moves) { if (G.time) { G.time += p.moves * 4; G.timeLeft += p.moves * 4; } else G.moves += p.moves; }
+  const tries = save.fail && G.level && save.fail.n === G.level.n ? save.fail.c : 0;
+  // 28/11: dall'Oktoberfest le mosse in più del compagno arrivano dal secondo tentativo (al primo solo gli altri aiuti)
+  if (p.moves && G.level && G.level.n > 120 && !tries && !G.exhibit) setTimeout(() => peekSay(L`${b.name}: le mosse in più te le do se ti serve un secondo giro!`), 2600);
+  else if (p.moves) { if (G.time) { G.time += p.moves * 4; G.timeLeft += p.moves * 4; } else G.moves += p.moves; }
   if (p.hammer) G.freeHammer = p.hammer;
   if (p.clear) setTimeout(() => buddyClear(p.clear, p.n), 1700);
   setTimeout(() => buddyEntrance(b), 350);
@@ -2962,7 +2967,7 @@ async function startLevel(n, extras = [], resume = null, challenge = false) {
   G.boss = lv.boss ? { ...lv.boss, count: lv.boss.every } : null;
   G.hl = null;
   G.ticketCleared = false; G.explainQ = new Set(); G.coached = new Set(); G.lastProg = 0; G.idleMoves = 0;
-  G.over = false; G.busy = false; G.hammer = false; G.shield = false; G.sel = null; G.droneFix = null; G.helped = false; G.moveCount = 0; G.lastCall = false; G.lastBeat = 0; G.boughtMore = false;
+  G.over = false; G.busy = false; G.hammer = false; G.shield = false; G.sel = null; G.droneFix = null; G.helped = false; G.moveCount = 0; G.lastCall = false; G.lastBeat = 0; G.boughtMore = false; G.buys = 0;
   G.time = lv.time || 0; G.timeLeft = resume && resume.time != null ? resume.time : G.time;
   G.buddyObj = resume ? (resume.buddy ? BUDDY[resume.buddy] : null) : challenge ? null : curBuddy(); G.freeHammer = 0; G.buddySaved = !!(resume && resume.bsaved); G.sprinted = !!(resume && resume.sprint); G.nearSaid = false;
   clearPreview(); clearHint();
@@ -3075,7 +3080,7 @@ async function openLevel(num) {
   const tip = lv.intro || (() => { const t = TIPS[lv.n % TIPS.length]; return { who: t[0], text: t[1] }; })();
   const bud = curBuddy();
   const hasNews = levelThings(lv).some((k) => !save.seen[k]);   // se c'è la scheda delle novità, la battuta del personaggio non serve
-  const intro = bud ? (lv.intro && !hasNews ? speakerHTML(tip.who, tip.text) : '') + buddyBoxHTML(bud, '') : hasNews ? '' : speakerHTML(tip.who, tip.text);
+  const intro = bud ? (lv.intro && !hasNews ? speakerHTML(tip.who, tip.text) : '') + buddyBoxHTML(bud, '', n) : hasNews ? '' : speakerHTML(tip.who, tip.text);
   const news = levelThings(lv).filter((k) => !save.seen[k]);
   const newsHTML = news.length ? L`<div class="newsbox"><div class="prehead">Novità in questo livello</div><div class="hlist">${news.map(helpRow).join('')}</div></div>` : '';
   const gifts = streakGifts();

@@ -1306,3 +1306,4 @@ p.small { font-size: 12px; } p.small a { color: #1f5fd6; }
 #board.fest .tile.chained::after { background-image: url('img/o_cavi.webp') !important; inset: -2% !important; opacity: .92 !important; }
 #board.fest .ticket { background-image: url('img/o_birrarov.webp'); background-size: 90%; background-position: center; background-repeat: no-repeat; }
 #game.fest #goals .goal[data-t="chain"] { background-color: #e3e6ea !important; }
+.buddy .btx small.bmv { display: block; text-transform: none; letter-spacing: 0; font: 700 12px var(--fb); color: #b23a1c; margin-top: 2px; }

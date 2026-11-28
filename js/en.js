@@ -1296,5 +1296,7 @@ export default {
 "Tre bagni per trecento invitati. Fate la coda e non spingete.": "Three toilets for three hundred guests. Queue up and no pushing.",
 "Una candelina per ogni caduta dell'anno: la torta è diventata un falò.": "One candle for every crash of the year: the cake turned into a bonfire.",
 "Undici regni, una torta enorme e una Forestale che balla. Il Fest dell'EDT entra nella leggenda.": "Eleven kingdoms, a giant cake and a dancing Ranger. The EDT Fest becomes legend.",
-"Va bene, va bene… un ballo solo. Poi vi multo.": "Fine, fine… one dance only. Then I'll fine you."
+"Va bene, va bene… un ballo solo. Poi vi multo.": "Fine, fine… one dance only. Then I'll fine you.",
+"Le mosse in più arrivano dal secondo tentativo.": "The extra moves come from your second try.",
+"{0}: le mosse in più te le do se ti serve un secondo giro!": "{0}: I'll give you the extra moves if you need a second go!"
 };

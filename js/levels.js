@@ -251,10 +251,12 @@ function goalsFrom(layout = [], tiles = []) {
 // con meno mosse e premi più grossi; i 2 livelli dopo sono più facili per rifiatare
 const HARD = new Set([17, 27, 37, 47, 56, 66, 79, 87, 98, 108, 117, 127, 137, 147, 157, 168, 177, 187, 198, 207, 217, 229, 237, 247, 257, 267, 277, 287, 297, 307, 317, 327]);
 const SUPER = new Set([43, 73, 103, 133, 163, 193, 223, 253, 283, 313]);
+// 28/11: dall'Oktoberfest in poi un livello difficile ogni 5 (anche quelli che finiscono per 2)
+for (let n = 122; n <= 330; n += 10) if (!SUPER.has(n)) HARD.add(n);
 export const isHard = (n) => (n > MAX_LEVEL ? n % 10 === 7 || n % 30 === 13 : HARD.has(n) || SUPER.has(n));
 export const isSuper = (n) => (n > MAX_LEVEL ? n % 30 === 13 : SUPER.has(n));
 export const hardKind = (n) => (SUPER.has(n) ? 2 : HARD.has(n) ? 1 : 0);
-export const isBreather = (n) => !hardKind(n) && n % 5 !== 0 && (hardKind(n - 1) > 0 || hardKind(n - 2) > 0);
+export const isBreather = (n) => !hardKind(n) && n % 5 !== 0 && (hardKind(n - 1) > 0 || (n <= 120 && hardKind(n - 2) > 0));   // dal 121 un solo livello di respiro dopo un difficile
 // scenario "naturale" di un livello (1-30 Valle, 31-60 Passo, ...)
 export const natZone = (n) => (n > MAX_LEVEL ? ((n - MAX_LEVEL - 1) % 300) % 9 : n > 300 ? 10 : n > 270 ? 9 : n > 240 ? 8 : n > 210 ? 7 : n > 180 ? 6 : n > 150 ? 5 : n > 120 ? 4 : n > 90 ? 3 : n > 60 ? 2 : n > 30 ? 1 : 0);
 // z = scenario in cui si gioca: se è diverso da quello naturale il livello viene costruito con gli ostacoli di quello scenario,
@@ -283,12 +285,16 @@ function endlessLevel(n, z) {
   const hk = endlessKind(n0), bre = !hk && n0 % 10 !== 0 && (endlessKind(n0 - 1) || endlessKind(n0 - 2));
   if (!lv.time) {
     if (ETUNED[271 + k]) lv.moves = ETUNED[271 + k];   // la tabella è nata quando il Giro infinito partiva dal 271
+    if (!lv.time && !lv.boss && !lv.drops && !lv.hard) lv.moves = Math.max(10, Math.round(lv.moves * diffK(n)));
     else if (!lv.boss && hk) lv.moves = Math.max(12, Math.round(lv.moves * (hk === 2 ? 0.8 : 0.88)));
     lv.moves = Math.max(10, lv.moves - Math.min(4, lap));
   } else if (!lv.boss) lv.time = Math.max(60, lv.time - Math.min(30, lap * 10));
   lv.hard = hk > 0; lv.superHard = hk === 2; lv.breather = !!bre; lv.zone = z;
   return lv;
 }
+// 28/11 il Gabbah: «troppo facile». Mosse tarate col simulatore (vince 8-9 volte su 10) e poi tolte un po' alla volta:
+// niente fino al Marocco (90), poi sempre meno fino a -18% al 330 e nel Giro infinito. I livelli a caduta restano com'erano (già al limite).
+export const diffK = (n) => (n <= 90 ? 1 : n > 330 ? 0.86 : 1 - 0.18 * (n - 90) / 240);
 export function getLevel(n, z = natZone(n)) {
   if (n > MAX_LEVEL) return endlessLevel(n, z);
   const zn = natZone(n);
@@ -302,6 +308,7 @@ export function getLevel(n, z = natZone(n)) {
     if (hk) lv0.moves = (HTUNED[z] && HTUNED[z][n]) || Math.max(12, Math.round(lv0.moves * (hk === 2 ? 0.78 : 0.87)));
     else if (isBreather(n)) lv0.moves = Math.min(60, Math.ceil(lv0.moves * 1.15) + 1);
   }
+  if (!lv0.time && !lv0.boss && !hk && !isBreather(n) && !lv0.drops) lv0.moves = Math.max(10, Math.round(lv0.moves * diffK(n)));
   lv0.hard = hk > 0; lv0.superHard = hk === 2; lv0.breather = isBreather(n);
   lv0.zone = z;
   return lv0;

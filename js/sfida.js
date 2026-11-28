@@ -11,6 +11,14 @@ export function initSfida(deps) { X = deps; }
 const COLS = 6, ROWS = 12;
 const TYPES = ['t1_casco', 't2_maschera', 't3_chiave', 't4_gomma', 't5_stivale'];
 const GB = 'g', BEER = 'b', BOMB = 'x';
+// colore di fondo di ogni tipo, per riconoscerli al volo (casco rosso, maschera blu, chiave verde, gomma viola, stivale grigio)
+const TCOL = [['#ff5a4e', '#a3170e'], ['#4fb4ff', '#145a9e'], ['#8be04a', '#3a7a12'], ['#b57cff', '#5a23a8'], ['#e8e8ee', '#77778a']];
+function tile(ctx, x, y, s, v, a = 1) {
+  const [c1, c2] = TCOL[v], r = s * 0.22;
+  ctx.globalAlpha = a; const g = ctx.createLinearGradient(0, y, 0, y + s); g.addColorStop(0, c1); g.addColorStop(1, c2);
+  ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, s, s, r) : ctx.rect(x, y, s, s); ctx.fill();
+  ctx.lineWidth = Math.max(1.5, s * 0.06); ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.stroke(); ctx.globalAlpha = 1;
+}
 const OFF = [[-1, 0], [0, 1], [1, 0], [0, -1]];      // dove sta il secondo pezzo: sopra, destra, sotto, sinistra
 const MULT = [1, 2, 4, 6, 8];                          // catene: la seconda raddoppia, poi sempre di più
 
@@ -245,8 +253,9 @@ function draw(cv, b, big) {
   const fl = b.flash, flSet = fl ? new Set(fl.cells.map(([r, c]) => r * COLS + c)) : null;
   const put = (v, r, c, a = 1, s = 1) => {
     if (r < 0) return;
-    const im = cellImg(v), pad = cs * (v === GB ? 0.01 : 0.06), sz = (cs - pad * 2) * s;
+    const im = cellImg(v), pad = cs * (v === GB ? 0.01 : 0.04), sz = (cs - pad * 2) * s;
     const x = c * cs + (cs - sz) / 2, y = r * cs + (cs - sz) / 2;
+    if (typeof v === 'number') { tile(ctx, x, y, sz, v, a); const k = sz * 0.1; ctx.globalAlpha = a; if (im.complete && im.naturalWidth) ctx.drawImage(im, x + k, y + k, sz - 2 * k, sz - 2 * k); ctx.globalAlpha = 1; return; }
     ctx.globalAlpha = a;
     if (v === BEER || v === BOMB) { ctx.fillStyle = v === BEER ? 'rgba(255,210,60,.45)' : 'rgba(255,80,40,.45)'; ctx.beginPath(); ctx.arc(c * cs + cs / 2, r * cs + cs / 2, cs * (0.46 + 0.05 * Math.sin(now * 9)), 0, 7); ctx.fill(); }
     if (im.complete && im.naturalWidth) ctx.drawImage(im, x, y, sz, sz);
@@ -375,7 +384,7 @@ function start() {
       if (game.count <= 0) { game.pause = false; setTimeout(() => cnt.remove(), 500); }
     } else if (!game.over && !document.hidden) {
       game.el0 += dt;
-      const fallInt = Math.max(0.13, 0.65 - game.el0 * 0.0075);   // sempre più veloce
+      const fallInt = Math.max(0.16, 0.85 - game.el0 * 0.0055)   // 28/11: più calma, il massimo arriva dopo circa 2 minuti;   // sempre più veloce
       me.update(dt, fallInt); bot.update(dt); op.update(dt, fallInt);
     }
     for (const [b, cv] of [[me, cm], [op, co]]) {
@@ -392,7 +401,7 @@ function drawNext(cv, b) {
   ctx.clearRect(0, 0, cv.width, cv.height);
   b.queue.slice(0, 2).forEach((p, i) => {
     const x = (i ? 0.75 : 0.1) * s, y = i ? s * 2.4 : 0.1 * s, z = i ? s * 0.7 : s * 0.95;
-    for (const [v, k] of [[p.b, 0], [p.a, 1]]) { const im = cellImg(v); if (im.complete && im.naturalWidth) ctx.drawImage(im, x, y + k * z, z, z); }
+    for (const [v, k] of [[p.b, 0], [p.a, 1]]) { const im = cellImg(v), yy = y + k * z; if (typeof v === 'number') tile(ctx, x + z * 0.04, yy + z * 0.04, z * 0.92, v); if (im.complete && im.naturalWidth) ctx.drawImage(im, x + z * 0.12, yy + z * 0.12, z * 0.76, z * 0.76); }
   });
 }
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

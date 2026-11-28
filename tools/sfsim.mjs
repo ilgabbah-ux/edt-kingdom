@@ -10,7 +10,7 @@ for (let g = 0; g < N; g++) {
   a.ui = ui(a); b.ui = ui(b);
   const pa = A === 'rnd' ? new Rnd(a) : new Bot(a, +A), pb = new Bot(b, +B);
   let t = 0; const dt = 1 / 60;
-  while (!dead && t < 400) { t += dt; const fi = Math.max(0.13, 0.65 - t * 0.0075); a.update(dt, fi); pa.update(dt); b.update(dt, fi); pb.update(dt); }
+  while (!dead && t < 400) { t += dt; const fi = Math.max(0.16, 0.85 - t * 0.0055); a.update(dt, fi); pa.update(dt); b.update(dt, fi); pb.update(dt); }
   if (dead === b) wa++; tot += t;
 }
 console.log(`${A} contro Forestale ${B}: vince A ${Math.round(wa / N * 100)}% · durata media ${Math.round(tot / N)}s · multe mandate A ${Math.round(sent[0] / N)} B ${Math.round(sent[1] / N)}`);

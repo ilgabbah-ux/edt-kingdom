@@ -112,7 +112,7 @@ function stage(g, { title, hud, scene, btn, intro, demo, onGo }) {
   el.innerHTML = `<div class="mg-top"><b>${title}</b><div class="trap-info">${hud}</div></div>
     <div class="mg-body">${scene}</div>
     <p class="mg-hint" id="mgHint"></p>
-    <button class="btn btn-play mg-act" id="${btn[0]}">${btn[1]}</button>
+    ${btn ? `<button class="btn btn-play mg-act" id="${btn[0]}">${btn[1]}</button>` : ''}
     <div class="mg-intro" id="mgIntro"><div class="mg-demo mg-demo-${g}">${demo}</div><b>${intro}</b><span>👆 ${L`Tocca per iniziare`}</span></div>`;
   document.body.appendChild(el);
   const go = el.querySelector('#mgIntro');
@@ -213,21 +213,34 @@ function playMemory() {
   const ids = pool.slice(0, PAIRS), deck = [...ids, ...ids];
   for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
   let open = [], found = 0, left = TIME, busy = false, started = false, combo = 0, bonus = 0;
-  X.showCard(`<h2>${L`Memory dei piloti`}</h2>
-    <p class="mini-tip">${L`Trova le <b>${PAIRS} coppie</b> di piloti. Coppie di fila senza sbagliare fanno combo; ogni secondo che avanza vale un punto.`}</p>
-    <div class="mem-info"><span id="mmFound">0/${PAIRS}</span><span id="mmName"></span><span id="mmTime">${TIME}</span></div>
-    <div class="mem-grid${PAIRS > 8 ? ' big' : ''}" id="mmGrid">${deck.map((id, i) => `<button class="mem-card" data-i="${i}"><span class="mem-in"><span class="mem-back"></span><span class="mem-face" style="background-image:${X.I(CHARS[id].img)}"></span></span></button>`).join('')}</div>`, {});
+  stage('memory', {
+    title: L`Memory dei piloti`,
+    hud: `<span id="mmFound">👥 0/${PAIRS}</span><span id="mmName"></span><span id="mmTime">⏱ ${TIME}</span>`,
+    scene: `<div class="mem-grid${PAIRS > 8 ? ' big' : ''}" id="mmGrid">${deck.map((id, i) => `<button class="mem-card" data-i="${i}"><span class="mem-in"><span class="mem-back"></span><span class="mem-face" style="background-image:${X.I(CHARS[id].img)}"></span></span></button>`).join('')}</div>`,
+    btn: null,
+    intro: L`Tocca <span class="g">due carte</span>: se è lo stesso pilota restano girate. Trova tutte le <span class="g">${PAIRS} coppie</span> prima che finisca il tempo.<small>Coppie di fila senza sbagliare fanno combo · ogni secondo avanzato vale un punto</small>`,
+    demo: `<div class="dm-cards"><i></i><i style="background-image:${X.I('c_gabbah')}"></i><i style="background-image:${X.I('c_gabbah')}"></i><i></i></div>`,
+    onGo: () => { fit(); hint(L`Tocca una carta per girarla`); },
+  });
+  // carte grandi quanto lo schermo permette (4 colonne)
+  const fit = () => {
+    const g = document.getElementById('mmGrid'); if (!g) return;
+    const rows = Math.ceil(deck.length / 4), gap = 8;
+    const cw = Math.floor(Math.min((g.clientWidth - gap * 3) / 4, (g.clientHeight - gap * (rows - 1)) / rows));
+    g.style.gridTemplateColumns = `repeat(4, ${cw}px)`; g.style.gridAutoRows = cw + 'px';
+  };
+  fit();
   const end = () => {
     const complete = found >= PAIRS, score = found * 10 + bonus + (complete ? left : 0);
     finish('memory', score, complete ? L`Li conosci tutti! Con una memoria così la Forestale non ti frega più.` : L`Tempo scaduto! Hai bevuto troppo per ricordarti le facce.`);
   };
-  const start = () => { if (started) return; started = true; timer = setInterval(() => { if (!alive || !document.getElementById('mmTime')) { stop(); return; } left -= 1; const tt = document.getElementById('mmTime'); tt.textContent = left; tt.classList.toggle('hurry', left <= 10); if (left <= 0) end(); }, 1000); };
+  const start = () => { if (started) return; started = true; timer = setInterval(() => { if (!alive || !document.getElementById('mmTime')) { stop(); return; } left -= 1; const tt = document.getElementById('mmTime'); tt.textContent = '⏱ ' + left; tt.classList.toggle('hurry', left <= 10); if (left <= 0) end(); }, 1000); };
   document.querySelectorAll('.mem-card').forEach((c) => {
     c.onpointerdown = (e) => {
       e.preventDefault(); e.stopPropagation();
       if (busy || !alive || c.classList.contains('up') || c.classList.contains('ok')) return;
       start(); X.sfx.swap(); c.classList.add('up'); open.push(c);
-      if (open.length < 2) return;
+      if (open.length < 2) { if (found < 2) hint(L`Ora trova la carta con lo stesso pilota`); return; }
       const [a, b] = open, ia = deck[+a.dataset.i], ib = deck[+b.dataset.i];
       if (ia === ib) {
         open = []; found += 1; combo += 1;
@@ -235,12 +248,14 @@ function playMemory() {
         setTimeout(() => { a.classList.add('ok'); b.classList.add('ok'); }, 250);
         X.sfx.star(); if (combo >= 2) X.sfx.combo(combo - 1);
         if (VOICED.includes(ia) && X.voice) X.voice(ia, -1, 0);   // il pilota dice la sua
-        document.getElementById('mmFound').textContent = `${found}/${PAIRS}`;
+        document.getElementById('mmFound').textContent = `👥 ${found}/${PAIRS}`;
+        hint(found < 2 ? L`Coppia! Continua così` : '', found < 2);
         document.getElementById('mmName').textContent = CHARS[ia].name || '';
         if (extra) pop('mmGrid', `COMBO +${extra}`);
         if (found >= PAIRS) setTimeout(() => { if (alive) end(); }, 900);
       } else {
         busy = true; combo = 0; X.sfx.bad();
+        if (found < 2) hint(L`Diverse: ricordati dove sono e riprova`);
         setTimeout(() => { a.classList.remove('up'); b.classList.remove('up'); open = []; busy = false; }, 700);
       }
     };

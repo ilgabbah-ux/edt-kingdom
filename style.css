@@ -1457,3 +1457,13 @@ details.sf-how summary{font-weight:800;cursor:pointer;text-align:center}
 .mg-stage .mg-act{flex:none;height:72px;margin:0;min-height:0}
 .mg-stage .trap-bar{flex:none}
 .mg-stage .mg-body>*{flex-shrink:0}.mg-stage .mg-body>.trap-scene,.mg-stage .mg-body>.fuga-run,.mg-stage .mg-body>.spina-scene{flex:1 1 auto;min-height:0}
+/* memory a schermo intero */
+.mg-memory .mem-grid{flex:1;display:grid;justify-content:center;align-content:center;gap:8px;margin:0;min-height:0}
+.mg-memory .mem-card{width:100%;height:100%;aspect-ratio:auto}
+.mg-memory #mmName{font-size:16px;color:#ffd34d}
+.mg-memory #mmTime.hurry{color:#ff6a5a}
+.dm-cards{position:absolute;left:50%;top:10px;width:250px;margin-left:-125px;display:flex;gap:10px}
+.dm-cards i{width:52px;height:52px;border-radius:10px;border:3px solid #fff;background:#2f5fa8 center/cover no-repeat}
+.dm-cards i:nth-child(2){animation:dmflip 2.4s infinite}.dm-cards i:nth-child(3){animation:dmflip 2.4s .5s infinite}
+@keyframes dmflip{0%,15%{filter:brightness(0) sepia(1) hue-rotate(180deg) saturate(4);transform:rotateY(0)}30%,85%{filter:none;transform:rotateY(360deg);box-shadow:0 0 14px #7dff6a;border-color:#7dff6a}100%{filter:brightness(0) sepia(1) hue-rotate(180deg) saturate(4)}}
+.mg-memory .mg-demo{height:80px}

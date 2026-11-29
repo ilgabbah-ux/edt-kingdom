@@ -1392,4 +1392,9 @@ export default {
 "Tieni premuto lo schermo per spillare": "Hold the screen to pour",
 "ORA! Lascia!": "NOW! Let go!",
 "Tieni… lascia quando arriva al verde": "Hold… let go when it reaches the green",
+"Tocca <span class=\"g\">due carte</span>: se è lo stesso pilota restano girate. Trova tutte le <span class=\"g\">{0} coppie</span> prima che finisca il tempo.<small>Coppie di fila senza sbagliare fanno combo · ogni secondo avanzato vale un punto</small>": "Tap <span class=\"g\">two cards</span>: if it's the same rider they stay face up. Find all <span class=\"g\">{0} pairs</span> before time runs out.<small>Pairs in a row without mistakes make combos · every second left is a point</small>",
+"Tocca una carta per girarla": "Tap a card to flip it",
+"Ora trova la carta con lo stesso pilota": "Now find the card with the same rider",
+"Coppia! Continua così": "Pair! Keep going",
+"Diverse: ricordati dove sono e riprova": "Different: remember where they are and try again",
 };

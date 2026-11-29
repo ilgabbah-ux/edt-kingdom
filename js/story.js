@@ -149,7 +149,9 @@ export const STORY = {
     title: L`Capitolo 10`, name: L`Il Gusta Ranch`,
     scenes: [
       { img: 'st11_1', cam: 'in', fx: ['sun', 'sparkle'], narr: { t: L`Tornata dal deserto, l'EDT ha le moto a pezzi. C'è un solo posto dove portarle: il tempio del pazzo inventore.`, v: 's_narr33' }, lines: [{ who: 'gusta', t: L`Benvenuti al Gusta Ranch!`, v: 's_gusta0' }] },
-      { img: 'st11_2', cam: 'punch', fx: ['dust', 'shake'], lines: [{ who: 'forestale10', t: L`Revisione! Libretto, targa e bollino blu. Subito!`, v: 's_forestale17' }, { who: 'gabbah', t: L`Ma non si era arreso per sempre?` }] },
+      { img: 'st11_4', cam: 'right', fx: ['sparkle', 'dust'], narr: { t: L`Moto piegate, forcelle storte, marmitte piene di sabbia. Gusta accende trapano e saldatrice: nessuna moto esce dal Ranch come è entrata.`, v: 's_narr40' }, lines: [{ who: 'gusta', t: L`Questa la sistemo con due chiodi e un po' di gas a martello!`, v: 's_gusta1' }] },
+      { img: 'st11_2', cam: 'punch', fx: ['dust', 'shake'], lines: [{ who: 'forestale10', t: L`Revisione! Libretto, targa e bollino blu. Subito!`, v: 's_forestale17' }, { who: 'gabbah', t: L`Ma non si era arreso per sempre?`, v: 's_gabbah16' }] },
+      { img: 'st11_5', cam: 'left', fx: ['dust', 'shake'], lines: [{ who: 'purcello', t: L`Gomme chiodate montate. Le provo io… da dietro, come sempre!`, v: 's_purcello2' }, { who: 'renard', t: L`Io le monto domani. Oggi le guardo.`, v: 's_renard1' }, { who: 'forestale10', t: L`Gomme chiodate senza omologazione? Verbale!`, v: 's_forestale19' }] },
     ],
     end: { t: L`Costruisci l'officina, chioda le gomme… e fai passare la revisione alla Bestia Nera!`, v: 's_narr34' },
   },
@@ -163,15 +165,17 @@ export const STORY = {
   fest: {
     title: L`Capitolo 11`, name: L`Il Mirco e Gabbah Fest`,
     scenes: [
-      { img: 'st12_1', cam: 'in', fx: ['confetti', 'sparkle'], narr: { t: L`Due compleanni, una sola festa. Sul prato si monta il palco: è il Mirco e Gabbah Fest!`, v: 's_narr37' }, lines: [{ who: 'mirco', t: L`Microfono acceso? Si parte!` }, { who: 'gabbah', t: L`Buon compleanno a noi! Che il Fest abbia inizio!`, v: 's_gabbah13' }] },
-      { img: 'st12_2', cam: 'punch', fx: ['shake'], lines: [{ who: 'forestale11', t: L`Schiamazzi notturni! Il fonometro è nel rosso!` }, { who: 'gabbah', t: L`Ma è solo musica… a tutto volume!`, v: 's_gabbah14' }] },
+      { img: 'st12_1', cam: 'in', fx: ['confetti', 'sparkle'], narr: { t: L`Due compleanni, una sola festa. Sul prato si monta il palco: è il Mirco e Gabbah Fest!`, v: 's_narr37' }, lines: [{ who: 'mirco', t: L`Microfono acceso? Si parte!`, v: 's_mirco5' }, { who: 'gabbah', t: L`Buon compleanno a noi! Che il Fest abbia inizio!`, v: 's_gabbah13' }] },
+      { img: 'st12_4', cam: 'right', fx: ['lights', 'confetti'], narr: { t: L`Cala il sole e si accendono le luci: alla console sale Svetlana.`, v: 's_narr41' }, lines: [{ who: 'svetlana', t: L`Mani in alto, EDT! Questo pezzo è per i festeggiati!`, v: 's_svetlana5' }, { who: 'mirco', t: L`Campa giù… stanotte non si dorme in tenda!`, v: 's_mirco6' }] },
+      { img: 'st12_2', cam: 'punch', fx: ['shake'], lines: [{ who: 'forestale11', t: L`Schiamazzi notturni! Il fonometro è nel rosso!`, v: 's_forestale20' }, { who: 'gabbah', t: L`Ma è solo musica… a tutto volume!`, v: 's_gabbah14' }] },
     ],
     end: { t: L`Monta il palco, accendi la griglia… e non farti beccare dal fonometro della Forestale!`, v: 's_narr38' },
   },
   festfine: {
     title: L`Gran finale`, name: L`Tanti auguri, EDT`,
     scenes: [
-      { img: 'st12_3', cam: 'out', fx: ['fireworks', 'confetti'], narr: { t: L`Undici regni, una torta enorme e una Forestale che balla. Il Fest dell'EDT entra nella leggenda.`, v: 's_narr39' }, lines: [{ who: 'forestale11', t: L`Va bene, va bene… un ballo solo. Poi vi multo.` }, { who: 'gabbah', t: L`EDT per sempre! E l'anno prossimo si rifà!`, v: 's_gabbah15' }] },
+      { img: 'st12_5', cam: 'in', fx: ['lights', 'sparkle'], narr: { t: L`Mezzanotte. Arriva la torta più grande mai vista al Fest.`, v: 's_narr42' }, lines: [{ who: 'gabbah', t: L`Mirco, al tre soffiamo insieme. Uno, due…`, v: 's_gabbah17' }, { who: 'forestale11', t: L`Fermi! Quel fumo supera il limite consentito!`, v: 's_forestale21' }] },
+      { img: 'st12_3', cam: 'out', fx: ['fireworks', 'confetti'], narr: { t: L`Undici regni, una torta enorme e una Forestale che balla. Il Fest dell'EDT entra nella leggenda.`, v: 's_narr39' }, lines: [{ who: 'forestale11', t: L`Va bene, va bene… un ballo solo. Poi vi multo.`, v: 's_forestale22' }, { who: 'gabbah', t: L`EDT per sempre! E l'anno prossimo si rifà!`, v: 's_gabbah15' }] },
     ],
     end: { t: L`Fine… per ora. Grazie per aver giocato con l'Enduro Drinking Team!`, v: 's_narr8' },
   },

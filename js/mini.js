@@ -18,6 +18,7 @@ const weekNo = () => Math.floor((Date.now() / 86400000 + 3) / 7);   // settimane
 function st() {
   const s = X.save;
   if (!s.mini) s.mini = { ready: s.level > MINI_EVERY, best: {}, wk: weekNo(), pts: 0, plays: 0 };
+  if (!s.mini.best) s.mini.best = {};
   if (s.mini.wk !== weekNo()) { s.mini.wk = weekNo(); s.mini.pts = 0; }
   return s.mini;
 }
@@ -86,7 +87,7 @@ async function loadRank() {
 
 // ---------------- fine partita: premio ----------------
 function finish(game, score, line) {
-  stop();
+  stop(); closeStage();
   const m = st(), nm = NAMES();
   const record = score > (m.best[game] || 0);
   if (record) m.best[game] = score;
@@ -103,6 +104,23 @@ function finish(game, score, line) {
     <div class="row"><button id="mOk" class="btn btn-play">${L`Avanti`}</button></div>`, { mOk: () => { X.hideCard(); X.refreshHome(); } });
 }
 
+// 29/11: i minigiochi girano a schermo intero, con una prova guidata prima di partire
+function closeStage() { const o = document.getElementById('mgStage'); if (o) o.remove(); }
+function stage(g, { title, hud, scene, btn, intro, demo, onGo }) {
+  X.hideCard(); closeStage();
+  const el = document.createElement('div'); el.id = 'mgStage'; el.className = 'mg-stage mg-' + g;
+  el.innerHTML = `<div class="mg-top"><b>${title}</b><div class="trap-info">${hud}</div></div>
+    <div class="mg-body">${scene}</div>
+    <p class="mg-hint" id="mgHint"></p>
+    <button class="btn btn-play mg-act" id="${btn[0]}">${btn[1]}</button>
+    <div class="mg-intro" id="mgIntro"><div class="mg-demo mg-demo-${g}">${demo}</div><b>${intro}</b><span>👆 ${L`Tocca per iniziare`}</span></div>`;
+  document.body.appendChild(el);
+  const go = el.querySelector('#mgIntro');
+  go.onpointerdown = (e) => { e.preventDefault(); e.stopPropagation(); X.sfx.click(); go.remove(); onGo(); };
+  return el;
+}
+const hint = (t, on = false) => { const h = document.getElementById('mgHint'); if (h) { h.innerHTML = t; h.classList.toggle('on', on); } };
+
 // combo condiviso: scritta grande che sale
 function pop(boxId, text, cls = '') {
   const box = document.getElementById(boxId); if (!box) return;
@@ -115,16 +133,20 @@ function playTrapano() {
   stop(); alive = true;
   const TOT = 10, MAXERR = 3;
   let done = 0, err = 0, score = 0, pos = 0, dir = 1, last = 0, lock = false, rot = 0, combo = 0, gold = false;
-  X.showCard(`<h2>${L`Il trapano di Gusta`}</h2>
-    <p class="mini-tip">${L`La gomma gira: tocca <b>TRAPANA!</b> quando la lancetta è nel verde. Il giallo vale di più, il <b>dorato</b> moltissimo. Colpi giusti di fila fanno combo.`}</p>
-    <div class="trap-scene" id="trScene" style="background-image:${X.I('mg_banco')}"><i class="trap-bit"></i><div class="trap-tyre" id="trTyre" style="background-image:${X.I('o_chiodata1')}"><div id="trStuds"></div></div></div>
-    <div class="trap-bar"><i id="trZone"></i><i id="trCore"></i><em id="trPin"></em></div>
-    <div class="trap-info"><span id="trDone">0/${TOT}</span><span id="trErr">${'🔩'.repeat(MAXERR)}</span><span id="trScore">0</span></div>
-    <div class="row"><button id="trGo" class="btn btn-play">${L`TRAPANA!`}</button></div>`, {});
+  const sg = stage('trapano', {
+    title: L`Il trapano di Gusta`,
+    hud: `<span id="trDone">🔩 0/${TOT}</span><span id="trErr">${'❤️'.repeat(MAXERR)}</span><span id="trScore">0</span>`,
+    scene: `<div class="trap-scene" id="trScene" style="background-image:${X.I('mg_banco')}"><i class="trap-bit"></i><div class="trap-tyre" id="trTyre" style="background-image:${X.I('o_chiodata1')}"><div id="trStuds"></div></div></div>
+      <div class="trap-bar"><i id="trZone"></i><i id="trCore"></i><em id="trPin"></em></div>`,
+    btn: ['trGo', L`TRAPANA!`],
+    intro: L`Tocca lo schermo quando la lancetta bianca è nel <span class="g">VERDE</span>: il chiodo entra nella gomma.<small>Giallo = più punti · 3 errori e la gomma è da buttare</small>`,
+    demo: '<div class="dm-bar"><i></i><em></em></div>',
+    onGo: () => { raf = requestAnimationFrame(tick); },
+  });
   const zone = document.getElementById('trZone'), core = document.getElementById('trCore'), pin = document.getElementById('trPin');
   const tyre = document.getElementById('trTyre'), studs = document.getElementById('trStuds');
   const zw = () => Math.max(11, 30 - done * 2);                // larghezza del verde in %: si stringe
-  const speed = () => 60 + done * 11;                          // % al secondo: accelera
+  const speed = () => (done < 2 ? 42 : 52 + done * 11);       // % al secondo: i primi due chiodi sono lenti, poi accelera
   let zc = 50;
   const place = () => {
     zc = 18 + Math.random() * 64; const w = zw();
@@ -139,9 +161,12 @@ function playTrapano() {
     const dt = last ? Math.min(0.05, (t - last) / 1000) : 0; last = t;
     rot = (rot + dt * (40 + done * 6)) % 360; tyre.style.transform = `rotate(${rot}deg)`;
     if (!lock) { pos += dir * speed() * dt; if (pos >= 100) { pos = 100; dir = -1; } if (pos <= 0) { pos = 0; dir = 1; } pin.style.left = pos + '%'; }
+    const inG = !lock && Math.abs(pos - zc) <= zw() / 2;
+    sg.classList.toggle('now', inG && done < 3);              // all'inizio il gioco ti dice quando toccare
+    if (done < 3) hint(inG ? L`ORA! Tocca!` : L`Aspetta che la lancetta entri nel verde…`, inG);
+    else hint('');
     raf = requestAnimationFrame(tick);
   };
-  raf = requestAnimationFrame(tick);
   const hit = () => {
     if (lock || !alive) return;
     const w = zw(), d = Math.abs(pos - zc);
@@ -160,8 +185,8 @@ function playTrapano() {
       pin.classList.add('ok');
       pop('trScene', `+${got}${mult > 1 ? ` · COMBO x${mult}` : ''}`, perfect && gold ? 'gold' : '');
     } else { err += 1; combo = 0; X.sfx.bad(); pin.classList.add('ko'); pop('trScene', L`Storto!`, 'ko'); }
-    document.getElementById('trDone').textContent = `${done}/${TOT}`;
-    document.getElementById('trErr').textContent = '🔩'.repeat(MAXERR - err) + '✖️'.repeat(err);
+    document.getElementById('trDone').textContent = `🔩 ${done}/${TOT}`;
+    document.getElementById('trErr').textContent = '❤️'.repeat(MAXERR - err) + '🖤'.repeat(err);
     document.getElementById('trScore').textContent = score;
     setTimeout(() => {
       if (!alive) return;
@@ -173,7 +198,7 @@ function playTrapano() {
       place(); lock = false;
     }, 420);
   };
-  const b = document.getElementById('trGo'); b.onpointerdown = (e) => { e.preventDefault(); e.stopPropagation(); hit(); };
+  sg.onpointerdown = (e) => { if (e.target.closest('.mg-top')) return; e.preventDefault(); hit(); };   // si tocca ovunque
 }
 
 // ---------------- 2) Memory dei piloti: carte che si girano, la voce del pilota, combo ----------------
@@ -226,20 +251,24 @@ function playMemory() {
 function playFuga() {
   stop(); alive = true;
   const DUR = 30, LIVES = 3;
-  X.showCard(`<h2>${L`Fuga dalla Forestale`}</h2>
-    <p class="mini-tip">${L`Tocca per <b>saltare</b>, tocca ancora in aria per il <b>doppio salto</b> (serve sui tronchi lunghi). Il fango si salta lungo. Ogni 4 birre: <b>turbo</b>!`}</p>
-    <div class="fuga-run" id="fgRun" style="background-image:${X.I('mg_fuga_loop')}"><div class="fg-ground" id="fgGround"></div>
+  const sg = stage('fuga', {
+    title: L`Fuga dalla Forestale`,
+    hud: `<span id="fgTime">⏱ ${DUR}s</span><span id="fgLife">${'⛑️'.repeat(LIVES)}</span><span id="fgBeer">🍺 0/4</span><span id="fgScore">0</span>`,
+    scene: `<div class="fuga-run" id="fgRun" style="background-image:${X.I('mg_fuga_loop')}"><div class="fg-ground" id="fgGround"></div>
       <i class="fg-cop" id="fgCop" style="background-image:${X.I('mg_jeep')}"></i>
       <i class="fg-moto" id="fgMoto" style="background-image:${X.I('fx_moto')}"></i>
-      <div id="fgThings"></div><b class="fg-msg" id="fgMsg"></b><i class="fg-turbo" id="fgTurbo"></i></div>
-    <div class="trap-info"><span id="fgTime">${DUR}s</span><span id="fgLife">${'⛑️'.repeat(LIVES)}</span><span id="fgBeer">🍺 0/4</span><span id="fgScore">0</span></div>
-    <div class="row"><button id="fgJump" class="btn btn-play">${L`SALTA!`}</button></div>`, {});
+      <div id="fgThings"></div><b class="fg-msg" id="fgMsg"></b><i class="fg-turbo" id="fgTurbo"></i></div>`,
+    btn: ['fgJump', L`SALTA!`],
+    intro: L`Tocca lo schermo per <span class="g">SALTARE</span> sassi, tronchi e fango. Tocca di nuovo in aria per il salto doppio.<small>Prendi le birre: 4 birre = turbo · resisti 30 secondi</small>`,
+    demo: `<i class="dm-moto" style="background-image:${X.I('fx_moto')}"></i><i class="dm-rock" style="background-image:${X.I('o_sasso1')}"></i>`,
+    onGo: () => { raf = requestAnimationFrame(tick); },
+  });
   const run = document.getElementById('fgRun'), moto = document.getElementById('fgMoto'), cop = document.getElementById('fgCop');
   const things = document.getElementById('fgThings'), ground = document.getElementById('fgGround'), turboBar = document.getElementById('fgTurbo');
   const W = () => run.clientWidth, H = () => run.clientHeight;
   const GY = 0.2;
   let y = 0, vy = 0, jumps = 0, t0 = 0, last = 0, lives = LIVES, beers = 0, beerRun = 0, hits = 0, inv = 0, turbo = 0, turboPts = 0;
-  let nextObs = 1.2, nextBeer = 2.0, scroll = 0, bgx = 0, over = false;
+  let nextObs = 1.6, nextBeer = 2.4, scroll = 0, bgx = 0, over = false, learn = 0, K = 1;   // K: scala del mondo (schermo intero = tutto più grande, stessa difficoltà)
   const list = [];
   const speed = (el) => (300 + el * 7) * (turbo > 0 ? 1.4 : 1);
   const IMG = { rock: () => (Math.random() < 0.5 ? 'o_sasso1' : 'o_sasso2'), log: () => 'mg_tronco', mud: () => 'mg_fango', beer: () => 't0_birra' };
@@ -249,8 +278,8 @@ function playFuga() {
   };
   const jump = () => {
     if (!alive || over) return;
-    if (y <= 0.5) { vy = 720; jumps = 1; X.sfx.swap(); }
-    else if (jumps === 1) { vy = 640; jumps = 2; X.sfx.whistle ? X.sfx.click() : 0; moto.classList.add('flip'); setTimeout(() => moto.classList.remove('flip'), 420); }
+    if (y <= 0.5) { vy = 720 * K; jumps = 1; X.sfx.swap(); }
+    else if (jumps === 1) { vy = 640 * K; jumps = 2; X.sfx.whistle ? X.sfx.click() : 0; moto.classList.add('flip'); setTimeout(() => moto.classList.remove('flip'), 420); }
   };
   const msg = (t) => { const mm = document.getElementById('fgMsg'); if (mm) { mm.textContent = t; mm.classList.remove('on'); void mm.offsetWidth; mm.classList.add('on'); } };
   const pts = (el) => Math.round(el * 3 + turboPts) + beers * 5;
@@ -272,9 +301,14 @@ function playFuga() {
     if (!t0) t0 = t;
     const dt = last ? Math.min(0.05, (t - last) / 1000) : 0; last = t;
     if (over) return;
-    const el = (t - t0) / 1000, sp = speed(el), w = W(), h = H(), gy = h * GY;
-    vy -= 2000 * dt; y = Math.max(0, y + vy * dt); if (y === 0 && vy < 0) { vy = 0; jumps = 0; }
-    const mx = w * 0.36, ms = Math.min(78, h * 0.42);
+    const el = (t - t0) / 1000, w = W(), h = H(), gy = h * GY;
+    // i primi due ostacoli: rallenta e dice quando saltare
+    const near = learn < 2 && list.find((o) => !o.done && o.kind !== 'beer' && o.x - w * 0.36 < Math.min(170, w * 0.42) && o.x - w * 0.36 > -10);
+    if (near && y <= 0.5) hint(L`SALTA ORA! Tocca!`, true); else if (learn < 2) hint(L`Tocca per saltare quando arriva un ostacolo`); else hint('');
+    K = Math.min(62, h * 0.11, w * 0.15) / 44;
+    const sp = speed(el) * K * (near && y <= 0.5 ? 0.35 : 1);
+    vy -= 2000 * K * dt; y = Math.max(0, y + vy * dt); if (y === 0 && vy < 0) { vy = 0; jumps = 0; }
+    const mx = w * 0.36, ms = Math.min(120, h * 0.22, w * 0.3);
     moto.style.width = moto.style.height = ms + 'px';
     moto.style.left = mx + 'px'; moto.style.bottom = (gy - ms * 0.12 + y) + 'px';
     moto.classList.toggle('air', y > 0); moto.classList.toggle('blink', inv > 0 && turbo <= 0); moto.classList.toggle('turbo', turbo > 0);
@@ -282,7 +316,7 @@ function playFuga() {
     scroll = (scroll + sp * dt) % 64; ground.style.backgroundPositionX = (-scroll) + 'px';
     bgx -= sp * dt * 0.3; run.style.backgroundPositionX = bgx + 'px';
     // la jeep della Forestale: più botte prendi, più si avvicina
-    const cw = Math.min(124, h * 0.66), ch = cw * 0.6;
+    const cw = Math.min(190, h * 0.36, w * 0.45), ch = cw * 0.6;
     cop.style.width = cw + 'px'; cop.style.height = ch + 'px';
     cop.style.left = (-cw * 0.55 + hits * (mx - cw * 0.35) / LIVES + (turbo > 0 ? -cw * 0.3 : 0)) + 'px';
     cop.style.bottom = (gy - ch * 0.1 + Math.abs(Math.sin(el * 11)) * 3) + 'px';
@@ -295,7 +329,7 @@ function playFuga() {
     if (nextBeer <= 0 && el < DUR - 1) { spawn('beer'); nextBeer = 1.3 + Math.random() * 1.3; }
     if (inv > 0) inv -= dt;
     if (turbo > 0) { turbo -= dt; turboPts += dt * 4; turboBar.style.width = Math.max(0, turbo / 3 * 100) + '%'; } else turboBar.style.width = '0';
-    const base = Math.min(44, h * 0.24);
+    const base = Math.min(62, h * 0.11, w * 0.15);
     for (const o of list) {
       if (o.done) continue;
       o.x -= sp * dt;
@@ -303,7 +337,7 @@ function playFuga() {
       const sh = o.kind === 'mud' ? base * 0.78 : o.kind === 'log' ? base * 1.0 : o.kind === 'beer' ? base * 0.9 : base;
       o.e.style.width = sw + 'px'; o.e.style.height = sh + 'px';
       o.e.style.left = o.x + 'px'; o.e.style.bottom = (gy + o.y - (o.kind === 'mud' ? sh * 0.35 : 0)) + 'px';
-      if (o.x < -sw - 20) { o.done = true; o.e.remove(); continue; }
+      if (o.x < -sw - 20) { o.done = true; o.e.remove(); if (o.kind !== 'beer') learn++; continue; }
       const ax = mx + ms * 0.2, aw = ms * 0.6, ay = gy + y, ah = ms * 0.6;
       const bx = o.x + sw * 0.12, bw = sw * 0.76, by = gy + o.y, bh = o.kind === 'mud' ? sh * 0.4 : sh * 0.8;
       if (ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by) {
@@ -313,7 +347,7 @@ function playFuga() {
           if (beerRun >= 4) { beerRun = 0; turbo = 3; inv = 3; X.sfx.power(); msg(L`TURBO!`); }
         } else if (turbo > 0) { o.e.classList.add('smash'); X.sfx.crack(); msg(L`Spazzato!`); turboPts += 3; }
         else if (inv <= 0) {
-          hits += 1; lives -= 1; inv = 1.1; X.sfx.bad();
+          hits += 1; lives -= 1; inv = 1.1; X.sfx.bad(); learn++;
           msg(o.kind === 'mud' ? L`Nel fango!` : o.kind === 'log' ? L`Tronco!` : L`Botta!`);
           if (o.kind === 'mud') X.sfx.splash();
           run.classList.remove('shake'); void run.offsetWidth; run.classList.add('shake');
@@ -321,7 +355,7 @@ function playFuga() {
       }
     }
     const left = Math.max(0, DUR - el);
-    document.getElementById('fgTime').textContent = Math.ceil(left) + 's';
+    document.getElementById('fgTime').textContent = '⏱ ' + Math.ceil(left) + 's';
     document.getElementById('fgLife').textContent = '⛑️'.repeat(Math.max(0, lives)) + '✖️'.repeat(LIVES - Math.max(0, lives));
     document.getElementById('fgBeer').textContent = turbo > 0 ? '🔥 TURBO' : `🍺 ${beerRun}/4`;
     document.getElementById('fgScore').textContent = pts(el);
@@ -329,10 +363,7 @@ function playFuga() {
     if (left <= 0) { end(true); return; }
     raf = requestAnimationFrame(tick);
   };
-  raf = requestAnimationFrame(tick);
-  const tap = (e) => { e.preventDefault(); e.stopPropagation(); jump(); };
-  document.getElementById('fgJump').onpointerdown = tap;
-  run.onpointerdown = tap;
+  sg.onpointerdown = (e) => { if (e.target.closest('.mg-top')) return; e.preventDefault(); jump(); };   // si tocca ovunque
 }
 
 // ---------------- 4) Lo spillatore: tieni premuto e fermati alla tacca ----------------
@@ -341,17 +372,21 @@ function playSpina() {
   const TOT = 8, MAXERR = 3;
   let done = 0, err = 0, score = 0, level = 0, foam = 0, pouring = false, last = 0, lock = false, combo = 0;
   let band = [70, 82];
-  X.showCard(`<h2>${L`Lo spillatore`}</h2>
-    <p class="mini-tip">${L`Tieni premuto <b>SPILLA</b>: la birra sale e fa schiuma. Lascia quando tutto (birra + schiuma) è nella <b>fascia verde</b>. Se trabocca è un errore.`}</p>
-    <div class="spina-scene" id="spScene" style="background-image:${X.I('mg_pub')}">
+  const sg = stage('spina', {
+    title: L`Lo spillatore`,
+    hud: `<span id="spDone">🍺 0/${TOT}</span><span id="spErr">${'❤️'.repeat(MAXERR)}</span><span id="spScore">0</span>`,
+    scene: `<div class="spina-scene" id="spScene" style="background-image:${X.I('mg_pub')}">
       <i class="sp-tap" style="background-image:${X.I('mg_spina')}"></i><i class="sp-flow" id="spFlow"></i>
-      <div class="sp-glass" id="spGlass"><i class="sp-band" id="spBand"></i><i class="sp-beer" id="spBeer"></i><i class="sp-foam" id="spFoam"></i><i class="sp-handle"></i></div>
-    </div>
-    <div class="trap-info"><span id="spDone">0/${TOT}</span><span id="spErr">${'🍺'.repeat(MAXERR)}</span><span id="spScore">0</span></div>
-    <div class="row"><button id="spGo" class="btn btn-play sp-btn">${L`SPILLA`}</button></div>`, {});
+      <div class="sp-glass" id="spGlass"><i class="sp-band" id="spBand"><b>${L`QUI`}</b></i><i class="sp-beer" id="spBeer"></i><i class="sp-foam" id="spFoam"></i><i class="sp-handle"></i></div>
+    </div>`,
+    btn: ['spGo', L`TIENI PREMUTO`],
+    intro: L`<span class="g">Tieni premuto</span> lo schermo: la birra scende. <span class="g">Lascia</span> quando la schiuma arriva nella fascia verde.<small>Se trabocca è un errore · 3 errori e sei fuori</small>`,
+    demo: '<div class="dm-glass"><i></i><em></em></div>',
+    onGo: () => { raf = requestAnimationFrame(tick); },
+  });
   const beer = document.getElementById('spBeer'), foamEl = document.getElementById('spFoam'), bandEl = document.getElementById('spBand');
   const glass = document.getElementById('spGlass'), flow = document.getElementById('spFlow');
-  const rate = () => 30 + done * 7;                           // % al secondo: sempre più veloce
+  const rate = () => (done < 2 ? 22 : 26 + done * 7);         // % al secondo: i primi due boccali piano, poi sempre più veloce
   const foamK = () => 0.18 + Math.random() * 0.04 + done * 0.012;
   let fk = foamK();
   const newGlass = () => {
@@ -373,9 +408,13 @@ function playSpina() {
       draw();
     }
     flow.classList.toggle('on', pouring && !lock);
+    const top = level + foam, inB = top >= band[0] && top <= band[1];
+    sg.classList.toggle('now', pouring && inB && done < 3);
+    if (done < 3 && !lock) hint(!pouring ? L`Tieni premuto lo schermo per spillare` : inB ? L`ORA! Lascia!` : L`Tieni… lascia quando arriva al verde`, pouring && inB);
+    else if (!lock) hint('');
+    const b = document.getElementById('spGo'); if (b) b.textContent = pouring ? L`…LASCIA NEL VERDE` : L`TIENI PREMUTO`;
     raf = requestAnimationFrame(tick);
   };
-  raf = requestAnimationFrame(tick);
   function serve(overflow = false) {
     if (lock) return; lock = true; pouring = false;
     const top = level + foam, mid = (band[0] + band[1]) / 2;
@@ -390,8 +429,8 @@ function playSpina() {
     } else if (top < band[0]) { combo = 0; done += 1; score += 2; X.sfx.bad(); line = L`Mezza vuota…`; }
     else { err += 1; combo = 0; X.sfx.bad(); line = L`Troppa schiuma!`; }
     pop('spScene', line, glass.classList.contains('good') ? '' : 'ko');
-    document.getElementById('spDone').textContent = `${done}/${TOT}`;
-    document.getElementById('spErr').textContent = '🍺'.repeat(MAXERR - err) + '✖️'.repeat(err);
+    document.getElementById('spDone').textContent = `🍺 ${done}/${TOT}`;
+    document.getElementById('spErr').textContent = '❤️'.repeat(MAXERR - err) + '🖤'.repeat(err);
     document.getElementById('spScore').textContent = score;
     setTimeout(() => {
       if (!alive) return;
@@ -402,8 +441,7 @@ function playSpina() {
       lock = false; newGlass();
     }, 750);
   }
-  const btn = document.getElementById('spGo');
-  btn.onpointerdown = (e) => { e.preventDefault(); e.stopPropagation(); if (lock || !alive) return; pouring = true; X.sfx.click(); };
-  const up = (e) => { if (e) { e.preventDefault(); e.stopPropagation(); } if (pouring && !lock && level + foam > 2) serve(); else pouring = false; };
-  btn.onpointerup = up; btn.onpointerleave = up; btn.onpointercancel = up;
+  sg.onpointerdown = (e) => { if (e.target.closest('.mg-top') || e.target.closest('#mgIntro')) return; e.preventDefault(); if (lock || !alive) return; pouring = true; X.sfx.click(); };   // si tiene premuto ovunque
+  const up = (e) => { if (e) e.preventDefault(); if (pouring && !lock && level + foam > 2) serve(); else pouring = false; };
+  sg.onpointerup = up; sg.onpointercancel = up;
 }

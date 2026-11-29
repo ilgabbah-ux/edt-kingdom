@@ -1400,3 +1400,60 @@ details.sf-how summary{font-weight:800;cursor:pointer;text-align:center}
 .sf-hint small{display:block;font-weight:700;font-size:13px;opacity:.85;margin-top:4px}
 #sfida>.sf-count,#sfida>.sf-hint{position:absolute}
 #sfida>.sf-field{margin:auto 0;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 30px)}
+/* v91: minigiochi a schermo intero con prova guidata */
+.mg-stage{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;background:#2a1a10;padding:calc(env(safe-area-inset-top,0px) + 6px) 8px calc(env(safe-area-inset-bottom,0px) + 10px);touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
+.mg-top{color:#fff;text-align:center}
+.mg-top>b{display:block;font:400 26px var(--fd);color:#ffd34d;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;margin:2px 0}
+.mg-stage .trap-info{color:#fff;font-size:22px;margin:4px 8px 6px;text-shadow:0 2px 2px #000}
+.mg-body{flex:1;display:flex;flex-direction:column;min-height:0}
+.mg-hint{min-height:34px;margin:8px 0 6px;text-align:center;color:#fff;font:800 20px var(--fb);text-shadow:0 2px 3px #000}
+.mg-hint.on{color:#7dff6a;font:400 30px var(--fd);-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;animation:mgbeat .4s infinite alternate}
+@keyframes mgbeat{to{transform:scale(1.12)}}
+.mg-act{width:100%;height:76px;font-size:28px;pointer-events:none}
+.mg-stage.now .mg-act{background:linear-gradient(#8dff6a,#2fb52a);box-shadow:0 0 24px #7dff6a,0 5px 0 #1d6e19}
+/* trapano */
+.mg-trapano .trap-scene{flex:1;margin:0 0 12px;display:flex;align-items:center;justify-content:center}
+.mg-trapano .trap-tyre{width:min(78vw,40vh);height:min(78vw,40vh)}
+.mg-trapano .trap-tyre #trStuds i{width:22px;height:22px;margin:-11px 0 0 -11px}
+.mg-trapano .trap-bit{width:22px;height:44px;margin-left:-11px;top:calc(50% - min(39vw,20vh) - 30px)}
+.mg-trapano .trap-bar{height:64px;border-width:4px;border-radius:16px;margin:0}
+.mg-trapano .trap-bar em{width:14px;margin-left:-7px;top:-4px;bottom:-4px;box-shadow:0 0 8px #fff}
+.mg-trapano.now .trap-bar{box-shadow:0 0 0 4px #7dff6a,0 0 26px #7dff6a}
+/* fuga */
+.mg-fuga .fuga-run{flex:1;height:auto;margin:0;border-width:4px}
+.mg-fuga .fg-msg{font-size:34px}
+/* spina */
+.mg-spina .spina-scene{flex:1;height:auto;margin:0;border-width:4px}
+.mg-spina .sp-tap{width:80px;height:200px;margin-left:-40px}
+.mg-spina .sp-flow{top:118px;width:10px;margin-left:-5px;height:calc(100% - 118px - 30px)}
+.mg-spina .sp-glass{width:min(52vw,190px);height:min(40vh,280px);margin-left:calc(min(52vw,190px) / -2);bottom:24px;border-width:6px;border-radius:0 0 26px 26px}
+.mg-spina .sp-band{background:rgba(90,230,90,.45);border:3px solid #7dff6a;box-shadow:0 0 12px #7dff6a}
+.mg-spina .sp-band b{position:absolute;right:-50px;top:50%;transform:translateY(-50%);font:400 18px var(--fd);color:#7dff6a;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill}
+.mg-spina .sp-glass{overflow:visible}
+.mg-spina .sp-beer,.mg-spina .sp-foam{border-radius:0 0 20px 20px}
+.mg-spina.now .sp-band{background:rgba(120,255,110,.75)}
+/* prova guidata */
+.mg-intro{position:absolute;inset:0;z-index:20;background:rgba(10,6,20,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;text-align:center;color:#fff}
+.mg-intro>b{font:800 24px/1.3 var(--fb);max-width:360px}
+.mg-intro>b .g{color:#7dff6a}
+.mg-intro>b small{display:block;margin-top:10px;font-size:16px;font-weight:700;opacity:.85}
+.mg-intro>span{font:400 26px var(--fd);color:#ffd34d;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;animation:mgbeat .6s infinite alternate}
+.mg-demo{position:relative;width:260px;height:130px}
+.dm-bar{position:absolute;left:0;right:0;top:45px;height:44px;border:4px solid #fff;border-radius:12px;background:#5b4a3a;overflow:hidden}
+.dm-bar i{position:absolute;left:55%;width:22%;top:0;bottom:0;background:#58c94a}
+.dm-bar em{position:absolute;top:0;bottom:0;width:10px;background:#fff;animation:dmpin 2s ease-in-out infinite}
+@keyframes dmpin{0%{left:2%}50%{left:62%}55%{left:62%;background:#7dff6a}100%{left:2%}}
+.mg-demo-trapano::after,.mg-demo-spina::after{content:"👆";position:absolute;left:50%;bottom:-24px;font-size:40px;transform:translateX(-50%);animation:dmtap 2s infinite}
+@keyframes dmtap{0%,45%{transform:translateX(-50%) translateY(0)}50%,58%{transform:translateX(-50%) translateY(10px) scale(.9)}65%,100%{transform:translateX(-50%) translateY(0)}}
+.dm-moto,.dm-rock{position:absolute;background:center/contain no-repeat}
+.dm-moto{left:40px;bottom:0;width:80px;height:80px;animation:dmjump 1.6s infinite}
+.dm-rock{left:150px;bottom:0;width:50px;height:50px;animation:dmrock 1.6s linear infinite}
+@keyframes dmjump{0%,30%{transform:translateY(0)}50%{transform:translateY(-70px) rotate(-12deg)}70%,100%{transform:translateY(0)}}
+@keyframes dmrock{0%{left:240px}100%{left:-40px}}
+.dm-glass{position:absolute;left:50%;top:0;width:90px;height:120px;margin-left:-45px;border:5px solid #fff;border-top:0;border-radius:0 0 16px 16px;overflow:hidden}
+.dm-glass em{position:absolute;left:0;right:0;top:22%;height:18%;background:rgba(90,230,90,.5);border-top:2px solid #7dff6a;border-bottom:2px solid #7dff6a}
+.dm-glass i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(#fff 0 18%,#f6b21c 18%);animation:dmfill 2.4s infinite}
+@keyframes dmfill{0%{height:0}60%,85%{height:70%}100%{height:0}}
+.mg-stage .mg-act{flex:none;height:72px;margin:0;min-height:0}
+.mg-stage .trap-bar{flex:none}
+.mg-stage .mg-body>*{flex-shrink:0}.mg-stage .mg-body>.trap-scene,.mg-stage .mg-body>.fuga-run,.mg-stage .mg-body>.spina-scene{flex:1 1 auto;min-height:0}

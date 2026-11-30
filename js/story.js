@@ -177,10 +177,27 @@ export const STORY = {
       { img: 'st12_5', cam: 'in', fx: ['lights', 'sparkle'], narr: { t: L`Mezzanotte. Arriva la torta più grande mai vista al Fest.`, v: 's_narr42' }, lines: [{ who: 'gabbah', t: L`Mirco, al tre soffiamo insieme. Uno, due…`, v: 's_gabbah17' }, { who: 'forestale11', t: L`Fermi! Quel fumo supera il limite consentito!`, v: 's_forestale21' }] },
       { img: 'st12_3', cam: 'out', fx: ['fireworks', 'confetti'], narr: { t: L`Undici regni, una torta enorme e una Forestale che balla. Il Fest dell'EDT entra nella leggenda.`, v: 's_narr39' }, lines: [{ who: 'forestale11', t: L`Va bene, va bene… un ballo solo. Poi vi multo.`, v: 's_forestale22' }, { who: 'gabbah', t: L`EDT per sempre! E l'anno prossimo si rifà!`, v: 's_gabbah15' }] },
     ],
+    end: { t: L`Ma dopo una festa così… serve una vacanza al mare!`, v: 's_narr47' },
+  },
+  sard: {
+    title: L`Capitolo 12`, name: L`Sardegna on the road`,
+    scenes: [
+      { img: 'st13_1', cam: 'in', fx: ['sun', 'sparkle'], narr: { t: L`Dopo il Fest serve una vacanza. L'EDT carica le moto sul traghetto: destinazione Sardegna!`, v: 's_narr43' }, lines: [{ who: 'gabbah', t: L`Mare, sterrati e porceddu. Tranquilli, è un giro easy!`, v: 's_gabbah18' }] },
+      { img: 'st13_2', cam: 'left', fx: ['splash', 'sparkle'], lines: [{ who: 'costa', t: L`Ho preso un polpo! …No, è un'alga.`, v: 's_costa3' }, { who: 'mirco', t: L`Campa giù, Costa: stasera si mangia porceddu!`, v: 's_mirco7' }] },
+      { img: 'st13_3', cam: 'right', fx: ['dust', 'shake'], narr: { t: L`Sterrati bianchi, macchia mediterranea e torri di pietra antiche: la Sardegna è un parco giochi per l'enduro.`, v: 's_narr44' }, lines: [{ who: 'svetlana', t: L`Ultimo al nuraghe paga il mirto!`, v: 's_svetlana6' }] },
+      { img: 'st13_4', cam: 'punch', fx: ['shake'], lines: [{ who: 'forestale12', t: L`Moto sulla sabbia? Questa è area protetta! Verbale!`, v: 's_forestale23' }, { who: 'gabbah', t: L`Ma ci stavamo solo… abbronzando le gomme!`, v: 's_gabbah19' }] },
+    ],
+    end: { t: L`Costruisci il chiringuito, accendi lo spiedo… e occhio alla Forestale del demanio!`, v: 's_narr45' },
+  },
+  sardfine: {
+    title: L`Gran finale`, name: L`Tramonto sul mare`,
+    scenes: [
+      { img: 'st13_5', cam: 'out', fx: ['sun', 'confetti'], narr: { t: L`Dodici regni, un'isola intera e un tramonto che sembra dipinto.`, v: 's_narr46' }, lines: [{ who: 'forestale12', t: L`Va bene, per stavolta chiudo un occhio. Ma passatemi un pezzo di porceddu.`, v: 's_forestale24' }, { who: 'gabbah', t: L`EDT per sempre! E l'anno prossimo… Corsica?`, v: 's_gabbah20' }] },
+    ],
     end: { t: L`Fine… per ora. Grazie per aver giocato con l'Enduro Drinking Team!`, v: 's_narr8' },
   },
 };
-export const STORY_ORDER = ['intro', 'passo', 'cava', 'finale', 'marocco', 'fine', 'oktober', 'oktofine', 'hallo', 'hallofine', 'natale', 'natalefine', 'capodanno', 'capofine', 'dakar', 'dakarfine', 'gusta', 'gustafine', 'fest', 'festfine'];
+export const STORY_ORDER = ['intro', 'passo', 'cava', 'finale', 'marocco', 'fine', 'oktober', 'oktofine', 'hallo', 'hallofine', 'natale', 'natalefine', 'capodanno', 'capofine', 'dakar', 'dakarfine', 'gusta', 'gustafine', 'fest', 'festfine', 'sard', 'sardfine'];
 
 let opts = {};
 export function initStory(o) { opts = o; }   // { I, SRC, voiceSrc, duck, canVoice, click }

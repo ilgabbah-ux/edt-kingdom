@@ -23,6 +23,7 @@ export const CHARS = {
   forestale9: { name: L`La Forestale commissario della Dakar`, img: 'forestale9' },
   forestale10: { name: L`La Forestale ispettore della revisione`, img: 'forestale10' },
   forestale11: { name: L`La Forestale del fonometro`, img: 'forestale11' },
+  forestale12: { name: L`La Forestale del demanio`, img: 'forestale12' },
 };
 
 // x,y in percentuale sulla mappa
@@ -265,6 +266,27 @@ const FEST = [
   { id: 'trono11', name: L`Il trono dei festeggiati`, ix: 52, iy: 20, who: 'mirco',
     text: L`Il trono dei festeggiati! Buon compleanno a noi: il Fest è dell'EDT!` },
 ];
+// Sardegna on the road (331-360): vacanza al mare dopo il Fest
+const SARD = [
+  { id: 'traghetto12', name: L`Il traghetto`, ix: 55, iy: 57, who: 'gabbah',
+    text: L`Sbarco a Olbia alle sei del mattino: moto giù dalla rampa e casco già in testa.` },
+  { id: 'chiringuito12', name: L`Il chiringuito`, ix: 37, iy: 48, who: 'svetlana',
+    text: L`Mirto ghiacciato e musica sulla sabbia. Gli scarponi si lasciano all'ingresso.` },
+  { id: 'campeggio12', name: L`Il campeggio in pineta`, ix: 56, iy: 42, who: 'renard',
+    text: L`Tenda montata sotto i pini. La mia la monto domani, stanotte dormo in amaca.` },
+  { id: 'porceddu12', name: L`Lo spiedo del porceddu`, ix: 73, iy: 47, who: 'costa',
+    text: L`Sei ore di fuoco lento. Chi tocca il porceddu prima del tempo lava le moto di tutti.` },
+  { id: 'nuraghe12', name: L`Il nuraghe`, ix: 35, iy: 34, who: 'miti',
+    text: L`Tremila anni di pietre: la GoPro non ha mai ripreso niente di così vecchio. A parte Renard.` },
+  { id: 'pontile12', name: L`Il pontile con la barca`, ix: 50, iy: 31, who: 'purcello',
+    text: L`Gita in barca alle calette. Io tengo il timone… da dietro, come sempre.` },
+  { id: 'faro12', name: L`Il faro`, ix: 70, iy: 33, who: 'linus',
+    text: L`Dal faro si vede tutta la costa. E anche la Forestale che arriva col cappello di paglia.` },
+  { id: 'ombrelloni12', name: L`Ombrelloni e sdraio`, ix: 39, iy: 23, who: 'mirco',
+    text: L`Prima fila, ombrellone EDT e frigo pieno. Campa giù, oggi niente sterrati… forse.` },
+  { id: 'villa12', name: L`La Villa EDT sul mare`, ix: 60, iy: 23, who: 'gabbah',
+    text: L`Il nostro regno sul mare: piscina, garage per le moto e tramonto incluso.` },
+];
 export const ZONES = [
   { id: 'valle', name: L`La Valle`, bg: 'map_bg', boss: 'forestale', from: 1,
     // sentiero sulla mappa (pixel dell'immagine 1280x1280) per la moto che gira
@@ -285,6 +307,7 @@ export const ZONES = [
   { id: 'dakar', name: L`La Dakar`, bg: 'map9_bg', boss: 'forestale9', from: 241, trail: [[600,1275],[590,1180],[560,1080],[510,990],[470,900],[510,820],[600,760],[660,700],[640,620],[590,560],[600,500],[660,450],[650,390],[600,330],[560,290],[600,240],[650,200],[620,170]], buildings: DAKAR },
   { id: 'gusta', name: L`Il Gusta Ranch`, bg: 'map10_bg', boss: 'forestale10', from: 271, trail: [[600,1275],[590,1180],[560,1080],[510,990],[470,900],[510,820],[600,760],[660,700],[640,620],[590,560],[600,500],[660,450],[650,390],[600,330],[560,290],[600,240],[650,200],[620,170]], buildings: GUSTA },
   { id: 'fest', name: L`Il Mirco e Gabbah Fest`, bg: 'map11_bg', boss: 'forestale11', from: 301, trail: [[614,1254],[640,1126],[704,998],[794,896],[806,806],[742,730],[614,666],[512,614],[499,550],[576,499],[717,461],[768,410],[691,358],[576,320],[563,269],[653,218],[704,154]], buildings: FEST },
+  { id: 'sard', name: L`Sardegna on the road`, bg: 'map12_bg', boss: 'forestale12', from: 331, trail: [[717,1229],[691,1101],[691,998],[704,896],[768,819],[845,742],[870,666],[819,614],[730,589],[614,550],[563,499],[589,448],[666,422],[768,384],[781,346],[717,307],[640,256],[627,205],[678,179],[768,154]], buildings: SARD },
 ];
 VALLE.forEach((b) => { b.zone = 'valle'; });
 PASSO.forEach((b) => { b.zone = 'passo'; });
@@ -297,6 +320,7 @@ CAPODANNO.forEach((b) => { b.zone = 'capodanno'; });
 DAKAR.forEach((b) => { b.zone = 'dakar'; });
 GUSTA.forEach((b) => { b.zone = 'gusta'; });
 FEST.forEach((b) => { b.zone = 'fest'; });
-export const BUILDINGS = [...VALLE, ...PASSO, ...CAVA, ...MAROCCO, ...OKTOBER, ...HALLO, ...NATALE, ...CAPODANNO, ...DAKAR, ...GUSTA, ...FEST];
+SARD.forEach((b) => { b.zone = 'sard'; });
+export const BUILDINGS = [...VALLE, ...PASSO, ...CAVA, ...MAROCCO, ...OKTOBER, ...HALLO, ...NATALE, ...CAPODANNO, ...DAKAR, ...GUSTA, ...FEST, ...SARD];
 // zona di un livello: 0 = Valle, 1 = Passo, 2 = Cava
-export const zoneOfLevel = (n) => (n > 300 ? 10 : n > 270 ? 9 : n > 240 ? 8 : n > 210 ? 7 : n > 180 ? 6 : n > 150 ? 5 : n > 120 ? 4 : n > 90 ? 3 : n > 60 ? 2 : n > 30 ? 1 : 0);
+export const zoneOfLevel = (n) => (n > 330 ? 11 : n > 300 ? 10 : n > 270 ? 9 : n > 240 ? 8 : n > 210 ? 7 : n > 180 ? 6 : n > 150 ? 5 : n > 120 ? 4 : n > 90 ? 3 : n > 60 ? 2 : n > 30 ? 1 : 0);

@@ -312,15 +312,16 @@ export function openSfida() {
 function start(on = null) {
   stopGame();
   const s = st(), seed = on ? on.seed : (Math.random() * 1e9) | 0;
-  const me = new Board(seed, myName()), op = new Board(seed, on ? on.foe : L`La Forestale`);
+  const cpu = on && on.cpu ? on.cpu : null; if (cpu) on = null;   // pilota EDT guidato dal computer: si gioca come contro la Forestale
+  const me = new Board(seed, myName()), op = new Board(seed, cpu ? cpu.name : on ? on.foe : L`La Forestale`);
   me.foe = op; op.foe = me;
-  const bot = on ? null : new Bot(op, s.lv);
+  const bot = on ? null : new Bot(op, cpu ? cpu.lv : s.lv);
   if (on) netStart(me, op);
   const el = document.createElement('div'); el.id = 'sfida';
   el.style.backgroundImage = X.has('mg_arena') ? X.I('mg_arena') : X.I('map11_bg');
   el.innerHTML = `<div class="sf-top"><button class="sf-x" id="sfQuit">✕</button>
       <div class="sf-who me"><b>${esc(me.name)}</b><small id="sfPm"></small></div><b class="sf-vs">VS</b>
-      <div class="sf-who op">${on ? `<b>${esc(op.name)} <i>online</i></b>` : `<span style="background-image:${X.I('forestale')}"></span><b>${L`Forestale`} <i>Lv ${s.lv}</i></b>`}<small id="sfPo"></small></div></div>
+      <div class="sf-who op">${on ? `<b>${esc(op.name)} <i>online</i></b>` : cpu ? `<span style="background-image:${X.I('c_' + cpu.id)}"></span><b>${esc(cpu.short)} <i>${L`computer`}</i></b>` : `<span style="background-image:${X.I('forestale')}"></span><b>${L`Forestale`} <i>Lv ${s.lv}</i></b>`}<small id="sfPo"></small></div></div>
     <div class="sf-field">
       <div class="sf-b me" id="sfBm"><canvas id="sfCm"></canvas><div class="sf-fx" id="sfFm"></div></div>
       <div class="sf-side">
@@ -386,7 +387,7 @@ function start(on = null) {
   addEventListener('keydown', onKey);
   el.querySelector('#sfQuit').onclick = () => { X.sfx.click(); if (game && !game.over) { if (net) netPut('f' + net.role, 1); end(false, true); } };
 
-  game = { me, op, bot, on, el, el0: 0, last: 0, raf: 0, onKey, count: 3, pause: true, over: false };
+  game = { me, op, bot, on, cpu, el, el0: 0, last: 0, raf: 0, onKey, count: 3, pause: true, over: false };
   const pm = el.querySelector('#sfPm'), po = el.querySelector('#sfPo'), cnt = el.querySelector('#sfCount');
   const pendTxt = (b) => (b.pend ? '🧾×' + b.pend : '');
   X.sfx.whistle();
@@ -423,6 +424,7 @@ function end(win, quit = false, gone = false) {
   if (!game || game.over) return;
   game.over = true;
   if (game.on) return endOnline(win, quit, gone);
+  if (game.cpu) return endCpu(win, quit);
   const s = st(), lv = s.lv;
   let coins;
   if (win) { coins = 30 + lv * 10; s.w++; s.lv = Math.min(10, lv + 1); s.best = Math.max(s.best || 1, s.lv); X.sfx.win(); }
@@ -437,6 +439,28 @@ function end(win, quit = false, gone = false) {
       ${coins ? `<p>${L`Premio`}: <b>+${coins}</b> ${L`monete`}.</p>` : ''}
       <div class="row"><button id="sfOut" class="btn btn-gray">${L`Basta così`}</button><button id="sfAgain" class="btn btn-play">${L`Rivincita`}</button></div>`,
     { sfOut: () => { X.hideCard(); X.refreshHome(); }, sfAgain: () => { X.sfx.click(); X.hideCard(); start(); } });
+  }, quit ? 0 : 1400);
+}
+
+// partita contro un pilota EDT guidato dal computer (quando in coda non arriva nessuno): premio come la Forestale, niente classifica online
+const CPU = [['mirco', 'Mirco'], ['costa', 'Costa'], ['purcello', 'Purcello'], ['svetlana', 'Svetlana'], ['renard', 'Renard'], ['miti', 'Miti']];
+function cpuFoe() {
+  const [id, short] = CPU[Math.floor(Math.random() * CPU.length)], s = st();
+  return { id, short, name: short + ' (CPU)', lv: Math.max(2, Math.min(8, (s.best || 1) + Math.floor(Math.random() * 3) - 1)) };
+}
+function endCpu(win, quit) {
+  const cpu = game.cpu, s = st();
+  const coins = win ? 30 + cpu.lv * 10 : quit ? 0 : 10;
+  if (win) { s.w++; X.sfx.win(); } else { s.l++; X.sfx.lose(); }
+  X.save.coins += coins; X.persist(); X.coinsUI();
+  const line = win ? L`Va bene, va bene… hai vinto tu. Ma era solo il riscaldamento!` : quit ? L`Già finito? Il giro easy non era poi così easy.` : L`Schermo pieno! Te l'avevo detto che era un giro easy.`;
+  setTimeout(() => {
+    stopGame();
+    X.showCard(`<h2>${win ? L`Hai vinto!` : L`Hai perso`}</h2>${X.speakerHTML(cpu.id, line)}
+      ${coins ? `<p>${L`Premio`}: <b>+${coins}</b> ${L`monete`}.</p>` : ''}
+      <p class="mini-tip">${L`Era un pilota guidato dal computer: le partite contro il computer non contano nella classifica online.`}</p>
+      <div class="row"><button id="sfOut" class="btn btn-gray">${L`Basta così`}</button><button id="sfAgain" class="btn btn-play">${L`Cerca ancora`}</button></div>`,
+    { sfOut: () => { X.hideCard(); X.refreshHome(); }, sfAgain: () => { X.sfx.click(); X.hideCard(); searchOpponent(); } });
   }, quit ? 0 : 1400);
 }
 
@@ -614,12 +638,19 @@ async function searchOpponent() {
       if (o && seek && seek.id === id && !(net && net.m && net.m.b)) { stopSeek(); req(id, 'DELETE').catch(() => {}); closeNet(); creq(o.id, 'DELETE').catch(() => {}); return joinChallenge(o.s, 'cerca'); }
     } catch { /* */ }
     const el = document.getElementById('sfSecs'); if (el) el.textContent = Math.round((Date.now() - t0) / 1000);
+    if (Date.now() - t0 > 17000 && seek && seek.id === id && !(net && net.m && net.m.b) && !game) {   // nessuno in giro: parte un pilota EDT guidato dal computer
+      stopSeek(); req(id, 'DELETE').catch(() => {}); closeNet();
+      const cpu = cpuFoe();
+      X.showCard(`<h2>${L`Nessuno online`}</h2>${X.speakerHTML(cpu.id, L`Non c'è nessuno in giro adesso… ti sfido io! Sono guidato dal computer, ma non farò sconti.`)}
+        <div class="row"><button id="sfCancel" class="btn btn-gray">${L`No grazie`}</button><button id="sfCpu" class="btn btn-play">${L`Si parte!`}</button></div>`,
+      { sfCancel: () => { X.sfx.click(); X.hideCard(); }, sfCpu: () => { X.sfx.click(); X.hideCard(); start({ seed: (Math.random() * 1e9) | 0, cpu }); } });
+    }
   }, 4000) };
   const cancel = () => { X.sfx.click(); stopSeek(); req(id, 'DELETE').catch(() => {}); closeNet(); X.hideCard(); };
   X.showCard(`<h2>${L`Cerca avversario`}</h2>
     <p>${L`Cerco qualcuno che vuole fare una Sfida adesso… appena arriva si parte.`}</p>
     <p class="sf-wait"><i></i>${L`In attesa dell'avversario…`} <small><span id="sfSecs">0</span> s</small></p>
-    <p class="mini-tip">${L`Più gente gioca, prima si trova qualcuno: puoi anche mandare il link a un amico.`}</p>
+    <p class="mini-tip">${L`Se entro 20 secondi non arriva nessuno, ti sfida un pilota EDT guidato dal computer.`}</p>
     <div class="row"><button id="sfCancel" class="btn btn-gray">${L`Annulla`}</button><button id="sfBot" class="btn btn-play">${L`Gioca con la Forestale`}</button></div>`,
   { sfCancel: cancel, sfBot: () => { cancel(); start(); } });
 }

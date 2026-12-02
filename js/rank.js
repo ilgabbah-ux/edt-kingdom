@@ -160,3 +160,16 @@ export async function infSubmit(lv, rider = 'EDT Kingdom') {
   const d = await call({ action: 'add', act: String(INF_MODE), minv: 60, name, score: Math.min(99999, lv), mode: INF_MODE, rider, time: 0, win: 0, v: '61', k: getCode() });
   return { taken: !!d.taken, list: infOf(d) };
 }
+
+// ---- livello del giorno: percorso 14. Punteggio = giorno (da DAY0) * 100 + punti del giorno (max 99):
+// il server tiene il migliore, e il giorno nuovo vale sempre più del vecchio; si mostrano solo quelli di oggi.
+export const DAILY_MODE = 14, DAY0 = 20789;   // 2/12/2026
+const dayEnc = (d, p) => (d - DAY0) * 100 + Math.max(0, Math.min(99, Math.round(p)));
+const dailyOf = (d) => ((d.boards && d.boards[DAILY_MODE]) || []).filter(real).map((e) => ({ name: e.n, day: Math.floor(e.s / 100) + DAY0, pts: e.s % 100, rider: e.r || '' }));
+export async function dailyTop() { return dailyOf(await call({ action: 'top', act: String(DAILY_MODE) })); }
+export async function dailySubmit(day, pts, rider = 'EDT Kingdom oggi') {
+  const name = getNick();
+  if (!name || pts <= 0) return null;
+  const d = await call({ action: 'add', act: String(DAILY_MODE), name, score: dayEnc(day, pts), mode: DAILY_MODE, rider, time: 0, win: 0, v: '1', k: getCode() });
+  return { taken: !!d.taken, list: dailyOf(d) };
+}

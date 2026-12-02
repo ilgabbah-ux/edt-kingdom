@@ -295,6 +295,8 @@ function endlessLevel(n, z) {
 // 28/11 il Gabbah: «troppo facile». Mosse tarate col simulatore (vince 8-9 volte su 10) e poi tolte un po' alla volta:
 // niente fino al Marocco (90), poi sempre meno fino a -18% al 330 e nel Giro infinito. I livelli a caduta restano com'erano (già al limite).
 export const diffK = (n) => (n <= 90 ? 1 : n > MAX_LEVEL ? 0.86 : Math.max(0.82, 1 - 0.18 * (n - 90) / 240));
+// 2/12: i nuovi giocatori si fermavano tra il 5 e il 15 → mosse tarate perché il simulatore vinca 9-10 volte su 10 (massimo +35%)
+const ONB = {7: 20, 8: 25, 9: 18, 10: 19, 11: 31, 13: 34, 14: 36, 15: 25, 16: 41, 17: 22, 19: 51, 20: 38, 21: 19, 22: 27, 23: 17, 24: 42, 25: 30, 26: 29, 27: 22, 30: 31};
 export function getLevel(n, z = natZone(n)) {
   if (n > MAX_LEVEL) return endlessLevel(n, z);
   const zn = natZone(n);
@@ -309,6 +311,7 @@ export function getLevel(n, z = natZone(n)) {
     else if (isBreather(n)) lv0.moves = Math.min(60, Math.ceil(lv0.moves * 1.15) + 1);
   }
   if (!lv0.time && !lv0.boss && !hk && !isBreather(n) && !lv0.drops) lv0.moves = Math.max(10, Math.round(lv0.moves * diffK(n)));
+  if (z === zn && ONB[n] && !lv0.time) lv0.moves = ONB[n];   // primi livelli: più mosse, chi comincia non deve fermarsi subito (tools/tuneonb.mjs)
   lv0.hard = hk > 0; lv0.superHard = hk === 2; lv0.breather = isBreather(n);
   lv0.zone = z;
   return lv0;

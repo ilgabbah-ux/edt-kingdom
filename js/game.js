@@ -354,7 +354,7 @@ function openShop(tab = 0) {
 }
 function renderHome(popId = null) {
   fitMap(); setTimeout(sideUI, 0);
-  renderWeekBadge();
+  renderWeekBadge(); renderDailyBadge();
   $('#albPct').textContent = `${V.albumCount()}/${V.albumTotal()}`;
   { const bd = $('#btnDiploma'); if (bd) bd.hidden = !(save.story.gustafine || save.story.festfine || save.story.sardfine || (save.story.dakarfine && !nextBuilding())); }
   { const ep = V.eventProgress(), be = $('#btnEvent');
@@ -919,6 +919,55 @@ function renderWeekBadge() {
   b.textContent = mr || wr ? '!' : missions().filter((m) => m.got).length + '/3';
   b.parentElement.classList.toggle('ready', !!(mr || wr));
 }
+// ---------- livello del giorno (2/12): stesso livello e stessa griglia per tutti, classifica di oggi ----------
+const DAILY_FROM = 6;   // si sblocca dal livello 6
+const dayNum = (d = new Date()) => Math.floor((d.getTime() - d.getTimezoneOffset() * 6e4) / 864e5);
+function dailyInfo(day = dayNum()) {
+  let h = (day * 2654435761) >>> 0; h ^= h >>> 13; h = Math.imul(h, 1274126177) >>> 0;
+  return { day, n: 21 + (h % 300), z: (h >>> 9) % ZONES.length, seed: 1 + (h % 2147483000) };
+}
+let dailyRun = null;
+const dailySt = () => { const d = save.dly || (save.dly = { day: 0, best: 0, tries: 0, won: 0 }); if (d.day !== dayNum()) Object.assign(d, { day: dayNum(), best: 0, tries: 0, won: 0 }); return d; };
+function renderDailyBadge() {
+  const b = $('#btnDaily'); if (!b) return;
+  b.hidden = save.level < DAILY_FROM;
+  const d = dailySt(); $('#dlyPct').textContent = d.won ? '✓' : '!'; b.classList.toggle('done', !!d.won);
+}
+async function openDaily() {
+  const di = dailyInfo(), d = dailySt(), z = ZONES[di.z];
+  const date = new Date().toLocaleDateString(LANG === 'en' ? 'en-GB' : 'it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+  showCard(`<h2>${L`Livello del giorno`}</h2>
+    <div class="dly-hero" style="background-image:${I(z.bg)}"><b>${L`Livello`} ${di.n}</b><small>${z.name} · ${date}</small></div>
+    <p class="small">${L`Oggi tutti giocano <b>lo stesso livello con la stessa griglia</b>: vince chi finisce con più stelle e più mosse avanzate. Domani ce n'è uno nuovo.`}</p>
+    <p class="small">${d.won ? L`Il tuo migliore di oggi: <b>${d.best} punti</b>. Puoi riprovare per migliorarlo.` : L`Premio della prima vittoria di oggi: <b>60 ${IC_C}</b>.`}</p>
+    <h3 class="msh">${L`Classifica di oggi`}</h3><div class="dly-rank" id="dlyRank"><small>${L`Carico…`}</small></div>
+    ${RANK.getNick() ? '' : `<p class="small">${L`Per entrare in classifica scegli il tuo nome in Classifica.`}</p>`}
+    <div class="row"><button id="cClose" class="btn btn-gray">${L`Chiudi`}</button><button id="cDly" class="btn btn-play">${L`Gioca`}</button></div>`,
+  { cClose: hideCard, cDly: () => { sfx.click(); hideCard(); dailyRun = di; d.tries++; persist(); startLevel(di.n); } });
+  try {
+    const me = RANK.getNick(), list = (await RANK.dailyTop()).filter((e) => e.day === di.day).sort((a, b) => b.pts - a.pts);
+    const el = $('#dlyRank'); if (!el) return;
+    el.innerHTML = list.length ? list.slice(0, 10).map((e, i) => `<div class="dly-row${e.name === me ? ' me' : ''}"><i>${i + 1}</i><b>${esc(e.name)}</b><span>${e.pts}</span></div>`).join('')
+      : `<small>${L`Ancora nessuno oggi: puoi essere il primo!`}</small>`;
+  } catch { const el = $('#dlyRank'); if (el) el.innerHTML = `<small>${L`Classifica non raggiungibile adesso.`}</small>`; }
+}
+function dailyWin(stars, left) {
+  const d = dailySt(), first = !d.won;
+  const pts = Math.max(1, Math.min(99, stars * 20 + left) - 10 * (G.buys || 0));
+  const better = pts > d.best;
+  d.best = Math.max(d.best, pts); d.won = 1;
+  const coins = first ? 60 : 10;
+  save.coins += coins; persist(); sfx.win(); renderDailyBadge();
+  if (better && RANK.getNick()) RANK.dailySubmit(G.daily.day, d.best, V.riderTag()).catch(() => {});
+  showCard(`<h2 class="wintitle">${L`Livello del giorno superato!`}</h2>
+    <div class="stars3 fill">${[1, 2, 3].map((k) => `<i class="ic ic-star slot${k <= stars ? ' on' : ''}" data-k="${k}"></i>`).join('')}</div>
+    <p>${L`Punti`}: <b>${pts}</b>${better && !first ? ` · ${L`nuovo record di oggi!`}` : ''}<br><small>${L`${stars} stelle × 20 + ${left} mosse avanzate`}${G.buys ? ` − ${10 * G.buys}` : ''}</small></p>
+    <p>${L`Premio`}: <b>+${coins} ${IC_C}</b></p>
+    <div class="row"><button id="cHome" class="btn btn-gray">${L`Campo base`}</button><button id="cDr" class="btn btn-play">${L`Classifica`}</button></div>`,
+  { cHome: () => { hideCard(); goHome(); }, cDr: () => { hideCard(); goHome(); setTimeout(openDaily, 400); } });
+  fireworks(1500);
+}
+
 function openWeekly() {
   const w = weekly();
   const pct = Math.min(100, w.done / w.n * 100);
@@ -2242,6 +2291,7 @@ async function winLevel() {
     if (!G.skipEnd) await resolve({ pending: [{ cells }] });
   }
   skipBtn(false);
+  if (G.daily) { dailyWin(stars, left); return; }
   if (G.exhibit) {   // sfida su un livello non ancora sbloccato
     save.coins += 20; persist(); sfx.win();
     showCard(L`<h2 class="wintitle">Sfida superata!</h2>
@@ -2348,23 +2398,24 @@ async function loseLevel() {
     await sleep(1700);
   }
   sfx.lose();
-  const ownMoves = !G.time && save.inv.moves > 0;
+  const ownMoves = !G.time && save.inv.moves > 0 && !(!G.exhibit && G.level.n <= 20 && save.level <= 20 && !(G.buys || 0));
   const buys = G.buys || 0;   // 28/11: ogni +5 mosse nello stesso livello costa il doppio (prima 100-200 monete sempre)
-  const price = Math.round((save.level > 120 ? 300 : 200) * Math.pow(2, buys) / (near && !buys ? 2 : 1));
+  const free = !G.time && !buys && !G.exhibit && G.level.n <= 20 && save.level <= 20;   // 2/12: per chi comincia, le prime +5 mosse di ogni livello sono gratis
+  const price = free ? 0 : Math.round((save.level > 120 ? 300 : 200) * Math.pow(2, buys) / (near && !buys ? 2 : 1));
   const canBuy = ownMoves || save.coins >= price;
   const stk = save.streak || 0, sergio = G.buddyObj && G.buddyObj.perk.streak;
   const lossList = [stk && !sergio ? L`la serie 🔥<b>${stk}</b> e i suoi regali` : '', G.level.hard && G.level.n >= save.level ? L`il bonus del livello difficile` : ''].filter(Boolean);
   const lossHTML = lossList.length && !G.exhibit ? `<p class="losswarn">${L`Se molli perdi`} ${lossList.join(L` e `)}!</p>` : '';
   const left = G.goals.filter((g) => g.done < g.n).map((g) => `<span class="lmiss"><i style="background-image:${goalURI(g)}"></i>${goalLeft(g)}</span>`).join(' ');
-  showCard(L`${near ? `<h2 class="red nearh">${L`Ti manca${leftN === 1 ? '' : L`no`} solo ${leftN}!`}</h2>` : ''}${speakerHTML('purcello', L`${near ? L`Eri a un passo!` : loseLine()}<br>Ti mancano: ${left}<br> ${ownMoves ? L`Usa una delle tue <b>+5 mosse</b>.` : price < 200 ? L`Per un soffio: <b>${G.time ? L`+20 secondi` : L`+5 mosse`}</b> a metà prezzo, solo <b>${price} ${IC_C}</b>!` : L`Con <b>${price} ${IC_C}</b> hai <b>${G.time ? L`20 secondi` : L`5 mosse`}</b> in più.`}`)}
+  showCard(L`${near ? `<h2 class="red nearh">${L`Ti manca${leftN === 1 ? '' : L`no`} solo ${leftN}!`}</h2>` : ''}${speakerHTML('purcello', L`${near ? L`Eri a un passo!` : loseLine()}<br>Ti mancano: ${left}<br> ${free ? L`Dai, per stavolta ti regalo io <b>5 mosse</b>!` : ownMoves ? L`Usa una delle tue <b>+5 mosse</b>.` : price < 200 ? L`Per un soffio: <b>${G.time ? L`+20 secondi` : L`+5 mosse`}</b> a metà prezzo, solo <b>${price} ${IC_C}</b>!` : L`Con <b>${price} ${IC_C}</b> hai <b>${G.time ? L`20 secondi` : L`5 mosse`}</b> in più.`}`)}
     ${lossHTML}<div class="row">
       <button id="cQuit" class="btn btn-gray">Mollo</button>
-      <button id="cMore" class="btn btn-play" ${canBuy ? '' : 'disabled style="filter:grayscale(1)"'}>${G.time ? L`+20 secondi` : L`+5 mosse`}${ownMoves ? ` <small>(x${save.inv.moves})</small>` : ''}</button>
+      <button id="cMore" class="btn btn-play" ${canBuy ? '' : 'disabled style="filter:grayscale(1)"'}>${G.time ? L`+20 secondi` : L`+5 mosse`}${free ? ` <small>${L`gratis`}</small>` : ownMoves ? ` <small>(x${save.inv.moves})</small>` : ''}</button>
     </div>`, {
-    cQuit: () => { hideCard(); AU.tense && AU.tense(false); if (!G.exhibit) { const f = save.fail && save.fail.n === G.level.n ? save.fail.c : 0; save.fail = { n: G.level.n, c: f + 1 }; } if (G.buddyObj && G.buddyObj.perk.streak && save.streak) toast(L`Sergio ti salva la serie di vittorie!`, 1400); else save.streak = 0; persist(); clearRun(); retryOrHome(); },
+    cQuit: () => { hideCard(); AU.tense && AU.tense(false); if (!G.exhibit) { const f = save.fail && save.fail.n === G.level.n ? save.fail.c : 0; save.fail = { n: G.level.n, c: f + 1 }; } if (G.daily) { /* il livello del giorno non tocca la serie */ } else if (G.buddyObj && G.buddyObj.perk.streak && save.streak) toast(L`Sergio ti salva la serie di vittorie!`, 1400); else save.streak = 0; persist(); clearRun(); retryOrHome(); },
     cMore: () => {
       if (!canBuy) return;
-      if (ownMoves) save.inv.moves--; else save.coins -= price;
+      if (free) { /* regalo */ } else if (ownMoves) save.inv.moves--; else save.coins -= price;
       G.boughtMore = true; G.buys = (G.buys || 0) + 1;
       persist();
       hideCard();
@@ -2380,7 +2431,7 @@ async function loseLevel() {
 function retryOrHome() {
   showCard(L`<h2 class="red">Mosse finite!</h2><p>Questo sentiero è tosto. Si riparte?</p>
     <div class="row"><button id="cH" class="btn btn-gray">Campo base</button><button id="cR" class="btn btn-play">Riprova</button></div>`,
-  { cH: () => { hideCard(); goHome(true); }, cR: () => { hideCard(); startLevel(G.level.n); } });
+  { cH: () => { hideCard(); goHome(true); }, cR: () => { hideCard(); if (G.daily) { dailyRun = G.daily; dailySt().tries++; } startLevel(G.level.n); } });
 }
 
 // ---------- suggerimenti ----------
@@ -2414,7 +2465,7 @@ function showHint() {
 }
 function scheduleHint() {
   clearHint();
-  G.hintT = setTimeout(showHint, G.level && G.level.n <= 3 ? 2500 : 5000);
+  G.hintT = setTimeout(showHint, G.level && G.level.n <= 3 ? 2500 : G.level && G.level.n <= 15 && save.level <= 15 ? 3500 : 5000);
 }
 
 // consigli dei personaggi quando sei in difficoltà (piccolo fumetto, non blocca il gioco)
@@ -2944,7 +2995,7 @@ function placeStartPowers(list) {
 
 // ---------- partita in corso: si salva a ogni mossa e si riprende se chiudi il gioco ----------
 function saveRun() {
-  if (!G.board || G.over) return;
+  if (!G.board || G.over || G.daily) return;   // il livello del giorno non si riprende
   const b = G.board;
   save.run = {
     n: G.level.n, moves: G.moves, goals: G.goals.map((g) => g.done), extraN: G.goals.map((g) => g.n),
@@ -2972,11 +3023,13 @@ function offerResume() {
 
 async function startLevel(n, extras = [], resume = null, challenge = false) {
   if (challenge && save.challenge && save.challenge.n === n && save.challenge.z != null) forceZone = save.challenge.z;
+  G.daily = dailyRun && dailyRun.n === n && !resume && !challenge ? dailyRun : null; dailyRun = null;
+  if (G.daily) { forceZone = G.daily.z; extras = []; }
   const lv = getLevel(n, lvZone(n));
-  G.exhibit = challenge && n > save.level;   // sfida di un amico su un livello non ancora sbloccato: si gioca ma non fa avanzare
+  G.exhibit = (challenge && n > save.level) || !!G.daily;   // il livello del giorno non fa avanzare la mappa   // sfida di un amico su un livello non ancora sbloccato: si gioca ma non fa avanzare
   G.level = lv;
   const dSeed = challenge && save.challenge && save.challenge.n === n && save.challenge.seed ? save.challenge.seed : 0;
-  G.seed = dSeed || (1 + Math.floor(Math.random() * 2147483000));
+  G.seed = G.daily ? G.daily.seed : dSeed || (1 + Math.floor(Math.random() * 2147483000));
   G.board = new Board(lv, seededRng(G.seed));
   G.moves = lv.moves;
   G.goals = lv.goals.map((g) => ({ ...g, done: 0 }));
@@ -2985,7 +3038,7 @@ async function startLevel(n, extras = [], resume = null, challenge = false) {
   G.ticketCleared = false; G.explainQ = new Set(); G.coached = new Set(); G.lastProg = 0; G.idleMoves = 0;
   G.over = false; G.busy = false; G.hammer = false; G.shield = false; G.sel = null; G.droneFix = null; G.helped = false; G.moveCount = 0; G.lastCall = false; G.lastBeat = 0; G.boughtMore = false; G.buys = 0;
   G.time = lv.time || 0; G.timeLeft = resume && resume.time != null ? resume.time : G.time;
-  G.buddyObj = resume ? (resume.buddy ? BUDDY[resume.buddy] : null) : challenge ? null : curBuddy(); G.freeHammer = 0; G.buddySaved = !!(resume && resume.bsaved); G.sprinted = !!(resume && resume.sprint); G.nearSaid = false;
+  G.buddyObj = resume ? (resume.buddy ? BUDDY[resume.buddy] : null) : challenge || G.daily ? null : curBuddy(); G.freeHammer = 0; G.buddySaved = !!(resume && resume.bsaved); G.sprinted = !!(resume && resume.sprint); G.nearSaid = false;
   clearPreview(); clearHint();
   if (resume) {
     const b = G.board;
@@ -3231,6 +3284,7 @@ $('#btnGuide').onclick = () => { sfx.click(); openGuide(); };
 $('#btnShareGame').onclick = () => V.shareGame();
 $('#btnMiniHub').onclick = () => MINI.openMiniHub();
 $('#btnSfida').onclick = () => { sfx.click(); SFIDA.openSfida(); };
+$('#btnDaily').onclick = () => { sfx.click(); openDaily(); };
 // menu "Altro": le voci usate meno (attestato, condividi, app, guida) stanno qui, così la mappa resta libera
 $('#btnMore').onclick = () => {
   sfx.click();
@@ -3499,8 +3553,13 @@ const preload = Promise.all(CORE.map(loadImg));
 preload.then(() => setTimeout(() => {
   const zi = ZONES.indexOf(currentZone());
   const rest = [...ASSETS.filter((n) => !CORE.includes(n) && !/^(b_|map|forestale|st\d)/.test(n)), ...zoneAssets(ZONES[zi + 1])].filter((n) => !CORE.includes(n));
-  (function next() { const n = rest.shift(); if (n) loadImg(n).then(() => setTimeout(next, 60)); })();
+  (function next() { const n = rest.shift(); if (n) loadImg(n).then(() => setTimeout(next, 60)); else idleSW(); })();
 }, 2500));
+// finito di caricare il mondo attuale: il service worker può scaricare in sottofondo il resto (le voci solo se la rete è buona)
+function idleSW() {
+  try { const cn = navigator.connection || {}; const light = !!cn.saveData || /(^|-)2g|3g/.test(cn.effectiveType || '');
+    navigator.serviceWorker?.ready.then((r) => r.active && r.active.postMessage({ t: 'idle', light })); } catch { /* */ }
+}
 document.addEventListener('visibilitychange', () => AU.pause(document.hidden));
 initInput();
 renderHome();

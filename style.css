@@ -1487,3 +1487,8 @@ details.sf-how summary{font-weight:800;cursor:pointer;text-align:center}
 .dly-row i{font-style:normal;font-weight:900;width:20px;text-align:center;color:#8a6a1a}
 .dly-row b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dly-row span{font-weight:900}
+
+/* 15/12 fuga: ostacoli sotto la moto, fango che schizza quando ci finisci dentro */
+.fg-log, .fg-mud { z-index: 1; }
+.fuga-run i.splat { animation: fgsplat .5s forwards; }
+@keyframes fgsplat { 40% { transform: scale(1.25, .7); } to { transform: scale(1.1, .8); opacity: .45; } }

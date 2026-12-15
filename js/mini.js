@@ -282,20 +282,28 @@ function playFuga() {
   const things = document.getElementById('fgThings'), ground = document.getElementById('fgGround'), turboBar = document.getElementById('fgTurbo');
   const W = () => run.clientWidth, H = () => run.clientHeight;
   const GY = 0.2;
+  // 15/12: rifatta la guida. Gli ostacoli escono a distanza (non a tempo), così non finiscono mai uno sopra l'altro
+  // e tra uno e l'altro c'è sempre lo spazio per atterrare e risaltare; salto più pronto (un tocco appena prima di
+  // atterrare vale), botte che si vedono (il sasso vola via, la moto rimbalza) e zone di contatto giuste.
+  const JV = 780, GR = 2500, JV2 = 660;                        // salto: ~0,62 s in aria, doppio salto più basso
   let y = 0, vy = 0, jumps = 0, t0 = 0, last = 0, lives = LIVES, beers = 0, beerRun = 0, hits = 0, inv = 0, turbo = 0, turboPts = 0;
-  let nextObs = 1.6, nextBeer = 2.4, scroll = 0, bgx = 0, over = false, learn = 0, K = 1;   // K: scala del mondo (schermo intero = tutto più grande, stessa difficoltà)
+  let gap = 0, nextBeer = 1.2, scroll = 0, bgx = 0, over = false, learn = 0, K = 1, buf = 0, started = false;
   const list = [];
-  const speed = (el) => (300 + el * 7) * (turbo > 0 ? 1.4 : 1);
+  const speed = (el) => (300 + Math.min(el, 30) * 8) * (turbo > 0 ? 1.35 : 1);
   const IMG = { rock: () => (Math.random() < 0.5 ? 'o_sasso1' : 'o_sasso2'), log: () => 'mg_tronco', mud: () => 'mg_fango', beer: () => 't0_birra' };
-  const spawn = (kind) => {
+  const SIZE = { rock: [1, 1], log: [2.1, 1], mud: [2.6, 0.78], beer: [0.9, 0.9] };
+  // zona di contatto dentro il disegno: [sinistra, destra, altezza] in frazioni della figura
+  const BOX = { rock: [0.16, 0.84, 0.72], log: [0.1, 0.9, 0.62], mud: [0.12, 0.88, 0.3], beer: [0, 1, 1] };
+  const spawn = (kind, x, y0 = 0) => {
     const e = document.createElement('i'); e.className = 'fg-' + kind; e.style.backgroundImage = X.I(IMG[kind]()); things.appendChild(e);
-    list.push({ e, kind, x: W() + 40, y: kind === 'beer' ? 60 + Math.random() * 70 : 0, done: false });
+    const o = { e, kind, x, y: y0, done: false }; list.push(o); return o;
   };
-  const jump = () => {
-    if (!alive || over) return;
-    if (y <= 0.5) { vy = 720 * K; jumps = 1; X.sfx.swap(); }
-    else if (jumps === 1) { vy = 640 * K; jumps = 2; X.sfx.whistle ? X.sfx.click() : 0; moto.classList.add('flip'); setTimeout(() => moto.classList.remove('flip'), 420); }
+  const doJump = () => {
+    if (y <= 0.5) { vy = JV * K; jumps = 1; buf = 0; X.sfx.swap(); return true; }
+    if (jumps === 1) { vy = JV2 * K; jumps = 2; buf = 0; X.sfx.click(); moto.classList.add('flip'); setTimeout(() => moto.classList.remove('flip'), 420); return true; }
+    return false;
   };
+  const jump = () => { if (!alive || over || !started) return; if (!doJump()) buf = 0.14; };   // tocco un attimo prima di atterrare: salta appena tocca terra
   const msg = (t) => { const mm = document.getElementById('fgMsg'); if (mm) { mm.textContent = t; mm.classList.remove('on'); void mm.offsetWidth; mm.classList.add('on'); } };
   const pts = (el) => Math.round(el * 3 + turboPts) + beers * 5;
   const end = (escaped) => {
@@ -313,58 +321,78 @@ function playFuga() {
   };
   const tick = (t) => {
     if (!alive || !document.getElementById('fgRun')) { stop(); return; }
-    if (!t0) t0 = t;
+    if (!t0) { t0 = t; started = true; }
     const dt = last ? Math.min(0.05, (t - last) / 1000) : 0; last = t;
     if (over) return;
     const el = (t - t0) / 1000, w = W(), h = H(), gy = h * GY;
-    // i primi due ostacoli: rallenta e dice quando saltare
-    const near = learn < 2 && list.find((o) => !o.done && o.kind !== 'beer' && o.x - w * 0.36 < Math.min(170, w * 0.42) && o.x - w * 0.36 > -10);
+    const base = Math.min(62, h * 0.11, w * 0.15);
+    K = base / 44;
+    const mx = w * 0.3, ms = Math.min(120, h * 0.22, w * 0.3);
+    const air = 2 * JV / GR;                                    // secondi in aria con un salto
+    // i primi due ostacoli: va piano e dice quando saltare
+    const lead = (o) => o.x - (mx + ms * 0.9);
+    const near = learn < 2 && list.find((o) => !o.done && o.kind !== 'beer' && lead(o) < speed(el) * K * 0.5 * air * 0.55 && lead(o) > -base);
     if (near && y <= 0.5) hint(L`SALTA ORA! Tocca!`, true); else if (learn < 2) hint(L`Tocca per saltare quando arriva un ostacolo`); else hint('');
-    K = Math.min(62, h * 0.11, w * 0.15) / 44;
-    const sp = speed(el) * K * (near && y <= 0.5 ? 0.35 : 1);
-    vy -= 2000 * K * dt; y = Math.max(0, y + vy * dt); if (y === 0 && vy < 0) { vy = 0; jumps = 0; }
-    const mx = w * 0.36, ms = Math.min(120, h * 0.22, w * 0.3);
+    const slow = learn < 2 ? 0.5 : 1;
+    const sp = speed(el) * K * slow;
+    // salto
+    if (buf > 0) { buf -= dt; if (y <= 0.5 && buf > 0) doJump(); }
+    vy -= GR * K * dt; y = Math.max(0, y + vy * dt);
+    if (y === 0 && vy < 0) { vy = 0; jumps = 0; }
     moto.style.width = moto.style.height = ms + 'px';
-    moto.style.left = mx + 'px'; moto.style.bottom = (gy - ms * 0.12 + y) + 'px';
+    moto.style.left = mx + 'px'; moto.style.bottom = (gy - ms * 0.14 + y) + 'px';
     moto.classList.toggle('air', y > 0); moto.classList.toggle('blink', inv > 0 && turbo <= 0); moto.classList.toggle('turbo', turbo > 0);
     // sfondo che scorre piano (parallasse), terreno veloce
     scroll = (scroll + sp * dt) % 64; ground.style.backgroundPositionX = (-scroll) + 'px';
     bgx -= sp * dt * 0.3; run.style.backgroundPositionX = bgx + 'px';
     // la jeep della Forestale: più botte prendi, più si avvicina
-    const cw = Math.min(190, h * 0.36, w * 0.45), ch = cw * 0.6;
+    const cw = Math.min(190, h * 0.36, w * 0.4), ch = cw * 0.6;
     cop.style.width = cw + 'px'; cop.style.height = ch + 'px';
-    cop.style.left = (-cw * 0.55 + hits * (mx - cw * 0.35) / LIVES + (turbo > 0 ? -cw * 0.3 : 0)) + 'px';
+    cop.style.left = (-cw * 0.6 + hits * (mx - cw * 0.45) / LIVES + (turbo > 0 ? -cw * 0.3 : 0)) + 'px';
     cop.style.bottom = (gy - ch * 0.1 + Math.abs(Math.sin(el * 11)) * 3) + 'px';
-    // ostacoli: sassi da subito, tronchi dal 6° secondo, fango dal 10°
-    nextObs -= dt; nextBeer -= dt;
-    if (nextObs <= 0 && el < DUR - 1) {
-      const r = Math.random(); const k = el > 10 && r < 0.28 ? 'mud' : el > 6 && r < 0.55 ? 'log' : 'rock';
-      spawn(k); nextObs = Math.max(0.75, 1.55 - el * 0.025) + Math.random() * 0.7 + (k === 'mud' ? 0.35 : 0);
+    // ostacoli: escono a distanza. Spazio minimo = un salto intero + margine, che si stringe col tempo
+    gap -= sp * dt;
+    if (gap <= 0 && el < DUR - 1.5) {
+      const r = Math.random(); const k = el > 9 && r < 0.3 ? 'mud' : el > 5 && r < 0.6 ? 'log' : 'rock';
+      const sw = base * SIZE[k][0];
+      spawn(k, w + 20);
+      const jumpLen = sp / slow * air;                          // quanta strada fa un salto alla velocità piena
+      const extra = Math.max(0.12, 0.7 - el * 0.022) + Math.random() * Math.max(0.3, 0.8 - el * 0.016);   // all'inizio larghi, poi sempre più fitti
+      gap = sw + jumpLen * 1.1 + sp / slow * extra;
+      // ogni tanto una birra in alto proprio sopra l'ostacolo: la prendi saltando
+      if (Math.random() < 0.3) { const bw = base * SIZE.beer[0]; spawn('beer', w + 20 + sw / 2 - bw / 2, base * (1.4 + Math.random() * 0.6)); nextBeer = 1.2; }
     }
-    if (nextBeer <= 0 && el < DUR - 1) { spawn('beer'); nextBeer = 1.3 + Math.random() * 1.3; }
+    nextBeer -= dt;
+    if (nextBeer <= 0 && el < DUR - 1.5) {
+      // birra bassa (si prende andando dritti) solo se lì davanti non c'è un ostacolo
+      const bx = w + 20, bw = base * SIZE.beer[0];
+      if (!list.some((o) => !o.done && o.kind !== 'beer' && o.x < bx + bw + base && o.x + base * SIZE[o.kind][0] > bx - base)) { spawn('beer', bx, base * 0.25); nextBeer = 2.2 + Math.random() * 1.6; }
+      else nextBeer = 0.15;
+    }
     if (inv > 0) inv -= dt;
     if (turbo > 0) { turbo -= dt; turboPts += dt * 4; turboBar.style.width = Math.max(0, turbo / 3 * 100) + '%'; } else turboBar.style.width = '0';
-    const base = Math.min(62, h * 0.11, w * 0.15);
+    // moto: contatto sulle ruote e sul corpo, non sulla polvere dietro
+    const ax = mx + ms * 0.36, aw = ms * 0.54, ay = gy + y + ms * 0.04, ah = ms * 0.5;
     for (const o of list) {
       if (o.done) continue;
       o.x -= sp * dt;
-      const sw = o.kind === 'mud' ? base * 2.6 : o.kind === 'log' ? base * 2.1 : o.kind === 'beer' ? base * 0.9 : base;
-      const sh = o.kind === 'mud' ? base * 0.78 : o.kind === 'log' ? base * 1.0 : o.kind === 'beer' ? base * 0.9 : base;
+      const sw = base * SIZE[o.kind][0], sh = base * SIZE[o.kind][1];
       o.e.style.width = sw + 'px'; o.e.style.height = sh + 'px';
       o.e.style.left = o.x + 'px'; o.e.style.bottom = (gy + o.y - (o.kind === 'mud' ? sh * 0.35 : 0)) + 'px';
       if (o.x < -sw - 20) { o.done = true; o.e.remove(); if (o.kind !== 'beer') learn++; continue; }
-      const ax = mx + ms * 0.2, aw = ms * 0.6, ay = gy + y, ah = ms * 0.6;
-      const bx = o.x + sw * 0.12, bw = sw * 0.76, by = gy + o.y, bh = o.kind === 'mud' ? sh * 0.4 : sh * 0.8;
+      if (o.hit) continue;
+      const bb = BOX[o.kind];
+      const bx = o.x + sw * bb[0], bw = sw * (bb[1] - bb[0]), by = gy + o.y, bh = sh * bb[2];
       if (ax < bx + bw && ax + aw > bx && ay < by + bh && ay + ah > by) {
-        o.done = true;
         if (o.kind === 'beer') {
-          o.e.remove(); beers += 1; beerRun += 1; X.sfx.pop(); msg('+5 🍺');
+          o.done = true; o.e.remove(); beers += 1; beerRun += 1; X.sfx.pop(); msg('+5 🍺');
           if (beerRun >= 4) { beerRun = 0; turbo = 3; inv = 3; X.sfx.power(); msg(L`TURBO!`); }
-        } else if (turbo > 0) { o.e.classList.add('smash'); X.sfx.crack(); msg(L`Spazzato!`); turboPts += 3; }
+        } else if (turbo > 0) { o.hit = true; o.e.classList.add('smash'); X.sfx.crack(); msg(L`Spazzato!`); turboPts += 3; }
         else if (inv <= 0) {
-          hits += 1; lives -= 1; inv = 1.1; X.sfx.bad(); learn++;
+          o.hit = true; hits += 1; lives -= 1; inv = 1.2; X.sfx.bad(); learn++;
+          if (o.kind === 'mud') { X.sfx.splash(); o.e.classList.add('splat'); } else o.e.classList.add('smash');   // il sasso/tronco vola via: la moto non ci resta dentro
+          if (y < 1) { vy = 420 * K; jumps = 2; }               // piccolo rimbalzo
           msg(o.kind === 'mud' ? L`Nel fango!` : o.kind === 'log' ? L`Tronco!` : L`Botta!`);
-          if (o.kind === 'mud') X.sfx.splash();
           run.classList.remove('shake'); void run.offsetWidth; run.classList.add('shake');
         }
       }

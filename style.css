@@ -1492,3 +1492,4 @@ details.sf-how summary{font-weight:800;cursor:pointer;text-align:center}
 .fg-log, .fg-mud { z-index: 1; }
 .fuga-run i.splat { animation: fgsplat .5s forwards; }
 @keyframes fgsplat { 40% { transform: scale(1.25, .7); } to { transform: scale(1.1, .8); opacity: .45; } }
+.mini-try{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0 10px}.mini-try button{border:3px solid var(--ink);border-radius:12px;background:#fff3d6 center 6px/44px no-repeat;padding:52px 2px 6px;font:800 11px/1.1 var(--fb);color:var(--ink);cursor:pointer}.mini-try button b{display:block}

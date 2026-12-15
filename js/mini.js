@@ -36,7 +36,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 
 // ---------------- tappa obbligata: presentazione ----------------
 export function openMiniStage() {
-  stop();
+  stop(); practice = false;
   const m = st(), g = todayGame(), nm = NAMES();
   if (!m.intro) { m.intro = 1; X.persist(); }
   const talk = {
@@ -58,6 +58,11 @@ export function openMiniStage() {
   { mClose: X.hideCard, mGo: () => { X.sfx.click(); PLAY()[g](); } });
 }
 
+// 15/12: allenamento, si gioca quando si vuole (dalla scheda Minigiochi o con il link ?go=fuga) senza toccare la tappa
+let practice = false;
+export function tryMini(g) { if (!PLAY()[g]) return false; stop(); X.hideCard(); X.sfx.click(); practice = true; PLAY()[g](); return true; }
+export const MINI_GAMES = GAMES;
+
 // ---------------- scheda dei minigiochi ----------------
 export function openMiniHub() {
   stop();
@@ -69,8 +74,10 @@ export function openMiniHub() {
   X.showCard(`<h2>${L`Minigiochi`}</h2>${info}
     <div class="mini-today"><span style="background-image:${X.I(ICONS[g])}"></span><b>${nm[g]}<small>${L`record`}: ${m.best[g] || 0} · ${L`questa settimana`}: ${m.pts || 0} ${L`punti`}</small></b></div>
     <div class="mini-rank" id="miniRank"><p class="rkload">${L`Chiedo la classifica della settimana…`}</p></div>
+    <small class="mini-rk-h">${L`Allenati (senza premi)`}</small>
+    <div class="mini-try">${GAMES.map((k) => `<button id="mTry_${k}" style="background-image:${X.I(ICONS[k])}"><b>${nm[k]}</b></button>`).join('')}</div>
     <div class="row"><button id="mClose" class="btn btn-gray">${L`Chiudi`}</button>${ready ? `<button id="mGo" class="btn btn-play">${L`Gioca!`}</button>` : ''}</div>`,
-  { mClose: X.hideCard, mGo: () => { X.sfx.click(); PLAY()[g](); } });
+  { mClose: X.hideCard, mGo: () => { X.sfx.click(); practice = false; PLAY()[g](); }, ...Object.fromEntries(GAMES.map((k) => ['mTry_' + k, () => tryMini(k)])) });
   loadRank();
 }
 async function loadRank() {
@@ -89,6 +96,14 @@ async function loadRank() {
 function finish(game, score, line) {
   stop(); closeStage();
   const m = st(), nm = NAMES();
+  if (practice) {   // allenamento: solo il punteggio, niente monete, record, classifica o tappa
+    practice = false; X.sfx.win();
+    X.showCard(`<h2>${nm[game]}</h2>${X.speakerHTML(WHO[game], line)}
+      <div class="mini-res"><b>${score}</b><small>${L`punti`} · ${L`allenamento`}</small></div>
+      <div class="row"><button id="mOk" class="btn btn-gray">${L`Chiudi`}</button><button id="mAg" class="btn btn-play">${L`Rigioca`}</button></div>`,
+    { mOk: X.hideCard, mAg: () => tryMini(game) });
+    return;
+  }
   const record = score > (m.best[game] || 0);
   if (record) m.best[game] = score;
   const coins = 20 + Math.round(score / 3) +   // 28/11: punteggi più alti coi combo, premio un po' più basso

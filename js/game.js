@@ -1030,33 +1030,54 @@ function askNick() {
   });
   setTimeout(() => $('#nickIn') && $('#nickIn').focus(), 50);
 }
+// Classifica generale: si apre subito con l'ultima classifica salvata sul telefono, poi chiede quella nuova
+// (lettura veloce, 1-2 s) e solo dopo, in sottofondo, manda le tue stelle se sono cambiate (scrittura lenta, 7-15 s).
+// Prima aspettava l'invio prima di mostrare qualcosa: 15-35 s e spesso "Niente rete" anche online (15/12/2026).
 async function openRanking(justJoined = false) {
   if (G.building || pendingStar) return;
   if (!RANK.getNick()) { askNick(); return; }
   const me = RANK.getNick().toLowerCase();
-  showCard(L`<h2>Classifica EDT</h2><p class="rkload">Chiedo i risultati al Campo Base…</p>
-    <div class="row"><button id="cClose" class="btn btn-play">Chiudi</button></div>`, { cClose: hideCard });
-  let list, taken = false;
-  try {
-    const r = totalStars() > 0 ? await RANK.submit(totalStars(), save.level, V.riderTag()) : null;
-    if (r) { list = r.list; taken = r.taken; } else list = await RANK.top();
-    rankFromList(list);
-  } catch {
-    const p = document.querySelector('.rkload'); if (p) p.textContent = L`Niente rete: la classifica si vede quando torni online.`;
-    return;
-  }
-  if (!document.querySelector('.rkload')) return;   // chiusa nel frattempo
   const medal = ['🥇', '🥈', '🥉'];
-  const crown = save.crown && save.crown.name ? String(save.crown.name).toLowerCase() : '';
-  const rows = list.map((e, i) => `<div class="rk${String(e.name).toLowerCase() === me ? ' me' : ''}"><span class="pos">${medal[i] || i + 1}</span>${V.avatarHTML(String(e.name).toLowerCase() === me ? V.me() : V.parseRider(e.rider))}<b>${String(e.name).toLowerCase() === crown ? '👑 ' : ''}${esc(e.name)}</b><span class="st">${+e.stars || 0} ${IC_S}</span><small>liv ${+e.level || 0}</small></div>`).join('');
-  showCard(L`<h2>Classifica EDT</h2>${RK_TABS(0)}
+  let taken = false;
+  const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? L`adesso` : m < 60 ? L`${m} min fa` : m < 1440 ? L`${Math.round(m / 60)} ore fa` : L`${Math.round(m / 1440)} giorni fa`; };
+  const render = (list, note) => {
+    const crown = save.crown && save.crown.name ? String(save.crown.name).toLowerCase() : '';
+    const rows = list.map((e, i) => `<div class="rk${String(e.name).toLowerCase() === me ? ' me' : ''}"><span class="pos">${medal[i] || i + 1}</span>${V.avatarHTML(String(e.name).toLowerCase() === me ? V.me() : V.parseRider(e.rider))}<b>${String(e.name).toLowerCase() === crown ? '👑 ' : ''}${esc(e.name)}</b><span class="st">${+e.stars || 0} ${IC_S}</span><small>liv ${+e.level || 0}</small></div>`).join('');
+    const sc = $('#rkGen') ? $('#rkGen').scrollTop : 0;
+    showCard(L`<h2>Classifica EDT</h2>${RK_TABS(0)}
     ${taken ? L`<p class="red">Il nome <b>` + RANK.getNick() + L`</b> è già di un altro telefono: cambialo.</p>` : ''}
-    <div class="rklist">${rows || L`<p>Ancora nessuno in classifica: fai tu il primo!</p>`}</div>
+    ${note ? `<p class="small rknote">${note}</p>` : ''}
+    <div class="rklist" id="rkGen">${rows || L`<p>Ancora nessuno in classifica: fai tu il primo!</p>`}</div>
     <p class="small">Sei <b>${RANK.getNick()}</b> · ${totalStars()} ${IC_S} · <a href="#" id="cNick">cambia nome</a> · <a href="#" id="cPilot">il tuo pilota</a></p>
     <div class="row"><button id="cClose" class="btn btn-play">Chiudi</button></div>`, { cClose: hideCard });
-  const cn = $('#cNick'); if (cn) cn.onclick = (e) => { e.preventDefault(); askNick(); };
-  const cp = $('#cPilot'); if (cp) cp.onclick = (e) => { e.preventDefault(); V.openPilot(() => openRanking()); };
-  bindRkTabs();
+    if (sc) $('#rkGen').scrollTop = sc;
+    const cn = $('#cNick'); if (cn) cn.onclick = (e) => { e.preventDefault(); askNick(); };
+    const cp = $('#cPilot'); if (cp) cp.onclick = (e) => { e.preventDefault(); V.openPilot(() => openRanking()); };
+    bindRkTabs();
+  };
+  // false se nel frattempo la scheda è stata chiusa o sei passato a un'altra classifica
+  const stillHere = () => !$('#overlay').classList.contains('hidden') && !!($('#rkGen') || $('#rkGenLoad'));
+  const cached = RANK.cachedTop();
+  if (cached) render(cached.list, L`Aggiorno… (questa è di ${ago(cached.t)})`);
+  else { showCard(L`<h2>Classifica EDT</h2>${RK_TABS(0)}<p class="rkload" id="rkGenLoad">Chiedo i risultati al Campo Base…</p>
+    <div class="row"><button id="cClose" class="btn btn-play">Chiudi</button></div>`, { cClose: hideCard }); bindRkTabs(); }
+  const send = RANK.needsSubmit(totalStars(), save.level);
+  try {
+    const list = await RANK.top();
+    if (!stillHere()) return;
+    rankFromList(list); render(list, send ? L`Mando le tue stelle…` : '');
+  } catch {
+    if (!stillHere()) return;
+    if (cached) render(cached.list, L`Niente rete: questa è la classifica di ${ago(cached.t)}.`);
+    else { const p = $('#rkGenLoad'); if (p) p.textContent = L`Niente rete: la classifica si vede quando torni online.`; }
+    return;
+  }
+  if (send) {
+    try {
+      const r = await RANK.submit(totalStars(), save.level, V.riderTag(), statsG());
+      if (r) { taken = r.taken; if (!taken) rankFromList(r.list); if (stillHere()) render(r.list, ''); }
+    } catch { if (stillHere()) { const n = document.querySelector('.rknote'); if (n) n.textContent = L`Le tue stelle le mando al prossimo giro.`; } }
+  }
   if (justJoined && !taken) FX.banner(L`Sei in classifica!`, '', '#ffd34d');
 }
 const RK_TABS = (on) => `<div class="gtabs"><button class="gtab${on === 0 ? ' on' : ''}" data-rk="0">${L`Generale`}</button><button class="gtab${on === 1 ? ' on' : ''}" data-rk="1">${L`🏁 Weekend`}</button><button class="gtab${on === 2 ? ' on' : ''}" data-rk="2">${L`🤝 Squadra`}</button></div>`;
@@ -1074,12 +1095,15 @@ async function openTeam() {
   if (!RANK.getNick()) { askNick(); return; }
   const w = teamWeek(), me = RANK.getNick().toLowerCase();
   if (!save.team || save.team.w !== w) { save.team = { w, wins: 0, claimed: [] }; persist(); }
-  showCard(`<h2>${L`Forziere di squadra`}</h2>${RK_TABS(2)}<p class="rkload">${L`Conto le vittorie dell'EDT…`}</p><div class="row"><button id="cClose" class="btn btn-play">${L`Chiudi`}</button></div>`, { cClose: hideCard });
+  showCard(`<h2>${L`Forziere di squadra`}</h2>${RK_TABS(2)}<p class="rkload" id="rkTmLoad">${L`Conto le vittorie dell'EDT…`}</p><div class="row"><button id="cClose" class="btn btn-play">${L`Chiudi`}</button></div>`, { cClose: hideCard });
   bindRkTabs();
+  // prima la classifica (veloce); le vittorie si mandano già a ogni livello vinto (teamTrack), qui solo se l'ultimo invio non è arrivato
   let list;
-  try { const r = save.team.wins ? await RANK.teamSubmit(w, save.team.wins, V.riderTag()) : null; list = r ? r.list : await RANK.teamTop(); }
-  catch { const p = document.querySelector('.rkload'); if (p) p.textContent = L`Niente rete: riprova quando torni online.`; return; }
-  if (!document.querySelector('.rkload')) return;
+  try { list = await RANK.teamTop(); }
+  catch { const p = $('#rkTmLoad'); if (p) p.textContent = L`Niente rete: riprova quando torni online.`; return; }
+  if (!$('#rkTmLoad')) return;
+  const mineSrv = (list.find((e) => e.w === w && String(e.name).toLowerCase() === me) || {}).wins || 0;
+  if (save.team.wins > mineSrv) RANK.teamSubmit(w, save.team.wins, V.riderTag()).catch(() => {});
   const cur = list.filter((e) => e.w === w).sort((a, b) => b.wins - a.wins);
   const tot = Math.max(cur.reduce((a, e) => a + e.wins, 0), save.team.wins);
   const max = TEAM_GOALS[TEAM_GOALS.length - 1].n;
@@ -1107,15 +1131,19 @@ async function openWeekend() {
   const w = V.weekendInfo(), me = RANK.getNick().toLowerCase();
   const head = w.active ? L`<p>Da <b>venerdì a domenica</b>: ogni stella vale 1 punto, ogni livello nuovo 2 in più. Chi vince è <b>👑 Re del Giro Easy</b> per tutta la settimana dopo!</p>`
     : L`<p>La gara è chiusa: riapre <b>venerdì</b>. Il vincitore dell'ultimo weekend è <b>👑 Re del Giro Easy</b> fino alla prossima gara.</p>`;
-  showCard(L`<h2>Gara del weekend</h2>${RK_TABS(1)}${head}<p class="rkload">Chiedo i risultati…</p><div class="row"><button id="cClose" class="btn btn-play">Chiudi</button></div>`, { cClose: hideCard });
+  showCard(L`<h2>Gara del weekend</h2>${RK_TABS(1)}${head}<p class="rkload" id="rkWeLoad">Chiedo i risultati…</p><div class="row"><button id="cClose" class="btn btn-play">Chiudi</button></div>`, { cClose: hideCard });
   bindRkTabs();
+  // prima la classifica (veloce), poi i tuoi punti in sottofondo (l'invio al foglio è lento)
+  const mine = save.we && save.we.id === w.id ? save.we.pts : 0;
   let list;
-  try {
-    const mine = save.we && save.we.id === w.id ? save.we.pts : 0;
-    const r = w.active && mine ? await RANK.weSubmit(w.id, mine, V.riderTag()) : null;
-    list = r ? r.list : await RANK.weTop();
-  } catch { const p = document.querySelector('.rkload'); if (p) p.textContent = L`Niente rete: riprova quando torni online.`; return; }
-  if (!document.querySelector('.rkload')) return;
+  try { list = await RANK.weTop(); } catch { const p = $('#rkWeLoad'); if (p) p.textContent = L`Niente rete: riprova quando torni online.`; return; }
+  if (!$('#rkWeLoad')) return;
+  const sentKey = w.id + ':' + mine;
+  if (w.active && mine && save.weSent !== sentKey) {
+    RANK.weSubmit(w.id, mine, V.riderTag()).then((r) => { if (r && !r.taken) { save.weSent = sentKey; persist(); } if (r && $('#rkWe') && !$('#overlay').classList.contains('hidden')) drawWe(r.list); }).catch(() => {});
+  }
+  drawWe(list);
+  function drawWe(list) {
   const last = list.filter((e) => e.id === w.last).sort((a, b) => b.pts - a.pts);
   if (last[0]) { save.crown = { id: w.last, name: last[0].name }; persist(); }
   const cur = w.active ? list.filter((e) => e.id === w.id).sort((a, b) => b.pts - a.pts) : last;
@@ -1123,10 +1151,11 @@ async function openWeekend() {
   const rows = cur.slice(0, 20).map((e, i) => `<div class="rk${String(e.name).toLowerCase() === me ? ' me' : ''}"><span class="pos">${i === 0 && !w.active ? '👑' : medal[i] || i + 1}</span>${V.avatarHTML(String(e.name).toLowerCase() === me ? V.me() : V.parseRider(e.rider))}<b>${esc(e.name)}</b><span class="st">${e.pts} pt</span></div>`).join('');
   showCard(L`<h2>Gara del weekend</h2>${RK_TABS(1)}${head}
     ${save.crown && save.crown.name ? L`<p class="crownline">👑 Re del Giro Easy: <b>${esc(save.crown.name)}</b></p>` : ''}
-    <div class="rklist">${rows || `<p>${w.active ? L`Ancora nessuno questo weekend: vinci un livello e sei primo!` : L`Lo scorso weekend nessuno ha giocato.`}</p>`}</div>
+    <div class="rklist" id="rkWe">${rows || `<p>${w.active ? L`Ancora nessuno questo weekend: vinci un livello e sei primo!` : L`Lo scorso weekend nessuno ha giocato.`}</p>`}</div>
     ${w.active ? L`<p class="small">I tuoi punti: <b>${save.we && save.we.id === w.id ? save.we.pts : 0}</b></p>` : ''}
     <div class="row"><button id="cClose" class="btn btn-play">Chiudi</button></div>`, { cClose: hideCard });
   bindRkTabs();
+  }
 }
 
 // ---------------- elenco livelli (per rigiocarli e prendere 3 stelle) ----------------

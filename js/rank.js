@@ -50,14 +50,24 @@ function jsonp(url, ms = 20000) {
     document.head.appendChild(s);
   });
 }
-async function call(params) {
+// Il foglio Google risponde a "top" in 1-2 secondi, ma "add" (che scrive) ne impiega 7-15.
+// Prima: fetch con 15 s di tempo e poi, se scadeva, la stessa richiesta rifatta via JSONP con altri 20 s:
+// fino a 35 s di attesa e un doppio invio, e alla fine "Niente rete" anche col telefono online (15/12/2026).
+// Ora: un tempo per tipo di richiesta e il JSONP solo se fetch fallisce subito (non quando è solo lento).
+async function call(params, ms) {
   const url = API + '?' + new URLSearchParams({ minv: 0, act: String(MODE), grp: 'edt', day: dayISO(), gioco: 'kingdom', ...params }).toString();
+  const wait = ms || (params.action === 'top' ? 12000 : 30000);
   let data;
+  const t0 = Date.now();
   try {
-    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 15000);
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), wait);
     const r = await fetch(url, { signal: ctl.signal, redirect: 'follow' }); clearTimeout(t);
     data = await r.json();
-  } catch { data = await jsonp(url); }
+  } catch (e) {
+    const left = wait - (Date.now() - t0);
+    if ((e && e.name === 'AbortError') || left < 3000) throw new Error('timeout');
+    data = await jsonp(url, left);
+  }
   if (!data || !data.ok) throw new Error('risposta');
   return data;
 }
@@ -67,13 +77,21 @@ const real = (e) => !/^zz_/.test(e.n || '');
 const realLevel = (e) => Math.max(/^k1[0-9a-z]+$/.test(e.g || '') ? e.g.length - 2 : 0, e.s % 100);
 const listOf = (d) => ((d.boards && d.boards[MODE]) || []).filter(real).map((e) => ({ name: e.n, stars: Math.floor(e.s / 100), level: realLevel(e), rider: e.r || '' }));
 
-export async function top() { return listOf(await call({ action: 'top' })); }
+// ultima classifica generale ricevuta, salvata sul telefono: si mostra subito mentre arriva quella nuova
+const LIST_KEY = 'edt-kingdom-rklist', SENT_KEY = 'edt-kingdom-rksent';
+export function cachedTop() { try { const c = JSON.parse(ls.get(LIST_KEY) || 'null'); return c && Array.isArray(c.list) ? c : null; } catch { return null; } }
+const keep = (list) => { ls.set(LIST_KEY, JSON.stringify({ t: Date.now(), list })); return list; };
+// punteggio già arrivato al server: se non è cambiato non serve rimandarlo (l'invio è la parte lenta)
+export const needsSubmit = (stars, level) => stars > 0 && ls.get(SENT_KEY) !== stars * 100 + Math.min(99, level) + '|' + getNick();
+export async function top() { return keep(listOf(await call({ action: 'top' }))); }
 // g = statistiche anonime dei livelli: 'k1' + una cifra (base 36) per livello = quante volte è stato perso
 export async function submit(stars, level, rider = 'EDT Kingdom', g = '') {
   const name = getNick();
   if (!name || stars <= 0) return null;
-  const d = await call({ action: 'add', name, score: stars * 100 + Math.min(99, level), mode: MODE, rider, time: 0, win: 0, v: '1', k: getCode(), ...(g ? { g } : {}) });
-  return { taken: !!d.taken, list: listOf(d) };
+  const score = stars * 100 + Math.min(99, level);
+  const d = await call({ action: 'add', name, score, mode: MODE, rider, time: 0, win: 0, v: '1', k: getCode(), ...(g ? { g } : {}) });
+  if (!d.taken) ls.set(SENT_KEY, score + '|' + name);
+  return { taken: !!d.taken, list: keep(listOf(d)) };
 }
 
 // ---- gara del weekend: percorso 18 (libero in Giro Easy). Punteggio = id del weekend * 1000 + punti del weekend,

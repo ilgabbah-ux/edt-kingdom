@@ -48,7 +48,7 @@ export function openMiniStage() {
   const how = {
     trapano: L`Tocca <b>TRAPANA!</b> quando la lancetta è nel verde. 10 chiodi, 3 errori al massimo.`,
     memory: L`Gira le carte e trova le <b>8 coppie</b> di piloti in 60 secondi.`,
-    fuga: L`Tieni <b>GAS</b> e scappa tra colline e salti. In aria GAS alza il muso, FRENO lo abbassa: atterra dritto. Resisti <b>45 secondi</b>.`,
+    fuga: L`La moto va da sola tra colline e trampolini: tocca per <b>saltare</b> sassi e tronchi, tieni premuto per volare più lontano. Resisti <b>45 secondi</b>.`,
     spina: L`Tieni premuto <b>SPILLA</b> e lascia quando la birra arriva alla tacca. Se trabocca è un errore: tre e sei fuori.`,
   }[g];
   X.showCard(`<h2>${L`Tappa minigioco`}</h2>${X.speakerHTML(WHO[g], talk)}
@@ -287,8 +287,8 @@ function playFuga() {
     title: L`Fuga dalla Forestale`,
     hud: `<span id="fgTime">⏱ ${DUR}s</span><span id="fgLife">${'⛑️'.repeat(LIVES)}</span><span id="fgGap">🚙 —</span><span id="fgScore">0</span>`,
     scene: `<div class="fuga-run fg2" id="fgRun"><canvas id="fgCv"></canvas><b class="fg-msg" id="fgMsg"></b><i class="fg-turbo" id="fgTurbo"></i>
-      <button class="fg-pad fg-brake" id="fgBrake">◀ ${L`FRENO`}</button><button class="fg-pad fg-gas" id="fgGas">${L`GAS`} ▶</button></div>`,
-    intro: L`Tieni premuto <span class="g">GAS</span> (a destra) per scappare. In aria: <span class="g">GAS</span> alza il muso, <span class="g">FRENO</span> lo abbassa.<small>Atterra dritto o cadi · birre = turbo · la jeep non deve prenderti per 45 secondi</small>`,
+      <button class="fg-pad fg-gas fg-jump" id="fgJump">${L`SALTA!`}</button></div>`,
+    intro: L`La moto va da sola su e giù per le colline. Tocca per <span class="g">SALTARE</span> sassi e tronchi: tieni premuto per saltare più lontano, tocca di nuovo in aria per il doppio salto.<small>Birre = turbo · salti lunghi e trampolini = punti · la jeep non deve prenderti per 45 secondi</small>`,
     demo: `<i class="dm-moto" style="background-image:${X.I('fx_moto')}"></i><i class="dm-rock" style="background-image:${X.I('o_sasso1')}"></i>`,
     onGo: () => { raf = requestAnimationFrame(tick); },
   });
@@ -298,17 +298,15 @@ function playFuga() {
   for (const n of ['fx_moto', 'mg_jeep', 'o_sasso1', 'o_sasso2', 'mg_tronco', 'mg_fango', 't0_birra', 'mg_fuga_loop']) {
     const im = new Image(); im.src = (X.I(n).match(/url\(['"]?(.*?)['"]?\)/) || [])[1]; img[n] = im;
   }
-  // ---- comandi: due zone (sinistra freno, destra gas), multi-touch ----
-  const held = new Map();
-  let gas = false, brake = false;
-  const upd = () => { gas = [...held.values()].includes('g'); brake = [...held.values()].includes('b');
-    document.getElementById('fgGas').classList.toggle('on', gas); document.getElementById('fgBrake').classList.toggle('on', brake); };
-  sg.addEventListener('pointerdown', (e) => { if (e.target.closest('.mg-top') || document.getElementById('mgIntro')) return; e.preventDefault();
-    held.set(e.pointerId, e.clientX < innerWidth * 0.4 ? 'b' : 'g'); upd(); });
-  const rel = (e) => { held.delete(e.pointerId); upd(); };
-  sg.addEventListener('pointerup', rel); sg.addEventListener('pointercancel', rel); sg.addEventListener('pointerleave', rel);
-  const keys = (e, on) => { if (e.key === 'ArrowRight' || e.key === ' ') held[on ? 'set' : 'delete']('kg', 'g'); if (e.key === 'ArrowLeft') held[on ? 'set' : 'delete']('kb', 'b'); upd(); };
-  const kd = (e) => keys(e, true), ku = (e) => keys(e, false);
+  // ---- comandi (15/12 sera): la moto va da sola; un tasto, SALTA. Tieni premuto = salto più lungo, in aria un secondo tocco = doppio salto ----
+  let hold = false, jumps = 0;
+  const gas = true, brake = false;
+  const press = (on) => { if (on && !hold) jump(); hold = on; const bt = document.getElementById('fgJump'); if (bt) bt.classList.toggle('on', on); };
+  const ptrs = new Set();
+  sg.addEventListener('pointerdown', (e) => { if (e.target.closest('.mg-top') || document.getElementById('mgIntro')) return; e.preventDefault(); ptrs.add(e.pointerId); press(true); });
+  const rel = (e) => { ptrs.delete(e.pointerId); if (!ptrs.size) press(false); };
+  sg.addEventListener('pointerup', rel); sg.addEventListener('pointercancel', rel);
+  const kd = (e) => { if (e.key === ' ' || e.key === 'ArrowUp') { e.preventDefault(); press(true); } }, ku = (e) => { if (e.key === ' ' || e.key === 'ArrowUp') press(false); };
   addEventListener('keydown', kd); addEventListener('keyup', ku);
 
   // ---- terreno: punti ogni 40 unità, curve morbide, con dossi/rampe/salti che crescono con la distanza ----
@@ -352,7 +350,7 @@ function playFuga() {
       const k = r < 0.34 ? 'rock' : r < 0.52 ? 'log' : r < 0.68 ? 'mud' : 'beer';
       const air = k === 'beer' && Math.random() < 0.5;
       things.push({ k, x, y: air ? 70 + Math.random() * 60 : 0, im: k === 'rock' ? (Math.random() < 0.5 ? 'o_sasso1' : 'o_sasso2') : k === 'log' ? 'mg_tronco' : k === 'mud' ? 'mg_fango' : 't0_birra', done: false });
-      nextThing += 300 + Math.random() * (460 - lvl * 200);
+      nextThing += 190 + Math.random() * (320 - lvl * 150);
     }
   };
   const SZ = { rock: [34, 30], log: [70, 30], mud: [100, 22], beer: [30, 30] };
@@ -363,6 +361,11 @@ function playFuga() {
   let jx = 20, jv = 150, t0 = 0, last = 0, lives = LIVES, over = false, score = 0, beers = 0, beerRun = 0, turbo = 0, crashT = 0, cam = { x: 0, y: 0 }, mud = 0, best = 0, learn = true;
   gen(2000); place(2000);
   b.y = ground(b.x);
+  const jump = () => {
+    if (!alive || over || crashT > 0 || !t0) return;
+    if (!b.air) { const a = slope(b.x); b.air = true; b.vx = b.s * Math.cos(a); b.vy = Math.max(0, b.s * Math.sin(a)) + 400; b.av = 0; b.airT = 0; b.spin = 0; b.y += 2; jumps = 1; X.sfx.swap(); }
+    else if (jumps < 2) { b.vy = Math.max(b.vy, 0) + 330; jumps = 2; X.sfx.click(); }
+  };
   const msg = (t) => { const mm = document.getElementById('fgMsg'); if (mm) { mm.textContent = t; mm.classList.remove('on'); void mm.offsetWidth; mm.classList.add('on'); } };
   const norm = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
   const crash = () => {
@@ -396,18 +399,20 @@ function playFuga() {
         b.air = true; b.vx = vx; b.vy = vy; b.av = 0; b.airT = 0; b.spin = 0; b.x = nx; b.y = ballY;
       } else { b.x = nx; b.y = ground(nx); b.ang += (a - b.ang) * Math.min(1, dt * 18); }
     } else {
-      b.vy -= G * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.airT += dt;
-      const ctl = (gas ? 1 : 0) - (brake ? 1 : 0);
-      b.av += ctl * 30 * dt; b.av *= Math.pow(0.04, dt); b.av = Math.max(-ROT, Math.min(ROT, b.av));
-      if (!ctl) b.av *= Math.pow(0.2, dt);
+      b.vy -= G * dt * (hold && b.vy > 0 ? 0.5 : 1);   // tenendo premuto in salita si vola più lontano
+      b.x += b.vx * dt; b.y += b.vy * dt; b.airT += dt;
+      // in aria la moto si raddrizza da sola verso il terreno sotto
+      const tgt = slope(b.x + b.vx * 0.15);
+      const want = 3.5 * norm(tgt - b.ang) + (b.vy > 0 ? 0.6 : -0.3);
+      b.av += (want - b.av) * Math.min(1, dt * 10); b.av = Math.max(-ROT, Math.min(ROT, b.av));
       const da = b.av * dt; b.ang += da; b.spin += da;
       if (Math.abs(b.spin) >= Math.PI * 2) { b.flips += 1; b.spin -= Math.sign(b.spin) * Math.PI * 2; msg(L`GIRO! +25`); score += 25; X.sfx.combo ? X.sfx.combo() : X.sfx.star(); }
       const gy = ground(b.x);
       if (b.y <= gy) {
         const a = slope(b.x), diff = Math.abs(norm(b.ang - a));
         b.y = gy;
-        if (diff > 0.8) { crash(); return; }
-        b.air = false; b.ang = a;
+        if (diff > 1.0) { crash(); return; }
+        b.air = false; b.ang = a; jumps = 0;
         const along = b.vx * Math.cos(a) + b.vy * Math.sin(a);
         b.s = Math.max(30, along * (1 - diff * 0.6));
         const at = b.airT;
@@ -432,9 +437,7 @@ function playFuga() {
       } else if (dx < w / 2 && b.y - oy < h * 0.8) {
         o.done = true;
         if (turbo > 0) { o.smash = 1; X.sfx.crack(); msg(L`Spazzato!`); score += 5; continue; }
-        if (!b.air && b.s > 90) {   // ci passi sopra a velocità: la moto salta via e devi raddrizzarla
-          b.air = true; b.vx = b.s * 0.75; b.vy = 230 + b.s * 0.15; b.av = -2.5; b.airT = 0; b.spin = 0; X.sfx.crack(); msg(o.k === 'log' ? L`Tronco!` : L`Sasso!`);
-        } else { b.s *= 0.3; X.sfx.crack(); }
+        o.smash = 1; X.sfx.crack(); crash(); msg(o.k === 'log' ? L`Tronco! Caduto` : L`Sasso! Caduto`);   // preso in pieno: si cade
       }
     }
     if (mud > 0) mud -= dt;
@@ -452,18 +455,19 @@ function playFuga() {
   const draw = (el) => {
     const dpr = Math.min(2, devicePixelRatio || 1), W = run.clientWidth, H = run.clientHeight;
     if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
-    const S = Math.min(H / 430, W / 330) * dpr;   // scala del mondo
+    const S = Math.min(H / 520, W / 420) * dpr;   // scala del mondo
     const vw = cv.width / S, vh = cv.height / S;
-    cam.x = b.x - vw * 0.36;
-    const ty = b.y + vh * 0.12; cam.y += (ty - cam.y) * 0.08;
+    cam.x = b.x - vw * 0.24;   // si vede più strada davanti
+    const ty = b.y + vh * 0.2; cam.y += (ty - cam.y) * 0.08;
     const sx = (x) => (x - cam.x) * S, sy = (y) => cv.height * 0.5 - (y - cam.y) * S;
     // cielo + sfondo con parallasse
     const bg = img.mg_fuga_loop;
     cx.fillStyle = '#8fd3ff'; cx.fillRect(0, 0, cv.width, cv.height);
     if (bg.complete && bg.naturalWidth) {
-      const bh = cv.height * 1.05, bw = bh * bg.naturalWidth / bg.naturalHeight, off = -((cam.x * S * 0.2) % bw);
-      const by = (cv.height - bh) * 0.5 + (cam.y * S * 0.05) % (cv.height * 0.2);
-      for (let x = off - bw; x < cv.width; x += bw) cx.drawImage(bg, x, Math.min(0, by), bw, bh);
+      // solo la parte alta dello sfondo (cielo, alberi, colline): la stradina disegnata in basso la copre il terreno vero
+      const sh0 = bg.naturalHeight * 0.72, bh = cv.height * 0.9, bw = bh * bg.naturalWidth / sh0, off = -((cam.x * S * 0.2) % bw);
+      for (let x = off - bw; x < cv.width; x += bw) cx.drawImage(bg, 0, 0, bg.naturalWidth, sh0, x, 0, bw, bh);
+      cx.fillStyle = '#3f6f2c'; cx.fillRect(0, bh - 2, cv.width, cv.height - bh + 2);
     }
     // terreno
     const x0 = cam.x - 20, x1 = cam.x + vw + 20;
@@ -493,7 +497,7 @@ function playFuga() {
     // moto
     const mm = img.fx_moto;
     if (mm.complete) {
-      const ms = 74;
+      const ms = 88;
       cx.save(); cx.translate(sx(b.x), sy(b.y)); cx.rotate(-b.ang + (crashT > 0 ? (1.1 - crashT) * 3 : 0));
       if (turbo > 0) { cx.shadowColor = '#ff8a00'; cx.shadowBlur = 16 * S; }
       if (crashT > 0) cx.globalAlpha = 0.7;
@@ -512,8 +516,8 @@ function playFuga() {
     const el = (t - t0) / 1000;
     const n = Math.ceil(dt / (1 / 120));
     for (let i = 0; i < n; i++) step(dt / n, el);
-    if (learn && el > 6) learn = false;
-    if (learn) hint(b.air ? L`In aria: GAS alza il muso, FRENO lo abbassa` : L`Tieni premuto GAS (a destra)!`, !gas && !b.air);
+    if (learn && el > 9) learn = false;
+    if (learn) { const nx = things.find((o) => !o.done && (o.k === 'rock' || o.k === 'log') && o.x > b.x && o.x - b.x < b.s * 0.45); hint(nx && !b.air ? L`SALTA ORA! Tocca!` : L`Tocca per saltare sassi e tronchi`, !!(nx && !b.air)); }
     else hint('');
     draw(el);
     turboBar.style.width = turbo > 0 ? Math.max(0, turbo / 3.5 * 100) + '%' : '0';

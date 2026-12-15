@@ -1499,3 +1499,4 @@ details.sf-how summary{font-weight:800;cursor:pointer;text-align:center}
 .fg2 .fg-gas{right:10px;width:52%;background:linear-gradient(#8dff6a,#2fb52a);box-shadow:0 5px 0 #1d6e19}
 .fg2 .fg-pad.on{transform:translateY(4px);box-shadow:none;filter:brightness(1.15)}
 .mg-fuga .mg-hint{min-height:0;margin:4px 0}
+.fg2 .fg-jump{left:10px;right:10px;width:auto;height:90px;font-size:34px}

@@ -501,11 +501,18 @@ export function me() { if (!X.save.me) X.save.me = { who: 'gabbah', col: 1 }; re
 export const FRAMES = [
   { id: 'oro', name: L`Cornice d'oro`, cost: 400 }, { id: 'fuoco', name: L`Cornice di fuoco`, cost: 700 },
   { id: 'birra', name: L`Cornice della birra`, cost: 900 }, { id: 'arcobaleno', name: L`Cornice arcobaleno`, cost: 1200 }];
-export const riderTag = () => `EDTK|${me().who}|${me().col}${me().fr ? '|' + me().fr : ''}`;
-export function parseRider(r) { const m = /^EDTK\|(\w+)\|(\d+)(?:\|(\w+))?/.exec(r || ''); return m && CHARS[m[1]] ? { who: m[1], col: +m[2], fr: m[3] || '' } : null; }
+// skin del pilota: cappelli disegnati apposta (img/h_*.webp), si comprano nel Negozio e si vedono in classifica (v103)
+export const HATS = [
+  { id: 'babbo', name: L`Cappello di Babbo Natale`, cost: 1500 }, { id: 'cowboy', name: L`Cappello da cowboy`, cost: 2000 },
+  { id: 'alpino', name: L`Cappello alpino`, cost: 2500 }, { id: 'sombrero', name: L`Sombrero`, cost: 3000 },
+  { id: 'birra', name: L`Casco della birra`, cost: 4000 }, { id: 'mago', name: L`Cappello da mago`, cost: 5000 },
+  { id: 'vichingo', name: L`Elmo vichingo`, cost: 6000 }, { id: 'corona', name: L`Corona del re`, cost: 10000 }];
+// formato: EDTK|pilota|casco|cornice|cappello (le versioni vecchie leggono solo i primi tre/quattro pezzi)
+export const riderTag = () => `EDTK|${me().who}|${me().col}${me().fr || me().hat ? '|' + (me().fr || '') : ''}${me().hat ? '|' + me().hat : ''}`;
+export function parseRider(r) { const m = /^EDTK\|(\w+)\|(\d+)(?:\|(\w*))?(?:\|(\w+))?/.exec(r || ''); return m && CHARS[m[1]] ? { who: m[1], col: +m[2], fr: m[3] || '', hat: HATS.some((h) => h.id === m[4]) ? m[4] : '' } : null; }
 export function avatarHTML(p, size = 34) {
   if (!p) return `<span class="rkav" style="width:${size}px;height:${size}px"></span>`;
-  return `<span class="rkav${p.fr ? ' fr-' + p.fr : ''}" style="width:${size}px;height:${size}px;background-image:${X.I(CHARS[p.who].img)};box-shadow:0 0 0 3px ${HELMETS[p.col] || HELMETS[1]}"></span>`;
+  return `<span class="rkav${p.fr ? ' fr-' + p.fr : ''}${p.hat ? ' hat' : ''}" style="width:${size}px;height:${size}px;background-image:${X.I(CHARS[p.who].img)};box-shadow:0 0 0 3px ${HELMETS[p.col] || HELMETS[1]}${p.hat ? `;--hat:${X.I('h_' + p.hat)}` : ''}"></span>`;
 }
 export function openPilot(onDone) {
   const m = me();
@@ -515,9 +522,11 @@ export function openPilot(onDone) {
     <div class="pilotprev">${avatarHTML(m, 86)}<b>${X.getNick() || 'Tu'}</b></div>
     <div class="pilots">${faces}</div><div class="hcols">${cols}</div>
     ${(X.save.frames || []).length ? `<div class="hcols frs"><button class="frb${!m.fr ? ' on' : ''}" data-f="">${L`Nessuna`}</button>${X.save.frames.map((f) => `<button class="frb${m.fr === f ? ' on' : ''}" data-f="${f}"><span class="rkav fr-${f}"></span></button>`).join('')}</div>` : `<p class="small">${L`Cornici speciali per il tuo pilota nel <b>Negozio</b> (tocca le monete).`}</p>`}
+    ${(X.save.hats || []).length ? `<div class="hcols frs"><button class="hatb frb${!m.hat ? ' on' : ''}" data-h="">${L`Nessuno`}</button>${X.save.hats.map((h) => `<button class="hatb frb${m.hat === h ? ' on' : ''}" data-h="${h}"><span class="hati" style="background-image:${X.I('h_' + h)}"></span></button>`).join('')}</div>` : ''}
     <div class="row"><button id="cOk" class="btn btn-play">Fatto</button></div>`, { cOk: () => { X.hideCard(); onDone && onDone(); } });
   document.querySelectorAll('.pilot').forEach((b) => { b.onclick = () => { m.who = b.dataset.w; X.persist(); X.sfx.click(); openPilot(onDone); }; });
   document.querySelectorAll('.hcol').forEach((b) => { b.onclick = () => { m.col = +b.dataset.c; X.persist(); X.sfx.click(); openPilot(onDone); }; });
+  document.querySelectorAll('.hatb').forEach((b) => { b.onclick = () => { m.hat = b.dataset.h; X.persist(); X.sfx.click(); openPilot(onDone); }; });
   document.querySelectorAll('.frb').forEach((b) => { b.onclick = () => { m.fr = b.dataset.f; X.persist(); X.sfx.click(); openPilot(onDone); }; });
 }
 

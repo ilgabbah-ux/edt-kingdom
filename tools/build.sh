@@ -7,7 +7,7 @@ V=$(date +%s)
 {
   echo "const CACHE = 'edtk-$V';"
   # all'installazione solo il guscio del gioco (pochi KB): le immagini le carica la pagina e restano in una cache che non si svuota a ogni aggiornamento
-  echo "const FILES = ['./', 'index.html', 'style.css?v=103', 'game.min.js?v=103', 'manifest.json', 'icon2-192.png'];"
+  echo "const FILES = ['./', 'index.html', 'style.css?v=104', 'game.min.js?v=104', 'manifest.json', 'icon2-192.png'];"
   echo "const ART = 'edtk-art';"
   # impronta di ogni file: a ogni aggiornamento si riscarica solo quello che è cambiato davvero
   printf "const HASH = {"

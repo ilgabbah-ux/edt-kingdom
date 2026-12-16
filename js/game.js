@@ -175,6 +175,7 @@ if (!save.inv) save.inv = { mH: 0, bomb: 0, grappa: 0 };
 ['drone', 'hammer', 'moves'].forEach((k) => { if (save.inv[k] == null) save.inv[k] = 0; });
 if (!save.gold) save.gold = {};   // edifici dorati: id -> giorno dell'ultimo regalo ritirato
 if (!save.frames) save.frames = [];
+if (!save.hats) save.hats = [];
 // vecchi salvataggi: i livelli già vinti valgono almeno 1 stella
 for (let n = 1; n < Math.min(save.level, 61); n++) if (!save.best[n]) save.best[n] = 1;
 const stepsOf = (b) => save.steps[b.id] || 0;
@@ -381,6 +382,9 @@ function openShop(tab = 0) {
     body = `<p class="small">${L`Cornici per il tuo pilota: le vedono tutti in classifica.`}</p><div class="shgrid">${V.FRAMES.map((f) => {
       const own = save.frames.includes(f.id);
       return `<button class="shit${own ? ' own' : ''}" data-fr="${f.id}"><span class="rkav fr-${f.id}" style="background-image:${I(CHARS[V.me().who].img)};width:54px;height:54px"></span><b>${f.name}</b><i>${own ? L`Tua ✔` : f.cost + ' ' + IC_C}</i></button>`; }).join('')}</div>
+      <h3 class="shsub">${L`Cappelli`}</h3><p class="small">${L`Mettili in testa al tuo pilota: si vedono in classifica.`}</p>
+      <div class="shgrid">${V.HATS.map((h) => { const own = save.hats.includes(h.id), on = V.me().hat === h.id;
+        return `<button class="shit${own ? ' own' : ''}" data-hat="${h.id}">${V.avatarHTML({ ...V.me(), fr: '', hat: h.id }, 54)}<b>${h.name}</b><i>${on ? L`In testa ✔` : own ? L`Metti` : h.cost + ' ' + IC_C}</i></button>`; }).join('')}</div>
       <div class="row"><button id="cPil" class="btn btn-gray">${L`Il tuo pilota`}</button></div>`;
   } else if (tab === 5) {
     const item = (d) => { const own = decoSt().own[d.k] || 0, free = decoFree(d.k);
@@ -431,6 +435,11 @@ function openShop(tab = 0) {
     const f = V.FRAMES.find((x) => x.id === b.dataset.fr);
     if (save.frames.includes(f.id)) { V.me().fr = f.id; persist(); toast(L`Cornice messa!`, 900); openShop(2); return; }
     if (pay(f.cost)) { save.frames.push(f.id); V.me().fr = f.id; persist(); fireworks(700); openShop(2); }
+  }; });
+  document.querySelectorAll('[data-hat]').forEach((b) => { b.onclick = () => {
+    const h = V.HATS.find((x) => x.id === b.dataset.hat);
+    if (save.hats.includes(h.id)) { V.me().hat = V.me().hat === h.id ? '' : h.id; persist(); sfx.click(); openShop(2); return; }
+    if (pay(h.cost)) { save.hats.push(h.id); V.me().hat = h.id; persist(); fireworks(700); FX.banner(h.name, '', '#ffd34d'); openShop(2); }
   }; });
   document.querySelectorAll('[data-gb]').forEach((b) => { b.onclick = () => {
     const id = b.dataset.gb; if (save.gold[id] != null) return;

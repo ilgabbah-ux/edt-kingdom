@@ -1514,3 +1514,9 @@ details.sf-how summary{font-weight:800;cursor:pointer;text-align:center}
 .decobig { width: 140px; height: 140px; margin: 6px auto; background: center/contain no-repeat; }
 .shsub { margin: 10px 0 2px; font: 400 18px var(--fd); color: #3a1d00; }
 .shit .pi.guest { background-size: cover; background-position: center 15%; border-radius: 50%; background-color: #ffe9b8; border: 2px solid var(--ink); }
+/* cappelli del pilota (v103): disegnati sopra la testa, fuori dal cerchio */
+.rkav.hat { position: relative; overflow: visible; }
+.rkav.hat::after { content: ''; position: absolute; left: 50%; top: -42%; width: 84%; height: 70%; transform: translateX(-50%) rotate(-8deg); background: var(--hat) center bottom/contain no-repeat; pointer-events: none; filter: drop-shadow(0 1px 0 rgba(0,0,0,.25)); }
+.shit .rkav.hat { margin: 14px 0 0; }
+.hati { display: block; width: 30px; height: 30px; background: center/contain no-repeat; }
+.pilotprev .rkav.hat { margin-top: 30px; }

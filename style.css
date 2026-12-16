@@ -1500,3 +1500,17 @@ details.sf-how summary{font-weight:800;cursor:pointer;text-align:center}
 .fg2 .fg-pad.on{transform:translateY(4px);box-shadow:none;filter:brightness(1.15)}
 .mg-fuga .mg-hint{min-height:0;margin:4px 0}
 .fg2 .fg-jump{left:10px;right:10px;width:auto;height:90px;font-size:34px}
+/* decorazioni e ospiti del regno (v102) */
+.deco { position: absolute; aspect-ratio: 1; transform: translate(-50%, -85%); background: center bottom/contain no-repeat; filter: drop-shadow(0 3px 0 rgba(0,0,0,.2)); cursor: pointer; }
+.deco.guest { animation: guestbob 3.2s ease-in-out infinite; }
+@keyframes guestbob { 0%,80%,100% { transform: translate(-50%, -85%); } 88% { transform: translate(-50%, -92%) rotate(-4deg); } 94% { transform: translate(-50%, -85%) rotate(3deg); } }
+@media (prefers-reduced-motion: reduce) { .deco.guest { animation: none; } }
+#home.placing #map { outline: 4px dashed #ffd34d; outline-offset: -4px; cursor: crosshair; }
+#home.placing .deco { pointer-events: none; }
+.placebar { position: absolute; left: 50%; bottom: calc(var(--hb, 200px) + 6px); transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 8px; background: #fff6e0; border: 3px solid var(--ink); border-radius: 16px; padding: 6px 8px; box-shadow: 0 4px 0 var(--ink); width: max-content; max-width: 92%; }
+.placebar .pi { width: 40px; height: 40px; background: center/contain no-repeat; flex: none; }
+.placebar b { font-size: 13px; line-height: 1.15; }
+.placebar { pointer-events: none; } .placebar .btn { padding: 6px 12px; font-size: 14px; pointer-events: auto; }
+.decobig { width: 140px; height: 140px; margin: 6px auto; background: center/contain no-repeat; }
+.shsub { margin: 10px 0 2px; font: 400 18px var(--fd); color: #3a1d00; }
+.shit .pi.guest { background-size: cover; background-position: center 15%; border-radius: 50%; background-color: #ffe9b8; border: 2px solid var(--ink); }

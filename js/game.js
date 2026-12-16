@@ -304,6 +304,50 @@ function buyStars(n) {
   $('#hCoins').textContent = save.coins; $('#hStars').textContent = save.stars - pendingStar;
   return true;
 }
+// decorazioni del regno: le compri e le metti dove vuoi sulla mappa (16/12/2026, altro modo per spendere le monete)
+const DECOS = [
+  { k: 'o_palloncini1', name: L`Palloncini`, cost: 600 }, { k: 'o_gomme', name: L`Pila di gomme`, cost: 700 },
+  { k: 'o_barile', name: L`Barile`, cost: 800 }, { k: 'e_brezel', name: L`Brezel gigante`, cost: 900 },
+  { k: 'o_bottiglie', name: L`Cassa di birre`, cost: 1000 }, { k: 'o_botti1', name: L`Botti fumanti`, cost: 1000 },
+  { k: 'o_boccale3', name: L`Boccale gigante`, cost: 1200 }, { k: 'o_torta1', name: L`Torta`, cost: 1200 },
+  { k: 'o_luci', name: L`Luci di festa`, cost: 1300 }, { k: 'o_fusto', name: L`Fusto EDT`, cost: 1500 },
+  { k: 'o_spumante1', name: L`Spumante`, cost: 1500 }, { k: 'o_pupazzo1', name: L`Pupazzo di neve`, cost: 1500 },
+  { k: 'o_zucca', name: L`Zucca`, cost: 1500 }, { k: 'e_regalo', name: L`Regalone`, cost: 2000 },
+  { k: 'fx_drone', name: L`Drone`, cost: 2500 }, { k: 'fx_moto', name: L`Moto da cross`, cost: 3000 },
+  { k: 'mg_jeep', name: L`Jeep della Forestale`, cost: 4000, w: 24 }, { k: 'o_forziere', name: L`Forziere d'oro`, cost: 5000 },
+  { k: 'forestale_ko', name: L`Forestale KO`, cost: 8000, w: 18 },
+];
+const GUEST_COST = 2500;   // ogni pilota invitato a stare nel regno
+const decoOf = (k) => DECOS.find((d) => d.k === k) || (k.startsWith('c_') ? { k, name: (CHARS[k.slice(2)] || {}).name || k, cost: GUEST_COST, w: 16, guest: true } : null);
+const decoSt = () => save.deco || (save.deco = { own: {}, at: {} });
+const decoPlaced = (k) => Object.values(decoSt().at).reduce((t, l) => t + l.filter((d) => d.k === k).length, 0);
+const decoFree = (k) => (decoSt().own[k] || 0) - decoPlaced(k);
+let placing = null;   // decorazione da mettere sulla mappa: il prossimo tocco la posa
+function startPlacing(k) {
+  placing = k; shopTab = -1; hideCard(); renderHome();
+  document.getElementById('placeBar')?.remove();
+  const bar = document.createElement('div'); bar.id = 'placeBar'; bar.className = 'placebar';
+  bar.innerHTML = `<span class="pi" style="background-image:${I(k)}"></span><b>${L`Tocca la mappa dove vuoi metterla`}</b><button class="btn btn-gray">${L`Dopo`}</button>`;
+  bar.querySelector('button').onclick = (e) => { e.stopPropagation(); stopPlacing(); };
+  $('#home').appendChild(bar); $('#home').classList.add('placing');
+}
+function stopPlacing() { placing = null; document.getElementById('placeBar')?.remove(); $('#home').classList.remove('placing'); }
+function placeAt(e, map) {
+  const r = map.getBoundingClientRect();
+  const x = Math.round((e.clientX - r.left) / r.width * 1000) / 10, y = Math.round((e.clientY - r.top) / r.height * 1000) / 10;
+  const zid = (viewZone || currentZone()).id, at = decoSt().at;
+  (at[zid] || (at[zid] = [])).push({ k: placing, x, y });
+  persist(); sfx.coin(); stopPlacing(); renderHome();
+}
+function openDeco(zid, i) {
+  const d = decoSt().at[zid][i], info = decoOf(d.k); if (!info) return;
+  sfx.click();
+  showCard(`<h2>${info.name}</h2><div class="decobig" style="background-image:${I(d.k)}"></div>
+    <div class="row"><button id="cAway" class="btn btn-gray">${L`Metti via`}</button><button id="cMove" class="btn btn-play">${L`Sposta`}</button></div>`, {
+    cAway: () => { decoSt().at[zid].splice(i, 1); persist(); hideCard(); renderHome(); toast(L`Rimessa nel magazzino`, 900); },
+    cMove: () => { decoSt().at[zid].splice(i, 1); persist(); startPlacing(d.k); },
+  });
+}
 const SHOP_PW = [
   { k: 'mH', img: 'p_moto', name: L`Moto`, cost: 100 }, { k: 'bomb', img: 'p_tanica', name: L`Tanica`, cost: 150 },
   { k: 'grappa', img: 'p_grappa', name: L`Grappa`, cost: 220 }, { k: 'hammer', img: 'u_martello', name: L`Martello`, cost: 90 },
@@ -322,7 +366,7 @@ function openShop(tab = 0) {
   const keep = shopTab === tab && ov && !ov.classList.contains('hidden') ? [ov, ...ov.querySelectorAll('*')].filter((e) => e.scrollTop > 0).map((e) => [e.id ? '#' + e.id : e.className ? '.' + String(e.className).trim().split(/\s+/).join('.') : null, e.scrollTop]).filter(([sel]) => sel) : [];
   shopTab = tab;
   setTimeout(() => keep.forEach(([sel, top]) => { const e = sel === '#overlay' ? ov : ov.querySelector(sel); if (e) e.scrollTop = top; }), 0);
-  const TABS = [[4, L`Stelle`], [0, L`Aiuti`], [1, L`Figurine`], [2, L`Stile`], [3, L`Campo Base`]];   // la scheda Stelle (4) va per prima
+  const TABS = [[4, L`Stelle`], [5, L`Decora`], [0, L`Aiuti`], [1, L`Figurine`], [2, L`Stile`], [3, L`Campo Base`]];   // la scheda Stelle (4) va per prima
   const tabs = `<div class="gtabs">${TABS.map(([i, t]) => `<button class="gtab${i === tab ? ' on' : ''}" data-sh="${i}">${t}</button>`).join('')}</div>`;
   let body = '';
   if (tab === 0) {
@@ -338,6 +382,15 @@ function openShop(tab = 0) {
       const own = save.frames.includes(f.id);
       return `<button class="shit${own ? ' own' : ''}" data-fr="${f.id}"><span class="rkav fr-${f.id}" style="background-image:${I(CHARS[V.me().who].img)};width:54px;height:54px"></span><b>${f.name}</b><i>${own ? L`Tua ✔` : f.cost + ' ' + IC_C}</i></button>`; }).join('')}</div>
       <div class="row"><button id="cPil" class="btn btn-gray">${L`Il tuo pilota`}</button></div>`;
+  } else if (tab === 5) {
+    const item = (d) => { const own = decoSt().own[d.k] || 0, free = decoFree(d.k);
+      return `<button class="shit${own ? ' own' : ''}" data-dk="${d.k}"><span class="pi${d.guest ? ' guest' : ''}" style="background-image:${I(d.k)}"></span><b>${d.name}</b><small>${own ? (free > 0 ? L`da mettere: ${free}` : L`ne hai ${own}`) : '&nbsp;'}</small><i>${free > 0 ? L`Metti` : d.cost + ' ' + IC_C}</i></button>`; };
+    const guests = V.PILOTS.filter((w) => CHARS[w]).map((w) => decoOf('c_' + w));
+    body = `<p class="small">${L`Compra decorazioni e mettile dove vuoi sulla mappa del regno che stai guardando. Tocca una decorazione sulla mappa per spostarla o metterla via.`}</p>
+      <div class="shgrid">${DECOS.map(item).join('')}</div>
+      <h3 class="shsub">${L`Ospiti del regno`}</h3><p class="small">${L`Invita i piloti a vivere nel tuo regno: ${GUEST_COST} monete l'uno.`}</p>
+      <div class="shgrid">${guests.map((d) => { const own = decoSt().own[d.k] || 0, free = decoFree(d.k);
+        return `<button class="shit${own ? ' own' : ''}" data-dk="${d.k}"><span class="pi guest" style="background-image:${I(d.k)}"></span><b>${d.name}</b><i>${own ? (free > 0 ? L`Metti` : L`Nel regno ✔`) : d.cost + ' ' + IC_C}</i></button>`; }).join('')}</div>`;
   } else if (tab === 4) {
     const nb = nextBuilding(), need = nb ? Math.max(0, stepCost() - save.stars) : 0;
     body = `<p class="small">${L`Le stelle servono per costruire il regno. Qui le compri con le monete: la prima di oggi costa <b>${STAR_BASE}</b>, ogni altra <b>${STAR_STEP}</b> in più. Domani i prezzi ripartono. La classifica conta solo le stelle vinte nei livelli.`}</p>
@@ -354,6 +407,13 @@ function openShop(tab = 0) {
     <div class="row"><button id="cClose" class="btn btn-play">${L`Chiudi`}</button></div>`, { cClose: () => { shopTab = -1; hideCard(); renderHome(); }, cPil: () => V.openPilot(() => openShop(2)) });
   document.querySelectorAll('.gtab[data-sh]').forEach((b) => { b.onclick = () => openShop(+b.dataset.sh); });
   const pay = (cost) => { if (save.coins < cost) { toast(L`Servono ${cost} monete`, 1200); return false; } save.coins -= cost; persist(); sfx.coin(); return true; };   // suono breve: comprando di fila non si accavallano le fanfare
+  document.querySelectorAll('[data-dk]').forEach((b) => { b.onclick = () => {
+    const d = decoOf(b.dataset.dk); if (!d) return;
+    if (decoFree(d.k) > 0) { startPlacing(d.k); return; }
+    if (d.guest && decoSt().own[d.k]) { toast(L`È già nel tuo regno`, 1000); return; }
+    if (!pay(d.cost)) return;
+    decoSt().own[d.k] = (decoSt().own[d.k] || 0) + 1; persist(); fireworks(500); startPlacing(d.k);
+  }; });
   document.querySelectorAll('[data-sb]').forEach((b) => { b.onclick = () => {
     const n = +b.dataset.sb; if (!buyStars(n)) return;
     fireworks(700); FX.banner(n === 1 ? L`+1 stella` : L`+${n} stelle`, '', '#ffd34d');
@@ -410,6 +470,15 @@ function renderHome(popId = null) {
     const fill = document.createElement('div'); fill.className = 'mapfill'; Object.assign(fill.style, bg, { height: MAPG.band + 'px', backgroundPosition: `${ox}px ${oy}px` });
     map.append(fill, img); }
   box.appendChild(map);
+  (decoSt().at[zone.id] || []).forEach((d, i) => {
+    const info = decoOf(d.k); if (!info) return;
+    const el = document.createElement('div');
+    el.className = 'deco' + (info.guest ? ' guest' : '');
+    Object.assign(el.style, { left: d.x + '%', top: d.y + '%', width: (info.w || 14) + '%', backgroundImage: I(d.k), zIndex: Math.round(d.y), animationDelay: (i % 5) * -0.6 + 's' });
+    el.onclick = (e) => { if (placing) return; e.stopPropagation(); openDeco(zone.id, i); };
+    map.appendChild(el);
+  });
+  map.addEventListener('click', (e) => { if (!placing) return; e.stopPropagation(); e.preventDefault(); placeAt(e, map); }, true);
   [[3, 34, 46], [9, 24, 62], [1, 28, 38]].forEach(([top, w, dur], i) => {
     const cl = document.createElement('div');
     cl.className = 'cloud';

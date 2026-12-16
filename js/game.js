@@ -291,6 +291,19 @@ function openBuilt(b) {
     },
   });
 }
+// stelle comprate con le monete (17/12/2026: "ho così tante monete che non so come spenderle").
+// Care apposta e sempre più care nello stesso giorno: servono solo per costruire, la classifica conta le stelle vinte nei livelli (save.best)
+const STAR_BASE = 1000, STAR_STEP = 500;
+const starBuys = () => { const b = save.sbuy || (save.sbuy = { d: '', n: 0 }); if (b.d !== dayKey()) { b.d = dayKey(); b.n = 0; } return b; };
+const starPrice = (k = 0) => STAR_BASE + STAR_STEP * (starBuys().n + k);
+const starsPrice = (n) => { let t = 0; for (let k = 0; k < n; k++) t += starPrice(k); return t; };
+function buyStars(n) {
+  const cost = starsPrice(n);
+  if (save.coins < cost) { toast(L`Servono ${cost} monete`, 1200); return false; }
+  save.coins -= cost; save.stars += n; starBuys().n += n; persist(); sfx.coin();
+  $('#hCoins').textContent = save.coins; $('#hStars').textContent = save.stars - pendingStar;
+  return true;
+}
 const SHOP_PW = [
   { k: 'mH', img: 'p_moto', name: L`Moto`, cost: 100 }, { k: 'bomb', img: 'p_tanica', name: L`Tanica`, cost: 150 },
   { k: 'grappa', img: 'p_grappa', name: L`Grappa`, cost: 220 }, { k: 'hammer', img: 'u_martello', name: L`Martello`, cost: 90 },
@@ -309,8 +322,8 @@ function openShop(tab = 0) {
   const keep = shopTab === tab && ov && !ov.classList.contains('hidden') ? [ov, ...ov.querySelectorAll('*')].filter((e) => e.scrollTop > 0).map((e) => [e.id ? '#' + e.id : e.className ? '.' + String(e.className).trim().split(/\s+/).join('.') : null, e.scrollTop]).filter(([sel]) => sel) : [];
   shopTab = tab;
   setTimeout(() => keep.forEach(([sel, top]) => { const e = sel === '#overlay' ? ov : ov.querySelector(sel); if (e) e.scrollTop = top; }), 0);
-  const TABS = [L`Aiuti`, L`Figurine`, L`Stile`, L`Campo Base`];
-  const tabs = `<div class="gtabs">${TABS.map((t, i) => `<button class="gtab${i === tab ? ' on' : ''}" data-sh="${i}">${t}</button>`).join('')}</div>`;
+  const TABS = [[4, L`Stelle`], [0, L`Aiuti`], [1, L`Figurine`], [2, L`Stile`], [3, L`Campo Base`]];   // la scheda Stelle (4) va per prima
+  const tabs = `<div class="gtabs">${TABS.map(([i, t]) => `<button class="gtab${i === tab ? ' on' : ''}" data-sh="${i}">${t}</button>`).join('')}</div>`;
   let body = '';
   if (tab === 0) {
     body = `<div class="shgrid">${SHOP_PW.map((p) => `<button class="shit" data-pw="${p.k}"><span class="pi" style="background-image:${I(p.img)}">${p.icon ? `<em>${p.icon}</em>` : ''}</span><b>${p.name}</b><small>${L`ne hai`} ${save.inv[p.k] || 0}</small><i>${p.cost} ${IC_C}</i></button>`).join('')}</div>
@@ -325,6 +338,13 @@ function openShop(tab = 0) {
       const own = save.frames.includes(f.id);
       return `<button class="shit${own ? ' own' : ''}" data-fr="${f.id}"><span class="rkav fr-${f.id}" style="background-image:${I(CHARS[V.me().who].img)};width:54px;height:54px"></span><b>${f.name}</b><i>${own ? L`Tua ✔` : f.cost + ' ' + IC_C}</i></button>`; }).join('')}</div>
       <div class="row"><button id="cPil" class="btn btn-gray">${L`Il tuo pilota`}</button></div>`;
+  } else if (tab === 4) {
+    const nb = nextBuilding(), need = nb ? Math.max(0, stepCost() - save.stars) : 0;
+    body = `<p class="small">${L`Le stelle servono per costruire il regno. Qui le compri con le monete: la prima di oggi costa <b>${STAR_BASE}</b>, ogni altra <b>${STAR_STEP}</b> in più. Domani i prezzi ripartono. La classifica conta solo le stelle vinte nei livelli.`}</p>
+      <p>${IC_S} ${L`Ne hai`} <b>${save.stars}</b>${nb ? ` · ${L`prossimo pezzo di`} <b>${nb.name}</b>: ${stepCost()} ${IC_S}` : ''}</p>
+      ${[1, 3, 5].map((n) => `<button class="shpack${n > 1 ? ' gold' : ''}" data-sb="${n}"><div><b>${n === 1 ? L`1 stella` : L`${n} stelle`}</b><small>${n === 1 ? L`prezzo di adesso` : L`in un colpo solo`}</small></div><i>${starsPrice(n)} ${IC_C}</i></button>`).join('')}
+      ${need > 0 ? `<button class="shpack gold" data-sb="${need}" data-go="1"><div><b>${L`Completa il prossimo pezzo`}</b><small>${need === 1 ? L`ti manca 1 stella: la compro e si costruisce` : L`ti mancano ${need} stelle: le compro e si costruisce`}</small></div><i>${starsPrice(need)} ${IC_C}</i></button>` : ''}
+      <p class="small">${L`Comprate oggi`}: <b>${starBuys().n}</b></p>`;
   } else {
     const built = BUILDINGS.filter(isBuilt);
     body = `<p class="small">${L`Un edificio d'oro brilla sulla mappa e <b>ogni giorno</b> ti regala monete o un potenziamento: tocca il 🎁 sopra l'edificio.`}</p>
@@ -334,6 +354,11 @@ function openShop(tab = 0) {
     <div class="row"><button id="cClose" class="btn btn-play">${L`Chiudi`}</button></div>`, { cClose: () => { shopTab = -1; hideCard(); renderHome(); }, cPil: () => V.openPilot(() => openShop(2)) });
   document.querySelectorAll('.gtab[data-sh]').forEach((b) => { b.onclick = () => openShop(+b.dataset.sh); });
   const pay = (cost) => { if (save.coins < cost) { toast(L`Servono ${cost} monete`, 1200); return false; } save.coins -= cost; persist(); sfx.coin(); return true; };   // suono breve: comprando di fila non si accavallano le fanfare
+  document.querySelectorAll('[data-sb]').forEach((b) => { b.onclick = () => {
+    const n = +b.dataset.sb; if (!buyStars(n)) return;
+    fireworks(700); FX.banner(n === 1 ? L`+1 stella` : L`+${n} stelle`, '', '#ffd34d');
+    if (b.dataset.go) { shopTab = -1; hideCard(); renderHome(); setTimeout(() => tryBuild(), 400); } else openShop(4);
+  }; });
   document.querySelectorAll('[data-pw]').forEach((b) => { b.onclick = () => { const p = SHOP_PW.find((x) => x.k === b.dataset.pw); if (pay(p.cost)) { save.inv[p.k] = (save.inv[p.k] || 0) + 1; persist(); toast(L`${p.name} nello zaino!`, 900); openShop(0); } }; });
   document.querySelectorAll('[data-pk]').forEach((b) => { b.onclick = () => { const p = SHOP_PACKS.find((x) => x.id === b.dataset.pk); if (pay(p.cost)) { for (const [k, n] of Object.entries(p.give)) save.inv[k] = (save.inv[k] || 0) + n; persist(); fireworks(700); openShop(0); } }; });
   document.querySelectorAll('[data-st]').forEach((b) => { b.onclick = async () => {
@@ -608,8 +633,9 @@ async function tryBuild() {
   if (viewZone && viewZone !== zoneOf(nb)) { viewZone = null; renderHome(); }
   if (save.stars < cost) {
     showCard(L`${speakerHTML('gabbah', L`Ogni pezzo di <b>${nb.name}</b> costa <b>${cost} ${IC_S}</b> e ne hai ${save.stars}. Vinci i livelli: con poche mosse usate prendi fino a <b>3 ${IC_S}</b>!`)}
+      ${save.coins >= starsPrice(cost - save.stars) ? `<p class="small">${L`Oppure compra le stelle che mancano con le monete.`}</p><button id="cBuy" class="shpack gold"><div><b>${L`Compra ${cost - save.stars}`} ${IC_S} ${L`e costruisci`}</b></div><i>${starsPrice(cost - save.stars)} ${IC_C}</i></button>` : ''}
       <div class="row"><button id="cNo" class="btn btn-gray">Dopo</button><button id="cGo" class="btn btn-play">Gioca!</button></div>`,
-      { cNo: hideCard, cGo: () => { hideCard(); openLevel(); } });
+      { cNo: hideCard, cGo: () => { hideCard(); openLevel(); }, cBuy: () => { if (!buyStars(cost - save.stars)) return; hideCard(); fireworks(600); renderHome(); setTimeout(() => tryBuild(), 400); } });
     return;
   }
   G.building = true;
@@ -3521,7 +3547,7 @@ function confirmReset() {
   } });
 }
 $('#btnSettings').onclick = openSettings;
-{ const cp = $('#hCoins') && $('#hCoins').closest('.pill'); if (cp) { cp.classList.add('shoppill'); cp.classList.toggle('newshop', !save.seen.shop); cp.onclick = () => { if (!save.seen.shop) { save.seen.shop = 1; persist(); cp.classList.remove('newshop'); } openShop(0); }; } }
+{ const cp = $('#hCoins') && $('#hCoins').closest('.pill'); if (cp) { cp.classList.add('shoppill'); cp.classList.toggle('newshop', !save.seen.shop); cp.onclick = () => { if (!save.seen.shop) { save.seen.shop = 1; persist(); cp.classList.remove('newshop'); } openShop(nextBuilding() ? 4 : 0); }; } }
 $('#btnBack').onclick = () => {
   if (G.busy) return;
   showCard(L`<h2>Pausa</h2>${togglesHTML()}

@@ -1277,7 +1277,9 @@ function claimPerfect(k) {
 }
 // livelli di ogni scenario: 30 a testa (Halloween dal 151 in poi)
 const zoneRange = (i) => [i * 30 + 1, i >= ZONES.length - 1 ? MAX_LEVEL : (i + 1) * 30];
-function openLevelList(zf = null) {
+let listZf = null;
+function openLevelList(zf = null, keepScroll = null) {
+  listZf = zf;
   if (G.building || pendingStar) return;
   if (!save.perfect) save.perfect = {};
   if (zf != null) { const z = ZONES[zf]; viewZone = z === currentZone() ? null : z; renderHome(); }
@@ -1310,8 +1312,10 @@ function openLevelList(zf = null) {
     <div class="row"><button id="cClose" class="btn btn-play">Chiudi</button></div>`, { cClose: hideCard });
   document.querySelectorAll('.lv').forEach((b) => { b.onclick = () => { sfx.click(); openLevel(+b.dataset.n); }; });
   document.querySelectorAll('.zchip').forEach((b) => { b.onclick = () => { sfx.click(); const z = ZONES[+b.dataset.z]; openLevelList(+b.dataset.z); }; });
-  document.querySelectorAll('.pgift.ready').forEach((b) => { b.onclick = () => { claimPerfect(+b.dataset.k); toast(L`Bonus: +${PERFECT_GIFT.coins} monete, Tanica e Grappa!`, 1600); openLevelList(); }; });
+  document.querySelectorAll('.pgift.ready').forEach((b) => { b.onclick = () => { const sc = document.querySelector('.lvlist')?.scrollTop || 0; claimPerfect(+b.dataset.k); toast(L`Bonus: +${PERFECT_GIFT.coins} monete, Tanica e Grappa!`, 1600); openLevelList(listZf, sc); }; });
   // apri sul blocco del livello attuale
+  // dopo "Ritira bonus" resta dov'eri, non torna in fondo
+  if (keepScroll != null) { requestAnimationFrame(() => { const l = document.querySelector('.lvlist'); if (l) l.scrollTop = keepScroll; }); return; }
   requestAnimationFrame(() => { const c = zr ? document.querySelector('.lv') : document.querySelector('.lv.cur') || [...document.querySelectorAll('.lv.todo')].pop(); if (c) c.scrollIntoView({ block: 'center' }); });
 }
 

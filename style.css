@@ -1472,6 +1472,15 @@ details.sf-how summary{font-weight:800;cursor:pointer;text-align:center}
 #board.sard .tile.chained::after { background-image: url('img/o_rete.webp') !important; inset: -3% !important; opacity: .9 !important; }
 #board.sard .ticket { background-image: url('img/o_crema.webp'); background-size: 90%; background-position: center; background-repeat: no-repeat; }
 #game.sard #goals .goal[data-t="chain"] { background-color: #d6ecff !important; }
+/* v106 EDT Battle e Frattura Easy */
+#game.battle { background: linear-gradient(180deg, rgba(40,10,70,.45), rgba(255,255,255,.04) 30%, rgba(40,10,70,.2) 70%, rgba(15,5,30,.65)), url('img/map13_bg.webp') center 30%/cover !important; }
+#board.battle .tile.chained::after { background-image: url('img/o_collana.webp') !important; inset: -3% !important; opacity: .9 !important; }
+#board.battle .ticket { background-image: url('img/o_pomodoro.webp'); background-size: 90%; background-position: center; background-repeat: no-repeat; }
+#game.battle #goals .goal[data-t="chain"] { background-color: #ffe9a8 !important; }
+#game.fratt { background: linear-gradient(180deg, rgba(10,70,80,.38), rgba(255,255,255,.05) 30%, rgba(10,70,80,.18) 70%, rgba(5,35,40,.62)), url('img/map14_bg.webp') center 30%/cover !important; }
+#board.fratt .tile.chained::after { background-image: url('img/o_benda.webp') !important; inset: -3% !important; opacity: .9 !important; }
+#board.fratt .ticket { background-image: url('img/o_ricetta.webp'); background-size: 90%; background-position: center; background-repeat: no-repeat; }
+#game.fratt #goals .goal[data-t="chain"] { background-color: #d8f4ef !important; }
 
 /* v95: livello del giorno */
 .dlybtn.done .wkpct{background:#3fae4a}

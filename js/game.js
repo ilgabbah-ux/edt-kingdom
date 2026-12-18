@@ -38,7 +38,8 @@ const I = (n) => `url('${SRC(n)}')`;
 const TILE_BASE = ['t0_birra', 't1_casco', 't2_maschera', 't3_chiave', 't4_gomma', 't5_stivale'];
 // tessere a tema: in ogni regno la blu, la verde e la bianca cambiano (birra, casco e gomma restano: sono l'EDT)
 const ZONE_TILES = { 1: ['tz1_b', 'tz1_g', 'tz1_w'], 2: ['tz2_b', 'tz2_g', 'tz2_w'], 3: ['tz3_b', 'tz3_g', 'tz3_w'], 4: ['tz4_b', 'tz4_g', 'tz4_w'],
-  5: ['tz5_b', 'tz5_g', 'tz5_w'], 6: ['tz6_b', 'tz6_g', 'tz6_w'], 7: ['tz7_b', 'tz7_g', 'tz7_w'], 8: ['tz8_b', 'tz8_g', 'tz8_w'], 9: ['tz9_b', 'tz9_g', 'tz9_w'], 10: ['tz10_b', 'tz10_g', 'tz10_w'], 11: ['tz11_a', 'tz11_c', 'tz11_m'] };
+  5: ['tz5_b', 'tz5_g', 'tz5_w'], 6: ['tz6_b', 'tz6_g', 'tz6_w'], 7: ['tz7_b', 'tz7_g', 'tz7_w'], 8: ['tz8_b', 'tz8_g', 'tz8_w'], 9: ['tz9_b', 'tz9_g', 'tz9_w'], 10: ['tz10_b', 'tz10_g', 'tz10_w'], 11: ['tz11_a', 'tz11_c', 'tz11_m'],
+  12: ['tz12_m', 'tz12_c', 'tz12_s'], 13: ['tz13_g', 'tz13_t', 'tz13_s'] };
 const tileNames = (z) => { const t = TILE_BASE.slice(), zt = ZONE_TILES[z]; if (zt) { t[2] = zt[0]; t[3] = zt[1]; t[5] = zt[2]; } return t; };
 let TILE_URI = TILE_BASE.map(I);
 const GAME_V = (() => { try { return ([...document.scripts].map((x) => (x.src.match(/[?&]v=(\d+)/) || [])[1]).find(Boolean)) || ''; } catch { return ''; } })();
@@ -54,10 +55,10 @@ const MUG_URI = [I('o_boccale3'), I('o_boccale2'), I('o_boccale1'), I('o_boccale
 let CHAIN_URI = I('o_catena');
 let MULTA_URI = I('o_multa');
 // nomi (voci della guida) della catena e della multa che si allarga, per ogni scenario
-const CHAIN_K = ['chain', 'ice', 'tape', 'sand', 'garland', 'web', 'lights', 'streamers', 'straps', 'welds', 'cables', 'nets'];
-const MULTA_K = ['multa', 'multa', 'multa', 'water', 'bill', 'potion', 'coal', 'ticket', 'sandstorm', 'oilspill', 'beerspill', 'sunscreen'];
+const CHAIN_K = ['chain', 'ice', 'tape', 'sand', 'garland', 'web', 'lights', 'streamers', 'straps', 'welds', 'cables', 'nets', 'goldchain', 'bandage'];
+const MULTA_K = ['multa', 'multa', 'multa', 'water', 'bill', 'potion', 'coal', 'ticket', 'sandstorm', 'oilspill', 'beerspill', 'sunscreen', 'tomato', 'prescription'];
 // musica di partita per scenario
-const baseTrack = (z) => ({ 4: 'okt', 5: 'hall', 6: 'xmas', 7: 'nye', 8: 'dakar', 9: 'gusta', 10: 'fest', 11: 'sard' }[z] || 'game');
+const baseTrack = (z) => ({ 4: 'okt', 5: 'hall', 6: 'xmas', 7: 'nye', 8: 'dakar', 9: 'gusta', 10: 'fest', 11: 'sard', 12: 'battle', 13: 'frattura' }[z] || 'game');
 // più canzoni del Gabbah per ogni mondo, una diversa a ogni livello (scelte con lui il 26/11; 16/12 aggiunte BRRR, Sleigh of Doom, Christmas Madness 2, A te e famiglia)
 const ZONE_SONGS = {
   0: ['m_s_bosco', 'm_s_giroeasy', 'm_s_reign'],
@@ -72,6 +73,8 @@ const ZONE_SONGS = {
   9: ['gusta', 'm_s_gasmartello', 'm_s_gamba'],
   10: ['fest', 'm_s_cisiamo', 'm_s_palincana', 'm_s_suka'],
   11: ['sard', 'm_s_sardo', 'm_s_fibra', 'm_s_ciaobela'],
+  12: ['battle', 'm_s_costalinus', 'm_s_angelogabbah', 'm_s_mircomiti', 'm_s_purcellopaletta'],
+  13: ['frattura', 'm_s_t7', 'm_s_camomilla', 'm_s_colonnina'],
 };
 function zoneTrack(z, n = 0) {
   const list = ZONE_SONGS[z]; if (!list) return baseTrack(z);
@@ -178,6 +181,22 @@ if (!save.frames) save.frames = [];
 if (!save.hats) save.hats = [];
 // vecchi salvataggi: i livelli già vinti valgono almeno 1 stella
 for (let n = 1; n < Math.min(save.level, 61); n++) if (!save.best[n]) save.best[n] = 1;
+// v106: due mondi nuovi (livelli 361-420). Chi era già nel Giro infinito gioca prima i 60 livelli nuovi,
+// poi riprende il Giro dal punto in cui era: stelle, record e classifica non si perdono.
+if (!save.m420) {
+  save.m420 = 1;
+  if (save.level > 360) {
+    const shift = (o, from, by) => { const r = {}; for (const k of Object.keys(o || {})) { const n = +k; r[n > from ? n + by : k] = o[k]; } return r; };
+    save.best = shift(save.best, 360, 60);
+    if (save.lost) save.lost = shift(save.lost, 360, 60);
+    if (save.perfect) save.perfect = shift(save.perfect, 36, 6);
+    save.infResume = save.level + 60;
+    if (save.run && save.run.n > 360) delete save.run;
+    if (save.fail && save.fail.n > 360) save.fail = null;
+    save.level = 361;
+  }
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch { /* niente */ }
+}
 const stepsOf = (b) => save.steps[b.id] || 0;
 const isBuilt = (b) => stepsOf(b) >= STEPS;
 const nextBuilding = () => BUILDINGS.find((b) => !isBuilt(b));
@@ -198,7 +217,7 @@ function bldXY(b) {
 // quanto dell'edificio è già su (dal basso): tappa 0 niente, 1 fondamenta, 2 metà, 3 finito
 const RISE = [0, 0.3, 0.68, 1];
 const riseClip = (st) => `inset(${Math.round((1 - RISE[Math.max(0, Math.min(st, STEPS))]) * 100)}% 0 0 0)`;
-const homeTrack = () => ({ oktober: 'okt', hallo: 'hall', natale: 'xmas', capodanno: 'nye', dakar: 'dakar', gusta: 'gusta', fest: 'fest', sard: 'sard' }[currentZone().id] || 'home');
+const homeTrack = () => ({ oktober: 'okt', hallo: 'hall', natale: 'xmas', capodanno: 'nye', dakar: 'dakar', gusta: 'gusta', fest: 'fest', sard: 'sard', battle: 'battle', frattura: 'frattura' }[currentZone().id] || 'home');
 function currentZone() { const nb = nextBuilding(); return nb ? zoneOf(nb) : ZONES[ZONES.length - 1]; }
 // il tema della partita (sfondo, ostacoli, musica, boss) segue la zona che stai costruendo sulla mappa
 let forceZone = null;   // sfida di un amico: si gioca nello scenario del suo link
@@ -450,7 +469,7 @@ function renderHome(popId = null) {
   fitMap(); setTimeout(sideUI, 0);
   renderWeekBadge(); renderDailyBadge();
   $('#albPct').textContent = `${V.albumCount()}/${V.albumTotal()}`;
-  { const bd = $('#btnDiploma'); if (bd) bd.hidden = !(save.story.gustafine || save.story.festfine || save.story.sardfine || (save.story.dakarfine && !nextBuilding())); }
+  { const bd = $('#btnDiploma'); if (bd) bd.hidden = !(save.story.gustafine || save.story.festfine || save.story.sardfine || save.story.battlefine || save.story.frattfine || (save.story.dakarfine && !nextBuilding())); }
   { const ep = V.eventProgress(), be = $('#btnEvent');
     if (be) { be.hidden = !ep; if (ep) { be.querySelector('span').style.backgroundImage = I(ep.ev.img); $('#evPct').textContent = ep.st.n; } } }
   $('#hStars').textContent = save.stars - pendingStar;
@@ -840,7 +859,7 @@ async function tryBuild() {
         viewZone = null; renderHome();
         FX.banner(nz.name, L`Nuova zona sbloccata!`, '#bdf0ff');
       } else {
-        await showStory('sardfine');
+        await showStory('frattfine');
         fireworks(2600);
         await sleep(1200);
         renderHome();
@@ -851,7 +870,7 @@ async function tryBuild() {
 }
 
 // il finale del capitolo prima, da mostrare quando si apre la zona dopo
-const PRE_STORY = { natale: 'hallofine', capodanno: 'natalefine', dakar: 'capofine', gusta: 'dakarfine', fest: 'gustafine', sard: 'festfine' };
+const PRE_STORY = { natale: 'hallofine', capodanno: 'natalefine', dakar: 'capofine', gusta: 'dakarfine', fest: 'gustafine', sard: 'festfine', battle: 'sardfine', frattura: 'battlefine' };
 function fireworks(ms = 2000) {
   const ar = app.getBoundingClientRect();
   const cols = ['#ffd34d', '#ff5a3c', '#3d8bff', '#4fd25f', '#ff4fa3', '#bdf0ff'];
@@ -2457,6 +2476,7 @@ async function winLevel() {
   if (first) save.streak = Math.min(3, (save.streak || 0) + 1);
   save.coins += coins;
   save.level = Math.max(save.level, n + 1);
+  if (save.infResume && save.level > MAX_LEVEL) { save.level = Math.max(save.level, save.infResume); delete save.infResume; }   // finiti i mondi nuovi: si torna nel Giro infinito dal proprio record
   if (first) MINI.miniOnWin(n);   // ogni 5 livelli nuovi: pausa con un minigioco
   persist();
   submitScore();
@@ -2646,6 +2666,16 @@ const COACH = {
   beerspill: ['forestale11', L`Se in un turno non asciughi nessuna birra rovesciata, se ne rovescia un'altra. Verbale!`],
   nets: ['costa', L`Le reti da pesca legano le tessere: fai un tris con quelle tessere per liberarle.`],
   sunscreen: ['forestale12', L`Se in un turno non pulisci nessuna crema solare, se ne rovescia un'altra. Verbale!`],
+  goldchain: ['sergio', L`Le catene d'oro legano le tessere: fai un tris con quelle tessere per liberarle.`],
+  tomato: ['forestale13', L`Se in un turno non pulisci nessun pomodoro, il pubblico ne tira un altro. Zero punti!`],
+  speaker: ['renard', L`Le casse audio si spaccano con i tris <b>accanto</b>. Quelle intere vanno colpite due volte.`],
+  flightcase: ['miti', L`I flight case si aprono con i tris <b>accanto</b> o con un potenziamento.`],
+  fog: ['linus', L`Il fumo del palco si toglie facendo tris <b>sopra</b>. Quello denso va fatto due volte.`],
+  bandage: ['mirco', L`Le bende legano le tessere: fai un tris con quelle tessere per srotolarle.`],
+  prescription: ['forestale14', L`Se in un turno non togli nessuna ricetta, ne prescrivo un'altra. Riposo assoluto!`],
+  cast: ['purcello', L`I gessi si rompono con i tris <b>accanto</b>. Quelli interi vanno colpiti due volte.`],
+  medkit: ['svetlana', L`Le cassette del pronto soccorso si aprono con i tris <b>accanto</b> o con un potenziamento.`],
+  gel: ['angelo', L`Il disinfettante si pulisce facendo tris <b>sopra</b>. La pozza grande va fatta due volte.`],
   searock: ['miti', L`Gli scogli si tolgono con i tris <b>accanto</b>. Quelli interi vanno colpiti due volte.`],
   cooler: ['mirco', L`Le borse frigo si aprono con i tris <b>accanto</b> o con un potenziamento.`],
   seaweed: ['svetlana', L`Le alghe si tolgono facendo tris <b>sopra</b>. Il mucchio alto va fatto due volte.`],
@@ -2836,6 +2866,16 @@ const HELP = {
   cake: { img: 'o_torta2', t: L`Torte`, d: L`Bloccano la casella. Si tolgono facendo un tris <b>accanto</b> o con un potenziamento. Quelle a tre piani vanno colpite due volte.` },
   balloons: { img: 'o_palloncini2', t: L`Palloncini`, d: L`Bloccano la casella come una cassa. Scoppiano con i tris <b>accanto</b> o con un potenziamento.` },
   nets: { img: 'o_rete', t: L`Reti da pesca`, d: L`In Sardegna le reti da pesca tengono ferme le tessere: non si spostano finché non le metti in un tris o le colpisci con un potenziamento.` },
+  goldchain: { img: 'o_collana', t: L`Catene d'oro`, d: L`Alla Battle le catene d'oro tengono ferme le tessere: non si spostano finché non le metti in un tris o le colpisci con un potenziamento.` },
+  tomato: { img: 'o_pomodoro', t: L`Pomodori del pubblico`, d: L`Coprono la casella e si puliscono con un tris sopra. Se in un turno <b>non ne pulisci nessuno</b>, ne arriva un altro.` },
+  speaker: { img: 'o_cassaaudio2', t: L`Casse audio`, d: L`Bloccano la casella. Si tolgono facendo un tris <b>accanto</b> o con un potenziamento. Quelle intere vanno colpite due volte.` },
+  flightcase: { img: 'o_flight2', t: L`Flight case`, d: L`Bloccano la casella come una cassa. Si aprono con i tris <b>accanto</b> o con un potenziamento.` },
+  fog: { img: 'o_fumo1', t: L`Fumo del palco`, d: L`Sta <b>sotto</b> le tessere. Si toglie facendo un tris sopra. Quello denso va pulito due volte.` },
+  bandage: { img: 'o_benda', t: L`Bende`, d: L`All'ospedale le bende tengono ferme le tessere: non si spostano finché non le metti in un tris o le colpisci con un potenziamento.` },
+  prescription: { img: 'o_ricetta', t: L`Ricette della caposala`, d: L`Coprono la casella e si tolgono con un tris sopra. Se in un turno <b>non ne togli nessuna</b>, ne arriva un'altra.` },
+  cast: { img: 'o_gesso2', t: L`Gessi`, d: L`Bloccano la casella. Si tolgono facendo un tris <b>accanto</b> o con un potenziamento. Quelli interi vanno colpiti due volte.` },
+  medkit: { img: 'o_kit2', t: L`Cassette del pronto soccorso`, d: L`Bloccano la casella come una cassa. Si aprono con i tris <b>accanto</b> o con un potenziamento.` },
+  gel: { img: 'o_gel1', t: L`Disinfettante`, d: L`Sta <b>sotto</b> le tessere. Si toglie facendo un tris sopra. La pozza grande va pulita due volte.` },
   sunscreen: { img: 'o_crema', t: L`Crema solare rovesciata`, d: L`Copre la casella e si pulisce con un tris sopra. Se in un turno <b>non ne pulisci nessuna</b>, se ne rovescia un'altra.` },
   searock: { img: 'o_scoglio2', t: L`Scogli`, d: L`Bloccano la casella. Si tolgono facendo un tris <b>accanto</b> o con un potenziamento. Quelli interi vanno colpiti due volte.` },
   cooler: { img: 'o_frigo2', t: L`Borse frigo`, d: L`Bloccano la casella come una cassa. Si aprono con i tris <b>accanto</b> o con un potenziamento.` },
@@ -2936,7 +2976,9 @@ function storyUnlocked(id) {
   if (id === 'dakarfine') return save.level > 270 || !!save.story.gusta;
   if (id === 'gustafine') return save.level > 300 || !!save.story.fest;
   if (id === 'festfine') return save.level > 330 || !!save.story.sard;
-  if (id === 'sardfine') return false;
+  if (id === 'sardfine') return save.level > 360 || !!save.story.battle;
+  if (id === 'battlefine') return save.level > 390 || !!save.story.frattura;
+  if (id === 'frattfine') return false;
   const z = ZONES.find((zz) => zz.id === id);
   return z ? save.level >= z.from : false;
 }
@@ -2964,6 +3006,8 @@ const ZONE_OBS = [
   { rock: 'studtyre', crate: 'toolbox', mud: 'sludge' },
   { rock: 'cake', crate: 'balloons', mud: 'ash' },
   { rock: 'searock', crate: 'cooler', mud: 'seaweed' },
+  { rock: 'speaker', crate: 'flightcase', mud: 'fog' },
+  { rock: 'cast', crate: 'medkit', mud: 'gel' },
 ];
 const KIND = (p) => (p === 'mV' ? 'mH' : p);
 // tipi di ostacoli presenti in un livello
@@ -3213,7 +3257,7 @@ async function startLevel(n, extras = [], resume = null, challenge = false) {
   $('#board').classList.toggle('tape', zl === 2);
   $('#game').classList.toggle('winter', zl === 1);
   $('#game').classList.toggle('quarry', zl === 2);
-  for (const [cl, zz] of [['xmas', 6], ['nye', 7], ['dakar', 8], ['gusta', 9], ['party', 10], ['sard', 11]]) { $('#board').classList.toggle(cl, zl === zz); $('#game').classList.toggle(cl, zl === zz); }
+  for (const [cl, zz] of [['xmas', 6], ['nye', 7], ['dakar', 8], ['gusta', 9], ['party', 10], ['sard', 11], ['battle', 12], ['fratt', 13]]) { $('#board').classList.toggle(cl, zl === zz); $('#game').classList.toggle(cl, zl === zz); }
   const bf = $('#bossFace');
   bf.classList.remove('beaten', 'angry', 'hit');
   if (G.boss) bf.style.backgroundImage = FORESTALE_URI;
@@ -3254,6 +3298,8 @@ const ZONE_ART = [
   ['o_saldatura', 'o_olio', 'o_chiodata1', 'o_chiodata2', 'o_attrezzi1', 'o_attrezzi2', 'o_morchia1', 'o_morchia2'],
   ['o_cavi', 'o_birrarov', 'o_torta1', 'o_torta2', 'o_palloncini1', 'o_palloncini2', 'o_cenere1', 'o_cenere2'],
   ['o_rete', 'o_crema', 'o_scoglio1', 'o_scoglio2', 'o_frigo1', 'o_frigo2', 'o_alghe1', 'o_alghe2'],
+  ['o_collana', 'o_pomodoro', 'o_cassaaudio1', 'o_cassaaudio2', 'o_flight1', 'o_flight2', 'o_fumo1', 'o_fumo2'],
+  ['o_benda', 'o_ricetta', 'o_gesso1', 'o_gesso2', 'o_kit1', 'o_kit2', 'o_gel1', 'o_gel2'],
 ];
 function setZoneArt(zl) {
   FORESTALE_URI = I(ZONES[zl].boss);
@@ -3401,7 +3447,7 @@ $('#btnBuild').onclick = () => (!nextBuilding() && save.level > MAX_LEVEL ? open
 async function openInfRanking() {
   if (G.building || pendingStar) return;
   if (!RANK.getNick()) { askNick(); return; }
-  const me = RANK.getNick().toLowerCase(), mine = save.level - MAX_LEVEL - 1;
+  const me = RANK.getNick().toLowerCase(), mine = Math.max(0, Math.max(save.level, save.infResume || 0) - MAX_LEVEL - 1);
   showCard(L`<h2>♾️ Giro infinito</h2><p class="rkload">Chiedo i risultati al Campo Base…</p>`, {});
   let list = null;
   try { const r = mine > 0 ? await RANK.infSubmit(mine, V.riderTag()) : null; list = r && r.list && r.list.length ? r.list : await RANK.infTop(); } catch { list = null; }
@@ -3709,7 +3755,7 @@ const goParam = (() => { try { return new URLSearchParams(location.search).get('
 const startup = async () => { if (/[?&]stats\b/.test(location.search)) { openStats(); return; } updateBadge();
   if (isStandalone() && !save.appBonus) { await new Promise((r) => appFirstRun(r)); } if (SFIDA.readLink()) return; if (await V.readProgressLink()) return; if (V.readGift()) return; if (currentZone().id === 'oktober' && !save.story.oktober && save.story.marocco) { if (!save.story.fine) await showStory('fine'); await showStory('oktober'); viewZone = null; renderHome(); }
   if (currentZone().id === 'hallo' && !save.story.hallo && save.story.oktober) { if (!save.story.oktofine) await showStory('oktofine'); await showStory('hallo'); viewZone = null; renderHome(); }
-  for (const [zid, prev, pre] of [['natale', 'hallo', 'hallofine'], ['capodanno', 'natale', 'natalefine'], ['dakar', 'capodanno', 'capofine'], ['gusta', 'dakar', 'dakarfine'], ['fest', 'gusta', 'gustafine'], ['sard', 'fest', 'festfine']]) if (currentZone().id === zid && !save.story[zid] && save.story[prev]) { if (!save.story[pre]) await showStory(pre); await showStory(zid); viewZone = null; renderHome(); } if (goParam === 'album') { V.openAlbum(V.zonePage()); return; } if (MINI.MINI_GAMES.includes(goParam)) { MINI.tryMini(goParam); return; } if (goParam === 'gioca' && !checkDaily()) { openLevel(); return; } if (!offerResume() && !V.offerChallenge() && !checkDaily()) offerEvent(); };
+  for (const [zid, prev, pre] of [['natale', 'hallo', 'hallofine'], ['capodanno', 'natale', 'natalefine'], ['dakar', 'capodanno', 'capofine'], ['gusta', 'dakar', 'dakarfine'], ['fest', 'gusta', 'gustafine'], ['sard', 'fest', 'festfine'], ['battle', 'sard', 'sardfine'], ['frattura', 'battle', 'battlefine']]) if (currentZone().id === zid && !save.story[zid] && save.story[prev]) { if (!save.story[pre]) await showStory(pre); await showStory(zid); viewZone = null; renderHome(); } if (goParam === 'album') { V.openAlbum(V.zonePage()); return; } if (MINI.MINI_GAMES.includes(goParam)) { MINI.tryMini(goParam); return; } if (goParam === 'gioca' && !checkDaily()) { openLevel(); return; } if (!offerResume() && !V.offerChallenge() && !checkDaily()) offerEvent(); };
 if (save.welcomed && firstStory) preload.then(() => setTimeout(async () => { await showStory('intro'); startup(); }, 500));
 else if (save.welcomed) setTimeout(startup, 600);
 if (!save.welcomed) {

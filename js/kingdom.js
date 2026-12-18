@@ -24,6 +24,8 @@ export const CHARS = {
   forestale10: { name: L`La Forestale ispettore della revisione`, img: 'forestale10' },
   forestale11: { name: L`La Forestale del fonometro`, img: 'forestale11' },
   forestale12: { name: L`La Forestale del demanio`, img: 'forestale12' },
+  forestale13: { name: L`La Forestale giudice della Battle`, img: 'forestale13' },
+  forestale14: { name: L`La Forestale caposala`, img: 'forestale14' },
 };
 
 // x,y in percentuale sulla mappa
@@ -287,6 +289,48 @@ const SARD = [
   { id: 'villa12', name: L`La Villa EDT sul mare`, ix: 60, iy: 23, who: 'gabbah',
     text: L`Il nostro regno sul mare: piscina, garage per le moto e tramonto incluso.` },
 ];
+// EDT Battle (361-390): l'arena delle sfide rap fra piloti
+const BATTLE = [
+  { id: 'palco13', name: L`Il palco della Battle`, ix: 55, iy: 57, who: 'gabbah',
+    text: L`Luci, casse e due microfoni uno contro l'altro. Che la Battle cominci!` },
+  { id: 'ring13', name: L`Il ring delle sfide`, ix: 37, iy: 48, who: 'renard',
+    text: L`Un ring con le corde, come per la boxe. Qui però si picchia solo con le rime.` },
+  { id: 'consolle13', name: L`La consolle del beatmaker`, ix: 56, iy: 42, who: 'miti',
+    text: L`Le basi le metto io: tutte canzoni del Gabbah, rifatte in versione Battle.` },
+  { id: 'tribuna13', name: L`La tribuna dei tifosi`, ix: 73, iy: 47, who: 'mirco',
+    text: L`Tribuna pronta! Mani in alto e cori: chi fischia la paga.` },
+  { id: 'cartellone13', name: L`Il cartellone delle sfide`, ix: 35, iy: 34, who: 'costa',
+    text: L`Sul cartellone ci sono tutte le sfide: Costa contro Linus è quella che vende più biglietti.` },
+  { id: 'microfono13', name: L`Il microfono d'oro`, ix: 50, iy: 31, who: 'angelo',
+    text: L`Un microfono d'oro alto tre metri. Io parlo piano, ma con questo mi sentono fino in Svizzera.` },
+  { id: 'camerino13', name: L`Il camerino`, ix: 70, iy: 33, who: 'linus',
+    text: L`Specchio con le lampadine e una stella sulla porta. Dentro però c'è odore di miscela.` },
+  { id: 'furgone13', name: L`Il furgone dei panini`, ix: 39, iy: 23, who: 'purcello',
+    text: L`Panino con la salamella e birra alla spina: chi rappa a stomaco vuoto sbaglia le rime.` },
+  { id: 'cintura13', name: L`Il podio della cintura d'oro`, ix: 60, iy: 23, who: 'gabbah',
+    text: L`La cintura d'oro è al suo posto. Chi vince la Battle se la porta a casa… e paga da bere.` },
+];
+// Frattura Easy (391-420): il pronto soccorso dopo la caduta di Mirco
+const FRATT = [
+  { id: 'ambulanza14', name: L`L'ambulanza`, ix: 55, iy: 57, who: 'costa',
+    text: L`Ambulanza pronta a partire. Ha già fatto più chilometri lei delle nostre moto.` },
+  { id: 'pronto14', name: L`Il pronto soccorso`, ix: 37, iy: 48, who: 'miti',
+    text: L`Pronto soccorso aperto. Codice verde per Mirco: quello rosso è per chi gli ha sporcato la moto.` },
+  { id: 'raggi14', name: L`La sala raggi`, ix: 56, iy: 42, who: 'renard',
+    text: L`Dalla lastra si vede tutto: osso rotto, due viti… e un bullone che non so da dove arriva.` },
+  { id: 'gessi14', name: L`La sala gessi`, ix: 73, iy: 47, who: 'mirco',
+    text: L`Gesso fatto! Adesso tutti a firmarlo. Purcello, niente disegni strani.` },
+  { id: 't7_14', name: L`Il garage della T7`, ix: 35, iy: 34, who: 'purcello',
+    text: L`La mia T7 è qui da sola, al buio. Le ho lasciato la luce accesa, così non ha paura.` },
+  { id: 'camomilla14', name: L`L'angolo della camomilla`, ix: 50, iy: 31, who: 'svetlana',
+    text: L`Macchinetta del caffè e camomilla calda. In questo reparto la birra è vietata… ufficialmente.` },
+  { id: 'colonnina14', name: L`La colonnina di ricarica`, ix: 70, iy: 33, who: 'linus',
+    text: L`Colonnina per le moto elettriche. Mezz'ora di ricarica e l'ansia sale più della batteria.` },
+  { id: 'palestra14', name: L`La palestra di riabilitazione`, ix: 39, iy: 23, who: 'angelo',
+    text: L`Parallele, palla e pesi. Mirco, dieci passi e poi ti meriti la salamella.` },
+  { id: 'uscita14', name: L`L'uscita con la moto nuova`, ix: 60, iy: 23, who: 'gabbah',
+    text: L`Fiocco rosso e moto nuova all'uscita: Mirco, sei dimesso. Si torna a girare… easy!` },
+];
 export const ZONES = [
   { id: 'valle', name: L`La Valle`, bg: 'map_bg', boss: 'forestale', from: 1,
     // sentiero sulla mappa (pixel dell'immagine 1280x1280) per la moto che gira
@@ -308,6 +352,8 @@ export const ZONES = [
   { id: 'gusta', name: L`Il Gusta Ranch`, bg: 'map10_bg', boss: 'forestale10', from: 271, trail: [[600,1275],[590,1180],[560,1080],[510,990],[470,900],[510,820],[600,760],[660,700],[640,620],[590,560],[600,500],[660,450],[650,390],[600,330],[560,290],[600,240],[650,200],[620,170]], buildings: GUSTA },
   { id: 'fest', name: L`Il Mirco e Gabbah Fest`, bg: 'map11_bg', boss: 'forestale11', from: 301, trail: [[614,1254],[640,1126],[704,998],[794,896],[806,806],[742,730],[614,666],[512,614],[499,550],[576,499],[717,461],[768,410],[691,358],[576,320],[563,269],[653,218],[704,154]], buildings: FEST },
   { id: 'sard', name: L`Sardegna on the road`, bg: 'map12_bg', boss: 'forestale12', from: 331, trail: [[717,1229],[691,1101],[691,998],[704,896],[768,819],[845,742],[870,666],[819,614],[730,589],[614,550],[563,499],[589,448],[666,422],[768,384],[781,346],[717,307],[640,256],[627,205],[678,179],[768,154]], buildings: SARD },
+  { id: 'battle', name: L`EDT Battle`, bg: 'map13_bg', boss: 'forestale13', from: 361, trail: [[717,1229],[691,1101],[691,998],[704,896],[768,819],[845,742],[870,666],[819,614],[730,589],[614,550],[563,499],[589,448],[666,422],[768,384],[781,346],[717,307],[640,256],[627,205],[678,179],[768,154]], buildings: BATTLE },
+  { id: 'frattura', name: L`Frattura Easy`, bg: 'map14_bg', boss: 'forestale14', from: 391, trail: [[717,1229],[691,1101],[691,998],[704,896],[768,819],[845,742],[870,666],[819,614],[730,589],[614,550],[563,499],[589,448],[666,422],[768,384],[781,346],[717,307],[640,256],[627,205],[678,179],[768,154]], buildings: FRATT },
 ];
 VALLE.forEach((b) => { b.zone = 'valle'; });
 PASSO.forEach((b) => { b.zone = 'passo'; });
@@ -321,6 +367,8 @@ DAKAR.forEach((b) => { b.zone = 'dakar'; });
 GUSTA.forEach((b) => { b.zone = 'gusta'; });
 FEST.forEach((b) => { b.zone = 'fest'; });
 SARD.forEach((b) => { b.zone = 'sard'; });
-export const BUILDINGS = [...VALLE, ...PASSO, ...CAVA, ...MAROCCO, ...OKTOBER, ...HALLO, ...NATALE, ...CAPODANNO, ...DAKAR, ...GUSTA, ...FEST, ...SARD];
+BATTLE.forEach((b) => { b.zone = 'battle'; });
+FRATT.forEach((b) => { b.zone = 'frattura'; });
+export const BUILDINGS = [...VALLE, ...PASSO, ...CAVA, ...MAROCCO, ...OKTOBER, ...HALLO, ...NATALE, ...CAPODANNO, ...DAKAR, ...GUSTA, ...FEST, ...SARD, ...BATTLE, ...FRATT];
 // zona di un livello: 0 = Valle, 1 = Passo, 2 = Cava
-export const zoneOfLevel = (n) => (n > 330 ? 11 : n > 300 ? 10 : n > 270 ? 9 : n > 240 ? 8 : n > 210 ? 7 : n > 180 ? 6 : n > 150 ? 5 : n > 120 ? 4 : n > 90 ? 3 : n > 60 ? 2 : n > 30 ? 1 : 0);
+export const zoneOfLevel = (n) => (n > 390 ? 13 : n > 360 ? 12 : n > 330 ? 11 : n > 300 ? 10 : n > 270 ? 9 : n > 240 ? 8 : n > 210 ? 7 : n > 180 ? 6 : n > 150 ? 5 : n > 120 ? 4 : n > 90 ? 3 : n > 60 ? 2 : n > 30 ? 1 : 0);

@@ -194,10 +194,44 @@ export const STORY = {
     scenes: [
       { img: 'st13_5', cam: 'out', fx: ['sun', 'confetti'], narr: { t: L`Dodici regni, un'isola intera e un tramonto che sembra dipinto.`, v: 's_narr46' }, lines: [{ who: 'forestale12', t: L`Va bene, per stavolta chiudo un occhio. Ma passatemi un pezzo di porceddu.`, v: 's_forestale24' }, { who: 'gabbah', t: L`EDT per sempre! E l'anno prossimo… Corsica?`, v: 's_gabbah20' }] },
     ],
+    end: { t: L`Ma l'estate finisce, e l'EDT ha voglia di una sfida nuova… a colpi di rime!`, v: 's_narr57' },
+  },
+  battle: {
+    title: L`Capitolo 13`, name: L`EDT Battle`,
+    scenes: [
+      { img: 'st14_1', cam: 'in', fx: ['lights', 'sparkle'], narr: { t: L`Dopo il mare, l'EDT torna in pista. Ma stavolta non si sfida col gas: si sfida col microfono!`, v: 's_narr48' }, lines: [{ who: 'gabbah', t: L`Benvenuti alla EDT Battle! Chi perde paga da bere a tutti!`, v: 's_gabbah21' }] },
+      { img: 'st14_2', cam: 'left', fx: ['shake', 'lights'], lines: [{ who: 'sergio', t: L`Renard, le tue moto stanno in piedi col nastro americano!`, v: 's_sergio0' }, { who: 'renard', t: L`E tu, Sergione? Freni così tardi che arrivi domani!`, v: 's_renard2' }] },
+      { img: 'st14_3', cam: 'right', fx: ['confetti'], narr: { t: L`Sul ring arrivano Costa e Linus. Costa ha portato il suo microfono preferito… è una trota.`, v: 's_narr49' }, lines: [{ who: 'costa', t: L`Questa rima è fresca, pescata stamattina!`, v: 's_costa4' }, { who: 'linus', t: L`Basta Costa, mi fa male la pancia dal ridere!`, v: 's_linus0' }] },
+      { img: 'st14_4', cam: 'punch', fx: ['shake'], lines: [{ who: 'forestale13', t: L`Rime senza autorizzazione! Volume oltre il limite! Zero punti a tutti!`, v: 's_forestale25' }, { who: 'angelo', t: L`Zero? Ma io non ho ancora cominciato!`, v: 's_angelo0' }] },
+    ],
+    end: { t: L`Costruisci il palco, accendi le casse… e convinci la Forestale giudice!`, v: 's_narr50' },
+  },
+  battlefine: {
+    title: L`Gran finale`, name: L`Il campione della Battle`,
+    scenes: [
+      { img: 'st14_5', cam: 'out', fx: ['fireworks', 'confetti'], narr: { t: L`Tredici regni e una cintura d'oro: la EDT Battle ha il suo campione.`, v: 's_narr51' }, lines: [{ who: 'forestale13', t: L`Va bene, dieci punti. Ma solo perché il ritornello mi è rimasto in testa.`, v: 's_forestale26' }, { who: 'gabbah', t: L`EDT per sempre! E adesso tutti in moto… piano, eh!`, v: 's_gabbah22' }] },
+    ],
+    end: { t: L`Ma qualcuno, uscendo dal parcheggio, ha dato un po' troppo gas…`, v: 's_narr52' },
+  },
+  frattura: {
+    title: L`Capitolo 14`, name: L`Frattura Easy`,
+    scenes: [
+      { img: 'st15_1', cam: 'right', fx: ['dust', 'shake'], narr: { t: L`Il salto più bello della giornata. L'atterraggio… un po' meno.`, v: 's_narr53' }, lines: [{ who: 'mirco', t: L`Tranquilli, è solo una frattura easy!`, v: 's_mirco8' }] },
+      { img: 'st15_2', cam: 'in', fx: ['sparkle'], lines: [{ who: 'miti', t: L`Ripreso tutto in 4K! Mirco, rifallo che non era a fuoco.`, v: 's_miti2' }, { who: 'mirco', t: L`Miti, la prossima caduta la fai tu!`, v: 's_mirco9' }] },
+      { img: 'st15_3', cam: 'left', fx: ['sparkle'], narr: { t: L`All'ospedale c'è chi ha il gesso e chi ha nostalgia. Purcello pensa solo alla sua T7, rimasta sola in garage.`, v: 's_narr54' }, lines: [{ who: 'purcello', t: L`Povera T7… chissà se le manco.`, v: 's_purcello3' }, { who: 'svetlana', t: L`Su, una camomilla e passa tutto.`, v: 's_svetlana7' }] },
+      { img: 'st15_4', cam: 'punch', fx: ['shake'], lines: [{ who: 'forestale14', t: L`Birra in corsia? In questo reparto si beve solo camomilla!`, v: 's_forestale27' }, { who: 'gabbah', t: L`Ma è camomilla… alla spina!`, v: 's_gabbah23' }] },
+    ],
+    end: { t: L`Costruisci il reparto, rimetti in piedi Mirco… e non fare arrabbiare la caposala!`, v: 's_narr55' },
+  },
+  frattfine: {
+    title: L`Gran finale`, name: L`Dimesso!`,
+    scenes: [
+      { img: 'st15_5', cam: 'out', fx: ['sun', 'confetti'], narr: { t: L`Quattordici regni, un gesso firmato da tutti e una moto nuova fiammante.`, v: 's_narr56' }, lines: [{ who: 'forestale14', t: L`Dimesso! E che non vi riveda qui prima di un mese.`, v: 's_forestale28' }, { who: 'mirco', t: L`Campa giù, caposala: ci vediamo al prossimo salto!`, v: 's_mirco10' }] },
+    ],
     end: { t: L`Fine… per ora. Grazie per aver giocato con l'Enduro Drinking Team!`, v: 's_narr8' },
   },
 };
-export const STORY_ORDER = ['intro', 'passo', 'cava', 'finale', 'marocco', 'fine', 'oktober', 'oktofine', 'hallo', 'hallofine', 'natale', 'natalefine', 'capodanno', 'capofine', 'dakar', 'dakarfine', 'gusta', 'gustafine', 'fest', 'festfine', 'sard', 'sardfine'];
+export const STORY_ORDER = ['intro', 'passo', 'cava', 'finale', 'marocco', 'fine', 'oktober', 'oktofine', 'hallo', 'hallofine', 'natale', 'natalefine', 'capodanno', 'capofine', 'dakar', 'dakarfine', 'gusta', 'gustafine', 'fest', 'festfine', 'sard', 'sardfine', 'battle', 'battlefine', 'frattura', 'frattfine'];
 
 let opts = {};
 export function initStory(o) { opts = o; }   // { I, SRC, voiceSrc, duck, canVoice, click }

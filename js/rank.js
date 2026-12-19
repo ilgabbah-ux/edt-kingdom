@@ -2,7 +2,7 @@
 import { L } from './i18n.js';
 // EDT Kingdom scrive nel "percorso" 19, che Giro Easy non usa. Stessi nomi protetti col codice del telefono,
 // e su ilgabbah-ux.github.io nome e codice sono già quelli di Giro Easy.
-// Punteggio = stelle * 100 + livello raggiunto (vince chi ha più stelle, a parità chi è più avanti).
+// Punteggio = stelle, livello nel campo tempo (vince chi ha più stelle, a parità chi è più avanti): vedi MODE2 sotto.
 // classifiche nel foglio "Kingdom" (gioco=kingdom), separate da quelle di Giro Easy (dal 10/11/2026)
 const API = 'https://script.google.com/macros/s/AKfycbxb8Ky6HSkHLF01ZT-ku_oGIVbS9Fl2pFT427gk38hx_mCL_DQn81IqEl3OtTKykeY/exec';
 export const MODE = 19;
@@ -75,22 +75,33 @@ const real = (e) => !/^zz_/.test(e.n || '');
 // Il punteggio tiene solo due cifre per il livello (massimo 99) e il server taglia il "pilota" a 20 caratteri:
 // il livello vero si ricava dalle statistiche anonime 'g' (k1 + una cifra per ogni livello raggiunto).
 const realLevel = (e) => Math.max(/^k1[0-9a-z]+$/.test(e.g || '') ? e.g.length - 2 : 0, e.s % 100);
-const listOf = (d) => ((d.boards && d.boards[MODE]) || []).filter(real).map((e) => ({ name: e.n, stars: Math.floor(e.s / 100), level: realLevel(e), rider: e.r || '' }));
+// v107: classifica nuova sul percorso 20. Punteggio = solo stelle, livello vero nel campo "tempo" (t).
+// Prima (percorso 19) stelle*100 + livello: il livello si fermava a 99 (Albø "liv 99" con oltre 380 livelli)
+// e il foglio scarta i punteggi da 150 mila in su, così chi superava 1500 stelle restava fermo (Zappi a 149999 dal 22/11).
+// Finché uno non manda le stelle dalla versione nuova si mostra ancora la sua riga vecchia.
+export const MODE2 = 20;
+const oldOf = (d) => ((d.boards && d.boards[MODE]) || []).filter(real).map((e) => ({ name: e.n, stars: Math.floor(e.s / 100), level: realLevel(e), rider: e.r || '' }));
+const newOf = (d) => ((d.boards && d.boards[MODE2]) || []).filter(real).map((e) => ({ name: e.n, stars: +e.s || 0, level: +e.t || realLevel(e), rider: e.r || '' }));
+const listOf = (d) => {
+  const list = newOf(d), have = new Set(list.map((e) => String(e.name).toLowerCase()));
+  oldOf(d).forEach((e) => { if (!have.has(String(e.name).toLowerCase())) list.push(e); });
+  return list.sort((a, b) => b.stars - a.stars || b.level - a.level);
+};
 
 // ultima classifica generale ricevuta, salvata sul telefono: si mostra subito mentre arriva quella nuova
-const LIST_KEY = 'edt-kingdom-rklist', SENT_KEY = 'edt-kingdom-rksent';
+const LIST_KEY = 'edt-kingdom-rklist', SENT_KEY = 'edt-kingdom-rksent2';
 export function cachedTop() { try { const c = JSON.parse(ls.get(LIST_KEY) || 'null'); return c && Array.isArray(c.list) ? c : null; } catch { return null; } }
 const keep = (list) => { ls.set(LIST_KEY, JSON.stringify({ t: Date.now(), list })); return list; };
 // punteggio già arrivato al server: se non è cambiato non serve rimandarlo (l'invio è la parte lenta)
-export const needsSubmit = (stars, level) => stars > 0 && ls.get(SENT_KEY) !== stars * 100 + Math.min(99, level) + '|' + getNick();
+const sentKey = (stars, level) => stars + '|' + level + '|' + getNick();
+export const needsSubmit = (stars, level) => stars > 0 && ls.get(SENT_KEY) !== sentKey(stars, level);
 export async function top() { return keep(listOf(await call({ action: 'top' }))); }
 // g = statistiche anonime dei livelli: 'k1' + una cifra (base 36) per livello = quante volte è stato perso
 export async function submit(stars, level, rider = 'EDT Kingdom', g = '') {
   const name = getNick();
   if (!name || stars <= 0) return null;
-  const score = stars * 100 + Math.min(99, level);
-  const d = await call({ action: 'add', name, score, mode: MODE, rider, time: 0, win: 0, v: '1', k: getCode(), ...(g ? { g } : {}) });
-  if (!d.taken) ls.set(SENT_KEY, score + '|' + name);
+  const d = await call({ action: 'add', act: String(MODE2), name, score: stars, mode: MODE2, rider, time: Math.max(1, Math.round(level)), win: 0, v: '1', k: getCode(), ...(g ? { g } : {}) });
+  if (!d.taken) ls.set(SENT_KEY, sentKey(stars, level));
   return { taken: !!d.taken, list: keep(listOf(d)) };
 }
 
@@ -148,7 +159,10 @@ export async function teamSubmit(w, wins, rider = 'EDT Kingdom team') {
 // ---- statistiche dei livelli (anonime: si sommano i dati di tutti, senza nomi)
 export async function levelStats() {
   const d = await call({ action: 'top' });
-  const rows = ((d.boards && d.boards[MODE]) || []).filter(real).map((e) => e.g || '').filter((g) => /^k1/i.test(g));
+  // una riga per pilota: quella della classifica nuova (percorso 20) se c'è, se no la vecchia
+  const by = {};
+  for (const m of [MODE, MODE2]) ((d.boards && d.boards[m]) || []).filter(real).forEach((e) => { if (/^k1/i.test(e.g || '')) by[String(e.n).toLowerCase()] = e.g; });
+  const rows = Object.values(by);
   const out = {};
   for (const g of rows) for (let i = 2; i < g.length; i++) { const v = parseInt(g[i], 36) || 0; const n = i - 1; out[n] = out[n] || { lost: 0, who: 0 }; out[n].lost += v; if (v) out[n].who++; }
   return { players: rows.length, lv: out };

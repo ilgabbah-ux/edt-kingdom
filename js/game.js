@@ -1064,15 +1064,53 @@ async function openDaily() {
     <p class="small">${L`Oggi tutti giocano <b>lo stesso livello con la stessa griglia</b>: vince chi finisce con più stelle e più mosse avanzate. Domani ce n'è uno nuovo.`}</p>
     <p class="small">${d.won ? L`Il tuo migliore di oggi: <b>${d.best} punti</b>. Puoi riprovare per migliorarlo.` : L`Premio della prima vittoria di oggi: <b>60 ${IC_C}</b>.`}</p>
     <h3 class="msh">${L`Classifica di oggi`}</h3><div class="dly-rank" id="dlyRank"><small>${L`Carico…`}</small></div>
-    ${RANK.getNick() ? '' : `<p class="small">${L`Per entrare in classifica scegli il tuo nome in Classifica.`}</p>`}
+    <div id="dlyJoin"></div>
     <div class="row"><button id="cClose" class="btn btn-gray">${L`Chiudi`}</button><button id="cDly" class="btn btn-play">${L`Gioca`}</button></div>`,
   { cClose: hideCard, cDly: () => { sfx.click(); hideCard(); dailyRun = di; d.tries++; persist(); startLevel(di.n); } });
-  try {
-    const me = RANK.getNick(), list = (await RANK.dailyTop()).filter((e) => e.day === di.day).sort((a, b) => b.pts - a.pts);
-    const el = $('#dlyRank'); if (!el) return;
-    el.innerHTML = list.length ? list.slice(0, 10).map((e, i) => `<div class="dly-row${e.name === me ? ' me' : ''}"><i>${i + 1}</i><b>${esc(e.name)}</b><span>${e.pts}</span></div>`).join('')
+  const best = d.best, el = $('#dlyRank'), join = $('#dlyJoin');
+  const mine = (e) => String(e.name).toLowerCase() === RANK.getNick().toLowerCase();
+  const render = (all) => {
+    const list = all.filter((e) => e.day === di.day).sort((a, b) => b.pts - a.pts);
+    el.innerHTML = list.length ? list.slice(0, 10).map((e, i) => `<div class="dly-row${mine(e) ? ' me' : ''}"><i>${i + 1}</i><b>${esc(e.name)}</b><span>${e.pts}</span></div>`).join('')
       : `<small>${L`Ancora nessuno oggi: puoi essere il primo!`}</small>`;
-  } catch { const el = $('#dlyRank'); if (el) el.innerHTML = `<small>${L`Classifica non raggiungibile adesso.`}</small>`; }
+    return list;
+  };
+  const note = (t) => { join.innerHTML = t ? `<p class="small">${t}</p>` : ''; };
+  // il nome si sceglie qui, senza passare dalla Classifica generale
+  const form = (msg) => {
+    join.innerHTML = `<p class="small">${msg}</p><input id="dlyNick" class="nickin" maxlength="16" placeholder="${L`Il tuo nome`}">
+      <div class="row"><button id="dlyOk" class="btn btn-play">${L`Entra in classifica`}</button></div>`;
+    $('#dlyOk').onclick = () => {
+      const n = nickFrom($('#dlyNick').value); if (!n) return;
+      sfx.click(); RANK.setNick(n);
+      if (best > 0) send(); else note(L`Ciao <b>${esc(n)}</b>! Vinci il livello di oggi e sei in classifica.`);
+    };
+  };
+  // manda i punti di oggi: anche quelli fatti prima di avere un nome, o rimasti indietro senza rete
+  const send = async () => {
+    note(L`Mando i tuoi punti… (può volerci qualche secondo)`);
+    try {
+      const r = await sendDaily(di.day, best);
+      if (r && r.taken) { form(L`Questo nome è già di un altro telefono: scegline un altro.`); return; }
+      if (r) render(r.list);
+      note('');
+    } catch { note(L`Punti non inviati: riapri questa scheda quando torni online.`); }
+  };
+  if (!RANK.getNick()) form(L`Scegli il nome con cui comparire in classifica:`);
+  try {
+    const list = render(await RANK.dailyTop());
+    if (best > 0 && RANK.getNick() && !join.innerHTML && !list.some((e) => mine(e) && e.pts >= best)) send();
+  } catch { el.innerHTML = `<small>${L`Classifica non raggiungibile adesso.`}</small>`; }
+}
+// un solo invio alla volta per gli stessi punti (l'invio al foglio dura 7-15 s e la scheda si può riaprire nel frattempo)
+let dailySend = null;
+function sendDaily(day, pts) {
+  const key = day + '|' + pts + '|' + RANK.getNick();
+  if (!dailySend || dailySend.key !== key) {
+    const job = { key, p: RANK.dailySubmit(day, pts, V.riderTag()).finally(() => { if (dailySend === job) dailySend = null; }) };
+    dailySend = job;
+  }
+  return dailySend.p;
 }
 function dailyWin(stars, left) {
   const d = dailySt(), first = !d.won;
@@ -1081,7 +1119,7 @@ function dailyWin(stars, left) {
   d.best = Math.max(d.best, pts); d.won = 1;
   const coins = first ? 60 : 10;
   save.coins += coins; persist(); sfx.win(); renderDailyBadge();
-  if (better && RANK.getNick()) RANK.dailySubmit(G.daily.day, d.best, V.riderTag()).catch(() => {});
+  if (better && RANK.getNick()) sendDaily(G.daily.day, d.best).catch(() => {});
   showCard(`<h2 class="wintitle">${L`Livello del giorno superato!`}</h2>
     <div class="stars3 fill">${[1, 2, 3].map((k) => `<i class="ic ic-star slot${k <= stars ? ' on' : ''}" data-k="${k}"></i>`).join('')}</div>
     <p>${L`Punti`}: <b>${pts}</b>${better && !first ? ` · ${L`nuovo record di oggi!`}` : ''}<br><small>${L`${stars} stelle × 20 + ${left} mosse avanzate`}${G.buys ? ` − ${10 * G.buys}` : ''}</small></p>
@@ -1138,15 +1176,20 @@ function submitScore() {
   if (!RANK.getNick()) return;
   RANK.submit(totalStars(), save.level, V.riderTag(), statsG()).then((r) => { if (r && r.list) rankFromList(r.list); if (r && r.taken) toast(L`Nome già preso da un altro telefono`, 1600); }).catch(() => {});
 }
+// nome pulito e controllato, oppure '' (e l'avviso) se non va bene
+function nickFrom(v) {
+  const n = RANK.cleanNick(v);
+  if (n.length < 2) { toast(L`Nome troppo corto`, 900); return ''; }
+  if (RANK.badNick(n)) { toast(L`Nome non ammesso: scegline un altro`, 1400); return ''; }
+  return n;
+}
 function askNick() {
   showCard(L`<h2>Classifica EDT</h2><p>Scegli il nome con cui comparire in classifica (lo stesso di Giro Easy, se ci giochi).</p>
     <input id="nickIn" class="nickin" maxlength="16" placeholder="Il tuo nome" value="${RANK.getNick().replace(/"/g, '')}">
     <div class="row"><button id="cNo" class="btn btn-gray">Dopo</button><button id="cOk" class="btn btn-play">Entra</button></div>`, {
     cNo: hideCard,
     cOk: () => {
-      const n = RANK.cleanNick($('#nickIn').value);
-      if (n.length < 2) { toast(L`Nome troppo corto`, 900); return; }
-      if (RANK.badNick(n)) { toast(L`Nome non ammesso: scegline un altro`, 1400); return; }
+      const n = nickFrom($('#nickIn').value); if (!n) return;
       RANK.setNick(n);
       V.openPilot(() => openRanking(true));
     },

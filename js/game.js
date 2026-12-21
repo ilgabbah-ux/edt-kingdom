@@ -1208,7 +1208,7 @@ async function openRanking(justJoined = false) {
   const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? L`adesso` : m < 60 ? L`${m} min fa` : m < 1440 ? L`${Math.round(m / 60)} ore fa` : L`${Math.round(m / 1440)} giorni fa`; };
   const render = (list, note) => {
     const crown = save.crown && save.crown.name ? String(save.crown.name).toLowerCase() : '';
-    const rows = list.map((e, i) => `<div class="rk${String(e.name).toLowerCase() === me ? ' me' : ''}"><span class="pos">${medal[i] || i + 1}</span>${V.avatarHTML(String(e.name).toLowerCase() === me ? V.me() : V.parseRider(e.rider))}<b>${String(e.name).toLowerCase() === crown ? '👑 ' : ''}${esc(e.name)}</b><span class="st">${+e.stars || 0} ${IC_S}</span><small>liv ${+e.level || 0}</small></div>`).join('');
+    const rows = list.map((e, i) => `<div class="rk${String(e.name).toLowerCase() === me ? ' me' : ''}"><span class="pos">${medal[i] || i + 1}</span>${V.avatarHTML(String(e.name).toLowerCase() === me ? V.me() : V.parseRider(e.rider))}<b>${String(e.name).toLowerCase() === crown ? '👑 ' : ''}${esc(e.name)}</b><span class="st">${+e.stars || 0} ${IC_S}</span><small>${L`liv`} ${+e.level || 0}</small></div>`).join('');
     const sc = $('#rkGen') ? $('#rkGen').scrollTop : 0;
     showCard(L`<h2>Classifica EDT</h2>${RK_TABS(0)}
     ${taken ? L`<p class="red">Il nome <b>` + RANK.getNick() + L`</b> è già di un altro telefono: cambialo.</p>` : ''}
@@ -1314,7 +1314,7 @@ async function openWeekend() {
   if (last[0]) { save.crown = { id: w.last, name: last[0].name }; persist(); }
   const cur = w.active ? list.filter((e) => e.id === w.id).sort((a, b) => b.pts - a.pts) : last;
   const medal = ['🥇', '🥈', '🥉'];
-  const rows = cur.slice(0, 20).map((e, i) => `<div class="rk${String(e.name).toLowerCase() === me ? ' me' : ''}"><span class="pos">${i === 0 && !w.active ? '👑' : medal[i] || i + 1}</span>${V.avatarHTML(String(e.name).toLowerCase() === me ? V.me() : V.parseRider(e.rider))}<b>${esc(e.name)}</b><span class="st">${e.pts} pt</span></div>`).join('');
+  const rows = cur.slice(0, 20).map((e, i) => `<div class="rk${String(e.name).toLowerCase() === me ? ' me' : ''}"><span class="pos">${i === 0 && !w.active ? '👑' : medal[i] || i + 1}</span>${V.avatarHTML(String(e.name).toLowerCase() === me ? V.me() : V.parseRider(e.rider))}<b>${esc(e.name)}</b><span class="st">${e.pts} ${L`pt`}</span></div>`).join('');
   showCard(L`<h2>Gara del weekend</h2>${RK_TABS(1)}${head}
     ${save.crown && save.crown.name ? L`<p class="crownline">👑 Re del Giro Easy: <b>${esc(save.crown.name)}</b></p>` : ''}
     <div class="rklist" id="rkWe">${rows || `<p>${w.active ? L`Ancora nessuno questo weekend: vinci un livello e sei primo!` : L`Lo scorso weekend nessuno ha giocato.`}</p>`}</div>
@@ -1687,7 +1687,7 @@ function fxPower(power, r, c, cells) {
 }
 // scritte sulla griglia: una alla volta, grandi, con rimbalzo e il colore del potenziamento
 let floatQ = 0;
-const FLOAT_COL = { 'Moto!': '#ffb347', 'Tanica!': '#ff6b4a', 'Drone!': '#6fc3ff', 'San Braulio!': '#ffe066' };
+const FLOAT_COL = { [L`Moto!`]: '#ffb347', [L`Tanica!`]: '#ff6b4a', [L`Drone!`]: '#6fc3ff', [L`San Braulio!`]: '#ffe066' };
 function floater(text, r, c) {
   const S = G.S;
   const delay = Math.max(0, floatQ - performance.now());
@@ -2940,7 +2940,7 @@ const HELP = {
   bomb: { img: 'p_tanica', t: L`Tanica`, how: L`tessere a L o a T`, d: L`Esplode e pulisce <b>tutto intorno a sé, fino a 2 caselle</b> di distanza: perfetta per sassi, casse e fango. Scambiala o toccala due volte.` },
   drone: { img: 'p_drone', t: L`Drone`, how: L`4 tessere a quadrato`, d: L`Pulisce una croce dove si trova e poi <b>vola da solo</b> su una tessera che ti serve per l'obiettivo. Scambialo o toccalo due volte.` },
   grappa: { img: 'p_grappa', t: L`Grappa di San Braulio`, how: L`5 tessere in fila`, d: L`Toglie <b>tutte le tessere di un colore</b>: scambiala con la tessera del colore che vuoi far sparire.` },
-  combo: { img: 'p_grappa', t: L`Super combo`, how: 'scambia due potenziamenti tra loro', d: L`Due potenziamenti vicini, scambiati, fanno un colpo molto più forte: moto+moto = croce, tanica+moto = tre righe e tre colonne, tanica+tanica = esplosione enorme, drone+drone = tre droni, grappa+qualcosa = trasforma un colore intero in quel potenziamento, grappa+grappa = <b>pulisce tutta la griglia</b>.` },
+  combo: { img: 'p_grappa', t: L`Super combo`, how: L`scambia due potenziamenti tra loro`, d: L`Due potenziamenti vicini, scambiati, fanno un colpo molto più forte: moto+moto = croce, tanica+moto = tre righe e tre colonne, tanica+tanica = esplosione enorme, drone+drone = tre droni, grappa+qualcosa = trasforma un colore intero in quel potenziamento, grappa+grappa = <b>pulisce tutta la griglia</b>.` },
   // ostacoli
   mud: { img: 'o_fango1', t: L`Fango`, d: L`Sta <b>sotto</b> le tessere. Si pulisce facendo un tris sopra la pozza. Il fango scuro va pulito due volte.` },
   rock: { img: 'o_sasso1', t: L`Sasso`, d: L`Non si sposta e blocca la caduta. Si spacca con un tris <b>accanto</b>, o colpendolo con moto e taniche. Quelli grossi vanno colpiti due volte.` },

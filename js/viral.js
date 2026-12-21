@@ -434,11 +434,11 @@ export async function readProgressLink(fromText = null, onNo = null) {
 // ---------------- eventi a data (Halloween, Natale, Oktoberfest) ----------------
 // durante l'evento alcune tessere portano un simbolo: toglile per riempire la barra e ritirare i premi
 export const EVENTS = [
-  { id: 'halloween', name: 'Halloween EDT', item: L`zucche`, one: 'zucca', img: 'e_zucca', from: [10, 20], to: [11, 5], color: '#ff7a1a', who: 'gabbah',
+  { id: 'halloween', name: L`Halloween EDT`, item: L`zucche`, one: L`zucca`, img: 'e_zucca', from: [10, 20], to: [11, 5], color: '#ff7a1a', who: 'gabbah',
     intro: L`Dolcetto o multetto? Nei livelli spuntano le <b>zucche col casco</b>: toglile e vinci i premi di Halloween!` },
-  { id: 'natale', name: 'Natale EDT', item: L`regali`, one: 'regalo', img: 'e_regalo', from: [12, 8], to: [1, 6], color: '#2f8fd3', who: 'svetlana',
+  { id: 'natale', name: L`Natale EDT`, item: L`regali`, one: L`regalo`, img: 'e_regalo', from: [12, 8], to: [1, 6], color: '#2f8fd3', who: 'svetlana',
     intro: L`Babbo Natale ha perso i regali sul sentiero! Raccoglili nei livelli e vinci i premi di Natale.` },
-  { id: 'oktoberfest', name: 'Oktoberfest EDT', item: L`brezel`, one: L`brezel`, img: 'e_brezel', from: [9, 18], to: [10, 6], color: '#3d8bff', who: 'purcello',
+  { id: 'oktoberfest', name: L`Oktoberfest EDT`, item: L`brezel`, one: L`brezel`, img: 'e_brezel', from: [9, 18], to: [10, 6], color: '#3d8bff', who: 'purcello',
     intro: L`O'zapft is! Nei livelli trovi i <b>brezel</b>: raccoglili e vinci i premi dell'Oktoberfest.` },
 ];
 export const EV_STEPS = [
@@ -494,9 +494,9 @@ export function openEvent() {
   const days = Math.max(0, Math.ceil((end - new Date()) / 864e5));
   X.showCard(L`<h2>${ev.name}</h2>${X.speakerHTML(ev.who, ev.intro)}
     <div class="evbar"><div class="evfill" style="width:${Math.min(100, st.n / max * 100)}%;background:${ev.color}"></div>${marks}</div>
-    <p class="evcount"><span class="evico" style="background-image:${X.I(ev.img)}"></span> <b>${st.n}</b> ${ev.item} · finisce tra <b>${days} ${days === 1 ? L`giorno` : 'giorni'}</b></p>
+    <p class="evcount"><span class="evico" style="background-image:${X.I(ev.img)}"></span> <b>${st.n}</b> ${ev.item} · finisce tra <b>${days} ${days === 1 ? L`giorno` : L`giorni`}</b></p>
     <div class="evlist">${list}</div>
-    <div class="row"><button id="cClose" class="btn btn-play">Gioca!</button></div>`, { cClose: X.hideCard });
+    <div class="row"><button id="cClose" class="btn btn-gray">Chiudi</button><button id="cGo" class="btn btn-play">Gioca!</button></div>`, { cClose: X.hideCard, cGo: () => { X.hideCard(); document.getElementById('btnPlay').click(); } });
 }
 
 // ---------------- il tuo pilota: personaggio e colore del casco (si vede in classifica) ----------------
@@ -525,7 +525,7 @@ export function openPilot(onDone) {
   const faces = PILOTS.map((w) => `<button class="pilot${w === m.who ? ' on' : ''}" data-w="${w}" style="background-image:${X.I(CHARS[w].img)}"></button>`).join('');
   const cols = HELMETS.map((c, i) => `<button class="hcol${i === m.col ? ' on' : ''}" data-c="${i}" style="background:${c}"></button>`).join('');
   X.showCard(L`<h2>Il tuo pilota</h2><p>Scegli chi sei e il colore del casco: ti vedono così in classifica.</p>
-    <div class="pilotprev">${avatarHTML(m, 86)}<b>${X.getNick() || 'Tu'}</b></div>
+    <div class="pilotprev">${avatarHTML(m, 86)}<b>${X.getNick() || L`Tu`}</b></div>
     <div class="pilots">${faces}</div><div class="hcols">${cols}</div>
     ${(X.save.frames || []).length ? `<div class="hcols frs"><button class="frb${!m.fr ? ' on' : ''}" data-f="">${L`Nessuna`}</button>${X.save.frames.map((f) => `<button class="frb${m.fr === f ? ' on' : ''}" data-f="${f}"><span class="rkav fr-${f}"></span></button>`).join('')}</div>` : `<p class="small">${L`Cornici speciali per il tuo pilota nel <b>Negozio</b> (tocca le monete).`}</p>`}
     ${(X.save.hats || []).length ? `<div class="hcols frs"><button class="hatb frb${!m.hat ? ' on' : ''}" data-h="">${L`Nessuno`}</button>${X.save.hats.map((h) => `<button class="hatb frb${m.hat === h ? ' on' : ''}" data-h="${h}"><span class="hati" style="background-image:${X.I('h_' + h)}"></span></button>`).join('')}</div>` : ''}
@@ -654,7 +654,7 @@ export async function makeVideo(o) {
 export async function shareVideo(n, stars, bg, hl = null) {
   X.toast(hl ? L`Preparo la clip della tua combo… (9 secondi)` : L`Preparo il video… (6 secondi)`, 2500);
   let blob;
-  try { blob = await makeVideo({ bg, title: L`LIVELLO ${n} SUPERATO!`, line1: L`${X.getNick() || 'Io'} ti sfida`, stars, who: me().who, hl, n }); } catch { X.toast(L`Questo telefono non sa registrare il video: uso l'immagine`, 1800); shareWin(n, stars, bg); return; }
+  try { blob = await makeVideo({ bg, title: L`LIVELLO ${n} SUPERATO!`, line1: L`${X.getNick() || L`Io`} ti sfida`, stars, who: me().who, hl, n }); } catch { X.toast(L`Questo telefono non sa registrare il video: uso l'immagine`, 1800); shareWin(n, stars, bg); return; }
   const ext = blob.type.includes('mp4') ? 'mp4' : 'webm';
   const file = new File([blob], L`enduro-drinking-kingdom-livello-${n}.${ext}`, { type: blob.type });
   const url = gameURL({ sfida: n, s: stars, da: X.getNick() || L`Un amico` });

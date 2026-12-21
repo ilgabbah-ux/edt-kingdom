@@ -61,20 +61,20 @@ const MULTA_K = ['multa', 'multa', 'multa', 'water', 'bill', 'potion', 'coal', '
 const baseTrack = (z) => ({ 4: 'okt', 5: 'hall', 6: 'xmas', 7: 'nye', 8: 'dakar', 9: 'gusta', 10: 'fest', 11: 'sard', 12: 'battle', 13: 'frattura' }[z] || 'game');
 // più canzoni del Gabbah per ogni mondo, una diversa a ogni livello (scelte con lui il 26/11; 16/12 aggiunte BRRR, Sleigh of Doom, Christmas Madness 2, A te e famiglia)
 const ZONE_SONGS = {
-  0: ['m_s_bosco', 'm_s_giroeasy', 'm_s_reign'],
+  0: ['m_s_bosco', 'm_s_giroeasy', 'm_s_reign', 'm_s_spinta'],
   1: ['m_s_kickdust', 'm_s_notcrime', 'm_s_supereroi', 'm_s_brrr'],
-  2: ['m_s_mudmonster', 'm_s_mudcritter', 'm_s_fango'],
+  2: ['m_s_mudmonster', 'm_s_mudcritter', 'm_s_fango', 'm_s_panettonata2'],
   3: ['m_s_caldo', 'm_s_checalor', 'm_s_leventino'],
-  4: ['okt', 'm_s_prosecco', 'm_s_ultimo', 'm_s_spritz'],
-  5: ['hall', 'm_s_halloween', 'm_s_ethereal', 'm_s_eurozero'],
-  6: ['xmas', 'm_s_jingle', 'm_s_sleigh', 'm_s_xmadness', 'm_s_xmad2', 'm_s_xmasedt'],
+  4: ['okt', 'm_s_prosecco', 'm_s_ultimo', 'm_s_spritz', 'm_s_mirtilla'],
+  5: ['hall', 'm_s_halloween', 'm_s_ethereal', 'm_s_eurozero', 'm_s_saviour'],
+  6: ['xmas', 'm_s_hohoho', 'm_s_jingle', 'm_s_sleigh', 'm_s_panettonata', 'm_s_xmadness', 'm_s_xmad2', 'm_s_xmasedt'],
   7: ['nye', 'm_s_dadomani', 'm_s_famiglia', 'm_s_nonvoglio', 'm_s_disgelo'],
   8: ['dakar', 'm_s_sardo', 'm_s_bubi', 'm_s_re4x4'],
-  9: ['gusta', 'm_s_gasmartello', 'm_s_gamba'],
+  9: ['gusta', 'm_s_gasmartello', 'm_s_gamba', 'm_s_turbopurcello'],
   10: ['fest', 'm_s_cisiamo', 'm_s_palincana', 'm_s_suka'],
   11: ['sard', 'm_s_sardo', 'm_s_fibra', 'm_s_ciaobela'],
-  12: ['battle', 'm_s_costalinus', 'm_s_angelogabbah', 'm_s_mircomiti', 'm_s_purcellopaletta'],
-  13: ['frattura', 'm_s_t7', 'm_s_camomilla', 'm_s_colonnina'],
+  12: ['battle', 'm_s_costalinus', 'm_s_angelogabbah', 'm_s_mircomiti', 'm_s_purcellopaletta', 'm_s_luigialbo'],
+  13: ['frattura', 'm_s_t7', 'm_s_camomilla', 'm_s_colonnina', 'm_s_febbre', 'm_s_salvatore'],
 };
 function zoneTrack(z, n = 0) {
   const list = ZONE_SONGS[z]; if (!list) return baseTrack(z);

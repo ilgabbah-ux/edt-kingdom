@@ -48,7 +48,7 @@ export function openMiniStage() {
   const how = {
     trapano: L`Tocca <b>TRAPANA!</b> quando la lancetta è nel verde. 10 chiodi, 3 errori al massimo.`,
     memory: L`Gira le carte e trova le <b>8 coppie</b> di piloti in 60 secondi.`,
-    fuga: L`La moto va da sola tra colline e trampolini: tocca per <b>saltare</b> sassi e tronchi, tieni premuto per volare più lontano. Resisti <b>45 secondi</b>.`,
+    fuga: L`Scappa nel bosco con la jeep alle spalle: tocca a <b>sinistra</b> o a <b>destra</b> per cambiare corsia, al <b>centro</b> per saltare i tronchi. Resisti <b>45 secondi</b>.`,
     spina: L`Tieni premuto <b>SPILLA</b> e lascia quando la birra arriva alla tacca. Se trabocca è un errore: tre e sei fuori.`,
   }[g];
   X.showCard(`<h2>${L`Tappa minigioco`}</h2>${X.speakerHTML(WHO[g], talk)}
@@ -278,102 +278,86 @@ function playMemory() {
 }
 
 // ---------------- 3) Fuga dalla Forestale ----------------
-// 15/12 (sera): rifatta da capo come enduro vero. Moto con fisica: GAS e FRENO, colline, dossi e salti.
-// In aria GAS alza il muso e FRENO lo abbassa: atterri dritto o cadi. La jeep della Forestale insegue sempre più veloce.
+// 22/12: rifatta da zero. Fuga vista da dietro lungo il sentiero nel bosco: curve, saliscendi, tre corsie.
+// Destra/sinistra per schivare sassi e fango, SALTA per i tronchi messi di traverso, birre = turbo.
+// La jeep della Forestale è alle spalle: a ogni botta si avvicina, alla terza ti prende.
 function playFuga() {
   stop(); alive = true;
   const DUR = 45, LIVES = 3;
   const sg = stage('fuga', {
     title: L`Fuga dalla Forestale`,
-    hud: `<span id="fgTime">⏱ ${DUR}s</span><span id="fgLife">${'⛑️'.repeat(LIVES)}</span><span id="fgGap">🚙 —</span><span id="fgScore">0</span>`,
-    scene: `<div class="fuga-run fg2" id="fgRun"><canvas id="fgCv"></canvas><b class="fg-msg" id="fgMsg"></b><i class="fg-turbo" id="fgTurbo"></i>
-      <button class="fg-pad fg-gas fg-jump" id="fgJump">${L`SALTA!`}</button></div>`,
-    intro: L`La moto va da sola su e giù per le colline. Tocca per <span class="g">SALTARE</span> sassi e tronchi: tieni premuto per saltare più lontano, tocca di nuovo in aria per il doppio salto.<small>Birre = turbo · salti lunghi e trampolini = punti · la jeep non deve prenderti per 45 secondi</small>`,
+    hud: `<span id="fgTime">⏱ ${DUR}s</span><span id="fgLife">${'⛑️'.repeat(LIVES)}</span><span id="fgGap">🍺 0/4</span><span id="fgScore">0</span>`,
+    scene: `<div class="fuga-run fg3" id="fgRun"><canvas id="fgCv"></canvas><b class="fg-msg" id="fgMsg"></b><i class="fg-turbo" id="fgTurbo"></i>
+      <div class="fg-ctl"><span>◀</span><span>${L`SALTA`}</span><span>▶</span></div></div>`,
+    intro: L`Scappa nel bosco! Tocca a <span class="g">SINISTRA</span> o a <span class="g">DESTRA</span> (o scorri) per cambiare corsia, tocca al <span class="g">CENTRO</span> (o scorri in su) per saltare i tronchi.<small>Sassi e tronchi = botta · fango = rallenti · 4 birre = turbo · resisti 45 secondi</small>`,
     demo: `<i class="dm-moto" style="background-image:${X.I('fx_moto')}"></i><i class="dm-rock" style="background-image:${X.I('o_sasso1')}"></i>`,
     onGo: () => { raf = requestAnimationFrame(tick); },
   });
   const run = document.getElementById('fgRun'), cv = document.getElementById('fgCv'), cx = cv.getContext('2d');
   const turboBar = document.getElementById('fgTurbo');
   const img = {};
-  for (const n of ['fx_moto', 'mg_jeep', 'o_sasso1', 'o_sasso2', 'mg_tronco', 'mg_fango', 't0_birra', 'mg_fuga_loop']) {
-    const im = new Image(); im.src = (X.I(n).match(/url\(['"]?(.*?)['"]?\)/) || [])[1]; img[n] = im;
+  const FALL = { fg_rider: 'fx_moto', fg_jeepf: 'mg_jeep', fg_bg: 'mg_fuga_loop', fg_tree: 'b_albero' };   // se manca un disegno nuovo usa quello vecchio
+  const src = (n) => (X.I(n).match(/url\(['"]?(.*?)['"]?\)/) || [])[1];
+  for (const n of ['fg_rider', 'fg_jeepf', 'fg_bg', 'fg_tree', 'o_sasso1', 'o_sasso2', 'mg_tronco', 'mg_fango', 't0_birra']) {
+    const im = new Image(); if (FALL[n]) im.onerror = () => { im.onerror = null; im.src = src(FALL[n]); }; im.src = src(n); img[n] = im;
   }
-  // ---- comandi (15/12 sera): la moto va da sola; un tasto, SALTA. Tieni premuto = salto più lungo, in aria un secondo tocco = doppio salto ----
-  let hold = false, jumps = 0;
-  const gas = true, brake = false;
-  const press = (on) => { if (on && !hold) jump(); hold = on; const bt = document.getElementById('fgJump'); if (bt) bt.classList.toggle('on', on); };
-  const ptrs = new Set();
-  sg.addEventListener('pointerdown', (e) => { if (e.target.closest('.mg-top') || document.getElementById('mgIntro')) return; e.preventDefault(); ptrs.add(e.pointerId); press(true); });
-  const rel = (e) => { ptrs.delete(e.pointerId); if (!ptrs.size) press(false); };
-  sg.addEventListener('pointerup', rel); sg.addEventListener('pointercancel', rel);
-  const kd = (e) => { if (e.key === ' ' || e.key === 'ArrowUp') { e.preventDefault(); press(true); } }, ku = (e) => { if (e.key === ' ' || e.key === 'ArrowUp') press(false); };
-  addEventListener('keydown', kd); addEventListener('keyup', ku);
+  const ok = (im) => im && im.complete && im.naturalWidth;
 
-  // ---- terreno: punti ogni 40 unità, curve morbide, con dossi/rampe/salti che crescono con la distanza ----
-  const SEG = 60, pts = [0, 0, 0, 0, 0, 0, 0, 0, 0];
-  let genX = pts.length, lastH = 0;
-  const add = (...hs) => { for (const h of hs) { pts.push(h); lastH = h; genX += 1; } };
-  const gen = (upto) => {
-    while (genX * SEG < upto) {
-      const lvl = Math.min(1, genX * SEG / 12000), r = Math.random(), L0 = lastH;
-      if (r < 0.22 + lvl * 0.08) {                       // trampolino: rincorsa, labbro, atterraggio in discesa
-        const k = 30 + Math.random() * 20 + lvl * 15, drop = 50 + Math.random() * 40 + lvl * 50;
-        add(L0, L0 + k * 0.4, L0 + k, L0 + k - 20, L0 + k - drop * 0.6, L0 + k - drop, L0 + k - drop);
-      } else if (r < 0.36 + lvl * 0.1) {                 // salto nel vuoto: un gradino giù
-        const d = 45 + Math.random() * 40 + lvl * 40;
-        add(L0, L0 + 6, L0 - d, L0 - d - 10, L0 - d - 10);
-      } else if (r < 0.5 + lvl * 0.1) {                  // gobbe in fila
-        const g = 18 + Math.random() * 14 + lvl * 10;
-        add(L0 + g, L0, L0 + g, L0, L0 + g * 1.2, L0);
-      } else {                                           // collina morbida (salite mai troppo ripide)
-        let d = (Math.random() - 0.45) * (50 + lvl * 30);
-        if (L0 > 200) d = -Math.abs(d); if (L0 < -200) d = Math.abs(d);
-        add(L0 + d * 0.5, L0 + d);
-      }
-    }
+  // ---- strada: segmenti lunghi SEGL, ognuno con curva e altezza ----
+  const SEGL = 200, ROADW = 2000, CAMH = 1000, D = 0.84, DRAW = 140, LANE = ROADW / 3;
+  const segs = [];
+  let genCurve = 0, genHill = 0, secLeft = 0, secCurve = 0, secHill = 0, lastY = 0;
+  const addSeg = () => {
+    if (secLeft <= 0) { secLeft = 25 + Math.floor(Math.random() * 40); secCurve = segs.length < 40 ? 0 : (Math.random() - 0.5) * 5; secHill = segs.length < 40 ? 0 : (Math.random() - 0.5) * 70; }
+    secLeft--; genCurve += (secCurve - genCurve) * 0.05; genHill += (secHill - genHill) * 0.05;
+    lastY += genHill;
+    lastY *= 0.995;
+    segs.push({ curve: genCurve, y: lastY });
   };
-  const P = (i) => pts[Math.max(0, Math.min(pts.length - 1, i))];
-  const ground = (x) => {                     // Catmull-Rom
-    const f = x / SEG, i = Math.floor(f), t = f - i;
-    const p0 = P(i - 1), p1 = P(i), p2 = P(i + 1), p3 = P(i + 2);
-    return 0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t * t * t);
-  };
-  const slope = (x) => Math.atan2(ground(x + 2) - ground(x - 2), 4);
+  const seg = (z) => { const i = Math.floor(z / SEGL); while (segs.length <= i + DRAW + 2) addSeg(); return segs[Math.max(0, i)]; };
+  const hAt = (z) => { const i = Math.floor(z / SEGL), t = z / SEGL - i; seg(z); const a = segs[i] || segs[0], b2 = segs[i + 1] || a; return a.y + (b2.y - a.y) * t; };
 
-  // ---- oggetti: sassi, tronchi, fango, birre ----
+  // ---- oggetti ----
   const things = [];
-  let nextThing = 700;
-  const place = (upto) => {
-    while (nextThing < upto) {
-      const x = nextThing, lvl = Math.min(1, x / 9000), r = Math.random();
-      if (Math.abs(slope(x)) > 0.18 || Math.abs(slope(x + 60)) > 0.25 || Math.abs(slope(x - 60)) > 0.25) { nextThing += 30; continue; }   // solo su tratti piani, mai sui trampolini
-      const k = r < 0.34 ? 'rock' : r < 0.52 ? 'log' : r < 0.68 ? 'mud' : 'beer';
-      const air = k === 'beer' && Math.random() < 0.5;
-      things.push({ k, x, y: air ? 70 + Math.random() * 60 : 0, im: k === 'rock' ? (Math.random() < 0.5 ? 'o_sasso1' : 'o_sasso2') : k === 'log' ? 'mg_tronco' : k === 'mud' ? 'mg_fango' : 't0_birra', done: false });
-      nextThing += 190 + Math.random() * (320 - lvl * 150);
+  let nextZ = 9000;   // i primi secondi senza ostacoli, per capire i comandi
+  const SPR = { rock: [600, 520], log: [ROADW * 1.05, 380], mud: [620, 190], beer: [300, 300], tree: [1500, 2200] };
+  const spawnUpTo = (zMax, el) => {
+    while (nextZ < zMax) {
+      const lvl = Math.min(1, el / 40), r = Math.random();
+      if (el > 6 && r < 0.16 + lvl * 0.06) things.push({ k: 'log', z: nextZ, lane: 0 });
+      else {
+        const n = el < 12 || r < 0.55 ? 1 : 2;                         // uno o due ostacoli affiancati: c'è sempre una corsia libera
+        const lanes = [-1, 0, 1].sort(() => Math.random() - 0.5);
+        for (let i = 0; i < n; i++) things.push({ k: Math.random() < 0.3 ? 'mud' : 'rock', z: nextZ, lane: lanes[i], im: Math.random() < 0.5 ? 'o_sasso1' : 'o_sasso2' });
+        if (Math.random() < 0.55) things.push({ k: 'beer', z: nextZ + 900, lane: lanes[2] });
+      }
+      nextZ += (el < 10 ? 4800 : Math.max(1500, 3600 - lvl * 1700)) + Math.random() * 1400;
     }
   };
-  const SZ = { rock: [34, 30], log: [70, 30], mud: [100, 22], beer: [30, 30] };
+  const trees = []; let treeZ = 0;
+  const treesUpTo = (zMax) => { while (treeZ < zMax) { trees.push({ z: treeZ, side: Math.random() < 0.5 ? -1 : 1, off: 1.3 + Math.random() * 1.4 }); if (Math.random() < 0.5) trees.push({ z: treeZ + 200, side: trees[trees.length - 1].side * -1, off: 1.3 + Math.random() * 1.4 }); treeZ += 500 + Math.random() * 700; } };
 
   // ---- stato ----
-  const G = 900, ACC = 520, MAXV = 430, BRK = 700, ROT = 5.5;
-  const b = { x: 300, y: 0, vx: 0, vy: 0, s: 60, ang: 0, av: 0, air: false, airT: 0, flips: 0, spin: 0 };
-  let jx = 20, jv = 150, t0 = 0, last = 0, lives = LIVES, over = false, score = 0, beers = 0, beerRun = 0, turbo = 0, crashT = 0, cam = { x: 0, y: 0 }, mud = 0, best = 0, learn = true;
-  gen(2000); place(2000);
-  b.y = ground(b.x);
-  const jump = () => {
-    if (!alive || over || crashT > 0 || !t0) return;
-    if (!b.air) { const a = slope(b.x); b.air = true; b.vx = b.s * Math.cos(a); b.vy = Math.max(0, b.s * Math.sin(a)) + 400; b.av = 0; b.airT = 0; b.spin = 0; b.y += 2; jumps = 1; X.sfx.swap(); }
-    else if (jumps < 2) { b.vy = Math.max(b.vy, 0) + 330; jumps = 2; X.sfx.click(); }
-  };
+  let camZ = 0, speed = 0, px = 0, lane = 0, jy = 0, jvy = 0, t0 = 0, last = 0, lives = LIVES, over = false, score = 0, beers = 0, beerRun = 0;
+  let turbo = 0, slow = 0, hitT = 0, shake = 0, tilt = 0, learn = true, nextTree = 0;
+  const PLAYZ = 980;
   const msg = (t) => { const mm = document.getElementById('fgMsg'); if (mm) { mm.textContent = t; mm.classList.remove('on'); void mm.offsetWidth; mm.classList.add('on'); } };
-  const norm = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
-  const crash = () => {
-    lives -= 1; crashT = 1.1; b.y = Math.max(ground(b.x), Math.min(b.y, ground(b.x) + 10)); b.s = 0; b.vx = 0; b.vy = 0; b.av = 0; b.flips = 0; b.spin = 0;
-    X.sfx.bad(); msg(lives > 0 ? L`Caduto!` : L`Preso!`); run.classList.remove('shake'); void run.offsetWidth; run.classList.add('shake');
-  };
+  const move = (d) => { if (!alive || over || !t0) return; const nl = Math.max(-1, Math.min(1, lane + d)); if (nl !== lane) { lane = nl; X.sfx.click(); } };
+  const jump = () => { if (!alive || over || !t0) return; if (jy <= 0.1) { jvy = 1500; X.sfx.swap(); } };
+  // comandi: tocco a sinistra/centro/destra, oppure scorrimento
+  let sx0 = 0, sy0 = 0, sid = null;
+  sg.addEventListener('pointerdown', (e) => { if (e.target.closest('.mg-top') || document.getElementById('mgIntro')) return; e.preventDefault(); sx0 = e.clientX; sy0 = e.clientY; sid = e.pointerId; });
+  sg.addEventListener('pointerup', (e) => {
+    if (sid !== e.pointerId) return; sid = null;
+    const dx = e.clientX - sx0, dy = e.clientY - sy0;
+    if (Math.abs(dx) > 35 && Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 1 : -1);
+    else if (dy < -35) jump();
+    else { const f = e.clientX / innerWidth; if (f < 0.35) move(-1); else if (f > 0.65) move(1); else jump(); }
+  });
+  const kd = (e) => { if (e.key === 'ArrowLeft') move(-1); else if (e.key === 'ArrowRight') move(1); else if (e.key === ' ' || e.key === 'ArrowUp') { e.preventDefault(); jump(); } };
+  addEventListener('keydown', kd);
   const end = (escaped) => {
-    over = true; removeEventListener('keydown', kd); removeEventListener('keyup', ku);
+    over = true; removeEventListener('keydown', kd);
     if (!escaped) X.sfx.bad();
     const total = Math.round(score + (escaped ? 60 : 0) + (escaped && lives === LIVES ? 40 : 0));
     setTimeout(() => {
@@ -382,145 +366,144 @@ function playFuga() {
         ? (lives === LIVES ? L`Sparito nel bosco senza un graffio… Questo verbale lo scrivo contro ignoti.` : L`Mi è scappato anche stavolta! La prossima volta porto il quad.`)
         : L`Preso! Documenti, libretto e quella birra la sequestro io.`;
       finish('fuga', total, line);
-    }, escaped ? 400 : 1000);
+    }, escaped ? 400 : 1200);
+  };
+  const hit = (k) => {
+    if (turbo > 0) { score += 5; X.sfx.crack(); msg(L`Spazzato!`); return; }
+    if (hitT > 0) return;
+    lives -= 1; hitT = 1.2; speed *= 0.45; shake = 16; X.sfx.bad(); X.sfx.crack();
+    msg(lives > 0 ? (k === 'log' ? L`Tronco! Salta!` : L`Botta!`) : L`Preso!`);
   };
 
-  const step = (dt, el) => {
-    const tb = turbo > 0;
-    if (crashT > 0) { crashT -= dt; if (crashT <= 0) { b.air = false; b.y = ground(b.x); b.ang = slope(b.x); b.s = 40; } return; }
-    if (!b.air) {
-      const a = slope(b.x);
-      let acc = (gas ? ACC * (tb ? 1.7 : 1) : 0) - (brake ? BRK : 0) - G * Math.sin(a) * 0.8 - b.s * 0.35;
-      if (mud > 0) acc -= b.s * 2.2;
-      b.s = Math.max(0, Math.min(tb ? MAXV * 1.4 : MAXV, b.s + acc * dt));
-      const vx = b.s * Math.cos(a), vy = b.s * Math.sin(a);
-      const nx = b.x + vx * dt, ballY = b.y + vy * dt - 0.5 * G * dt * dt;
-      if (ground(nx) < ballY - 1.2 && b.s > 120) {          // il terreno scappa via sotto le ruote: si vola
-        b.air = true; b.vx = vx; b.vy = vy; b.av = 0; b.airT = 0; b.spin = 0; b.x = nx; b.y = ballY;
-      } else { b.x = nx; b.y = ground(nx); b.ang += (a - b.ang) * Math.min(1, dt * 18); }
-    } else {
-      b.vy -= G * dt * (hold && b.vy > 0 ? 0.5 : 1);   // tenendo premuto in salita si vola più lontano
-      b.x += b.vx * dt; b.y += b.vy * dt; b.airT += dt;
-      // in aria la moto si raddrizza da sola verso il terreno sotto
-      const tgt = slope(b.x + b.vx * 0.15);
-      const want = 3.5 * norm(tgt - b.ang) + (b.vy > 0 ? 0.6 : -0.3);
-      b.av += (want - b.av) * Math.min(1, dt * 10); b.av = Math.max(-ROT, Math.min(ROT, b.av));
-      const da = b.av * dt; b.ang += da; b.spin += da;
-      if (Math.abs(b.spin) >= Math.PI * 2) { b.flips += 1; b.spin -= Math.sign(b.spin) * Math.PI * 2; msg(L`GIRO! +25`); score += 25; X.sfx.combo ? X.sfx.combo() : X.sfx.star(); }
-      const gy = ground(b.x);
-      if (b.y <= gy) {
-        const a = slope(b.x), diff = Math.abs(norm(b.ang - a));
-        b.y = gy;
-        if (diff > 1.0) { crash(); return; }
-        b.air = false; b.ang = a; jumps = 0;
-        const along = b.vx * Math.cos(a) + b.vy * Math.sin(a);
-        b.s = Math.max(30, along * (1 - diff * 0.6));
-        const at = b.airT;
-        if (at > 0.35) {
-          const p = Math.round(at * 20);
-          if (diff < 0.18) { score += p + 15; msg(L`Atterraggio perfetto! +${p + 15}`); b.s = Math.min(MAXV * 1.2, b.s + 60); X.sfx.star(); }
-          else { score += p; msg(`+${p}`); X.sfx.swap(); }
-        }
-        b.ang = a;
-      }
-    }
-    // oggetti
+  const update = (dt, el) => {
+    const top = (2600 + el * 45) * (turbo > 0 ? 1.45 : 1) * (slow > 0 ? 0.55 : 1);
+    speed += (top - speed) * Math.min(1, dt * (speed < top ? 1.2 : 3));
+    camZ += speed * dt;
+    px += (lane * LANE - px) * Math.min(1, dt * 12);
+    tilt += ((lane * LANE - px) / LANE * 0.35 - tilt) * Math.min(1, dt * 10);
+    if (jy > 0 || jvy > 0) { jvy -= 4200 * dt; jy = Math.max(0, jy + jvy * dt); if (jy === 0) { jvy = 0; shake = Math.max(shake, 4); } }
+    if (turbo > 0) turbo -= dt; if (slow > 0) slow -= dt; if (hitT > 0) hitT -= dt;
+    spawnUpTo(camZ + DRAW * SEGL, el);
+    const pz = camZ + PLAYZ;
     for (const o of things) {
-      if (o.done || Math.abs(o.x - b.x) > 80) continue;
-      const [w, h] = SZ[o.k], oy = ground(o.x) + o.y;
-      const dx = Math.abs(o.x - b.x), by = b.y + 14;
-      if (o.k === 'beer') {
-        if (dx < 28 && Math.abs(oy + h / 2 - by) < 34) { o.done = true; beers += 1; beerRun += 1; score += 5; X.sfx.pop(); msg('+5 🍺');
-          if (beerRun >= 4) { beerRun = 0; turbo = 3.5; X.sfx.power(); msg(L`TURBO!`); } }
-      } else if (o.k === 'mud') {
-        if (dx < w / 2 && b.y - ground(b.x) < 6) { if (mud <= 0) { X.sfx.splash(); msg(L`Fango!`); } mud = 0.15; }
-      } else if (dx < w / 2 && b.y - oy < h * 0.8) {
-        o.done = true;
-        if (turbo > 0) { o.smash = 1; X.sfx.crack(); msg(L`Spazzato!`); score += 5; continue; }
-        o.smash = 1; X.sfx.crack(); crash(); msg(o.k === 'log' ? L`Tronco! Caduto` : L`Sasso! Caduto`);   // preso in pieno: si cade
-      }
+      if (o.done) continue;
+      if (o.z < pz - 300) { o.done = true; if (o.k === 'log' || o.k === 'rock') { score += 3; if (learn && o.k === 'log') learn = false; } continue; }
+      if (Math.abs(o.z - pz) > 160) continue;
+      const near = o.k === 'log' || Math.abs(o.lane * LANE - px) < LANE * (o.k === 'beer' ? 0.6 : 0.45);
+      if (!near) continue;
+      if (o.k === 'beer') { o.done = true; beers++; beerRun++; score += 5; X.sfx.pop(); msg('+5 🍺'); if (beerRun >= 4) { beerRun = 0; turbo = 4; X.sfx.power(); msg(L`TURBO!`); } }
+      else if (o.k === 'mud') { if (jy < 60) { o.done = true; slow = 0.9; shake = 6; X.sfx.splash(); msg(L`Fango!`); } }
+      else if (jy < (o.k === 'log' ? 140 : 200)) { o.done = true; o.smash = 0.01; hit(o.k); }
     }
-    if (mud > 0) mud -= dt;
-    if (turbo > 0) turbo -= dt;
-    // jeep: sempre più veloce, rallenta un attimo dopo che cadi (così hai una possibilità)
-    jv = 175 + el * 4;
-    jx += jv * dt * (crashT > 0 ? 0.6 : 1);
-    const lead = b.x - jx;
-    if (lead < 60 && crashT <= 0) { lives = 0; msg(L`Preso!`); X.sfx.bad(); }
-    if (b.x - jx > 560) jx = b.x - 560;       // la jeep non resta mai troppo indietro
-    score += b.s * dt * 0.02;
-    if (b.y < -2000) crash();
+    score += speed * dt * 0.0012;
+    shake *= Math.pow(0.02, dt);
   };
 
   const draw = (el) => {
-    const dpr = Math.min(2, devicePixelRatio || 1), W = run.clientWidth, H = run.clientHeight;
-    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
-    const S = Math.min(H / 520, W / 420) * dpr;   // scala del mondo
-    const vw = cv.width / S, vh = cv.height / S;
-    cam.x = b.x - vw * 0.24;   // si vede più strada davanti
-    const ty = b.y + vh * 0.2; cam.y += (ty - cam.y) * 0.08;
-    const sx = (x) => (x - cam.x) * S, sy = (y) => cv.height * 0.5 - (y - cam.y) * S;
-    // cielo + sfondo con parallasse
-    const bg = img.mg_fuga_loop;
-    cx.fillStyle = '#8fd3ff'; cx.fillRect(0, 0, cv.width, cv.height);
-    if (bg.complete && bg.naturalWidth) {
-      // solo la parte alta dello sfondo (cielo, alberi, colline): la stradina disegnata in basso la copre il terreno vero
-      const sh0 = bg.naturalHeight * 0.72, bh = cv.height * 0.9, bw = bh * bg.naturalWidth / sh0, off = -((cam.x * S * 0.2) % bw);
-      for (let x = off - bw; x < cv.width; x += bw) cx.drawImage(bg, 0, 0, bg.naturalWidth, sh0, x, 0, bw, bh);
-      cx.fillStyle = '#3f6f2c'; cx.fillRect(0, bh - 2, cv.width, cv.height - bh + 2);
+    const dpr = Math.min(2, devicePixelRatio || 1), W0 = run.clientWidth, H0 = run.clientHeight;
+    if (cv.width !== Math.round(W0 * dpr) || cv.height !== Math.round(H0 * dpr)) { cv.width = Math.round(W0 * dpr); cv.height = Math.round(H0 * dpr); }
+    const W = cv.width, H = cv.height, HOR = H * 0.4;
+    const shx = (Math.random() - 0.5) * shake * dpr, shy = (Math.random() - 0.5) * shake * dpr;
+    cx.save(); cx.translate(shx, shy);
+    // sfondo: cielo e bosco in fondo, scorre un po' nelle curve
+    const bg = img.fg_bg; const s0 = seg(camZ + PLAYZ);
+    cx.fillStyle = '#8fd3ff'; cx.fillRect(-20, -20, W + 40, H + 40);
+    bgOff -= s0.curve * speed * 0.000004 * W;
+    if (ok(bg)) { const bh = HOR * 1.25, bw = bh * bg.naturalWidth / (bg.naturalHeight * 0.55); const off = (bgOff % bw + bw) % bw; for (let x = off - bw; x < W; x += bw) cx.drawImage(bg, 0, 0, bg.naturalWidth, bg.naturalHeight * 0.55, x, HOR - bh + 6 * dpr, bw, bh); }
+    // strada dal più vicino al più lontano, ritagliando dietro i dossi
+    const baseI = Math.floor(camZ / SEGL), camY = hAt(camZ + PLAYZ) + CAMH;
+    let x = 0, dx = 0, maxY = H;
+    const pts = [];
+    const pOff = camZ % SEGL;
+    for (let n = 0; n < DRAW; n++) {
+      const sgm = seg((baseI + n) * SEGL);
+      const z = n * SEGL - pOff;
+      if (z < 30) { x += dx; dx += sgm.curve; continue; }
+      const sc = D / (z / 1000) / 1000;
+      const X0 = W / 2 + sc * (x - px * 0.6) * W / 2;
+      const Y0 = HOR + sc * (camY - sgm.y) * H / 2;
+      const RW = sc * ROADW * W / 2;
+      pts.push({ X: X0, Y: Y0, RW, sc, n, z, clip: maxY });
+      if (Y0 < maxY) maxY = Y0;
+      x += dx; dx += sgm.curve;
     }
-    // terreno
-    const x0 = cam.x - 20, x1 = cam.x + vw + 20;
-    gen(x1 + 400); place(x1 + 400);
-    cx.beginPath(); cx.moveTo(sx(x0), cv.height);
-    for (let x = x0; x <= x1; x += 6) cx.lineTo(sx(x), sy(ground(x)));
-    cx.lineTo(sx(x1), cv.height); cx.closePath();
-    const gr = cx.createLinearGradient(0, 0, 0, cv.height); gr.addColorStop(0, '#a5743f'); gr.addColorStop(1, '#5e3b1c');
-    cx.fillStyle = gr; cx.fill();
-    cx.beginPath(); for (let x = x0; x <= x1; x += 6) { const X2 = sx(x), Y2 = sy(ground(x)); x === x0 ? cx.moveTo(X2, Y2) : cx.lineTo(X2, Y2); }
-    cx.lineWidth = 7 * S; cx.strokeStyle = '#4f8f3a'; cx.stroke(); cx.lineWidth = 2 * S; cx.strokeStyle = '#2f5d22'; cx.stroke();
-    // oggetti
-    for (const o of things) {
-      if (o.x < x0 - 120 || o.x > x1 + 120) continue;
-      if (o.done && !o.smash) continue;
-      const [w, h] = SZ[o.k], im = img[o.im]; if (!im.complete) continue;
-      const gy = ground(o.x) + o.y - (o.k === 'mud' ? 8 : 0);
-      cx.save(); cx.translate(sx(o.x), sy(gy));
-      if (o.smash) { o.smash += 0.05; cx.translate(o.smash * 60 * S, -o.smash * 80 * S); cx.rotate(o.smash * 4); cx.globalAlpha = Math.max(0, 1.6 - o.smash); if (o.smash > 1.6) { o.smash = 0; } }
-      else if (o.k !== 'beer' && o.k !== 'mud') cx.rotate(-slope(o.x));
-      if (o.k === 'beer') { cx.shadowColor = '#ffd34d'; cx.shadowBlur = 12 * S; cx.translate(0, -Math.sin(el * 5 + o.x) * 3 * S); }
-      cx.drawImage(im, -w / 2 * S, -h * S, w * S, h * S); cx.restore();
+    for (let i = pts.length - 1; i > 0; i--) {
+      const a = pts[i], b2 = pts[i - 1];
+      if (b2.Y <= a.Y) continue;    // nascosto da un dosso
+      const stripe = Math.floor((baseI + a.n) / 3) % 2;
+      cx.fillStyle = stripe ? '#5aa53c' : '#4f9634'; cx.fillRect(0, a.Y, W, b2.Y - a.Y + 1);
+      const quad = (w1, w2, col) => { cx.fillStyle = col; cx.beginPath(); cx.moveTo(a.X - w1, a.Y); cx.lineTo(a.X + w1, a.Y); cx.lineTo(b2.X + w2, b2.Y); cx.lineTo(b2.X - w2, b2.Y); cx.closePath(); cx.fill(); };
+      quad(a.RW * 1.12, b2.RW * 1.12, stripe ? '#7a5a2e' : '#6a4c24');
+      quad(a.RW, b2.RW, stripe ? '#c59858' : '#be9052');
+      if (stripe) for (const f of [-1 / 3, 1 / 3]) { cx.fillStyle = 'rgba(120,85,45,.55)'; cx.beginPath(); const w1 = a.RW * 0.025, w2 = b2.RW * 0.025; cx.moveTo(a.X + a.RW * f * 2 - w1, a.Y); cx.lineTo(a.X + a.RW * f * 2 + w1, a.Y); cx.lineTo(b2.X + b2.RW * f * 2 + w2, b2.Y); cx.lineTo(b2.X + b2.RW * f * 2 - w2, b2.Y); cx.fill(); }
     }
-    // jeep
-    const jm = img.mg_jeep;
-    if (jm.complete) { const jw = 110, jh = 66, ja = slope(jx); cx.save(); cx.translate(sx(jx), sy(ground(jx))); cx.rotate(-ja); cx.drawImage(jm, -jw * 0.5 * S, (-jh + 6 + Math.abs(Math.sin(el * 12)) * -2) * S, jw * S, jh * S); cx.restore(); }
-    // moto
-    const mm = img.fx_moto;
-    if (mm.complete) {
-      const ms = 88;
-      cx.save(); cx.translate(sx(b.x), sy(b.y)); cx.rotate(-b.ang + (crashT > 0 ? (1.1 - crashT) * 3 : 0));
-      if (turbo > 0) { cx.shadowColor = '#ff8a00'; cx.shadowBlur = 16 * S; }
-      if (crashT > 0) cx.globalAlpha = 0.7;
-      cx.drawImage(mm, -ms * 0.55 * S, -ms * 0.86 * S, ms * S, ms * S); cx.restore();
+    // sprite (alberi + oggetti) dal più lontano al più vicino
+    const sprites = [];
+    const at = (z) => { const i = Math.floor((z - camZ + pOff) / SEGL); return pts.find((q) => q.n === i); };
+    treesUpTo(camZ + DRAW * SEGL);
+    while (nextTree < trees.length && trees[nextTree].z < camZ - 500) nextTree++;
+    for (let i = nextTree; i < trees.length && trees[i].z < camZ + DRAW * SEGL; i++) { const t = trees[i]; sprites.push({ z: t.z, k: 'tree', xw: t.side * t.off * ROADW }); }
+    for (const o of things) { if ((o.done && !o.smash) || o.z < camZ + 100 || o.z > camZ + DRAW * SEGL) continue; sprites.push({ z: o.z, k: o.k, xw: o.lane * LANE * (o.k === 'log' ? 0 : 1), o }); }
+    sprites.sort((a, b2) => b2.z - a.z);
+    for (const s of sprites) {
+      const p = at(s.z); if (!p) continue;
+      const im = s.k === 'tree' ? img.fg_tree : s.k === 'rock' ? img[s.o.im] : s.k === 'log' ? img.mg_tronco : s.k === 'mud' ? img.mg_fango : img.t0_birra;
+      if (!ok(im)) continue;
+      const [ww, hh] = SPR[s.k];
+      const w = p.sc * ww * W / 2, h = s.k === 'tree' ? w * im.naturalHeight / im.naturalWidth : p.sc * hh * W / 2;
+      let X2 = p.X + p.sc * s.xw * W / 2, Y2 = p.Y;
+      if (s.k === 'beer') Y2 -= p.sc * 250 * W / 2 + Math.sin(el * 6 + s.z) * 4 * dpr;
+      if (Y2 - h > p.clip && s.k !== 'tree') continue;
+      cx.save();
+      if (s.o && s.o.smash) { s.o.smash += 0.04; cx.globalAlpha = Math.max(0, 1 - s.o.smash); X2 += s.o.smash * 200 * (s.o.lane || 1); Y2 -= s.o.smash * 160; if (s.o.smash > 1) s.o.smash = 0; }
+      if (s.k === 'beer') { cx.shadowColor = '#ffd34d'; cx.shadowBlur = 14 * dpr; }
+      cx.drawImage(im, X2 - w / 2, Y2 - h, w, h);
+      cx.restore();
     }
-    // freccia: quanto è vicina la jeep
-    const lead = b.x - jx;
-    if (sx(jx) < 0) { cx.fillStyle = lead < 250 ? '#ff3b30' : '#ffd000'; cx.font = `bold ${18 * S}px sans-serif`; cx.fillText('◀ 🚙 ' + Math.round(lead / 10) + 'm', 8 * S, 60 * S); }
+    // la jeep alle spalle: più botte prendi, più è vicina e grande
+    const jm = img.fg_jeepf;
+    if (ok(jm)) {
+      const near = (LIVES - lives) / LIVES + (over && lives <= 0 ? 0.3 : 0);
+      const jw = W * (0.34 + near * 0.35), jh = jw * jm.naturalHeight / jm.naturalWidth;
+      const jyy = H - jh * (0.3 + near * 0.45) + Math.abs(Math.sin(el * 13)) * 3 * dpr;
+      cx.save(); cx.globalAlpha = 0.97; cx.drawImage(jm, W * 0.5 - jw / 2 - px / LANE * W * 0.05 + Math.sin(el * 1.3) * W * 0.12, jyy, jw, jh); cx.restore();
+    }
+    // la moto, vista da dietro
+    const rm = img.fg_rider;
+    if (ok(rm)) {
+      const rw = W * 0.25, rh = rw * rm.naturalHeight / rm.naturalWidth;
+      const pp = pts.find((q) => q.z >= PLAYZ - SEGL) || pts[0];
+      const baseY = (pp ? pp.Y : H * 0.86) + rh * 0.04;
+      const rx = pp ? pp.X + pp.sc * px * W / 2 : W / 2;
+      const bob = jy > 0 ? 0 : Math.sin(el * 30) * 2 * dpr;
+      // ombra
+      cx.fillStyle = 'rgba(0,0,0,.28)'; cx.beginPath(); cx.ellipse(rx, baseY - 4 * dpr, rw * 0.22 * (1 - Math.min(0.5, jy / 600)), rw * 0.05, 0, 0, 7); cx.fill();
+      const lift = pp ? jy * pp.sc * H / 2 : 0;
+      cx.save(); cx.translate(rx, baseY - lift + bob); cx.rotate(tilt);
+      if (turbo > 0) { cx.shadowColor = '#ff8a00'; cx.shadowBlur = 24 * dpr; }
+      if (hitT > 0 && Math.floor(el * 14) % 2) cx.globalAlpha = 0.45;
+      cx.drawImage(rm, -rw / 2, -rh, rw, rh); cx.restore();
+      // polvere dalla ruota
+      if (jy <= 0 && Math.random() < 0.7) dust.push({ x: rx + (Math.random() - 0.5) * rw * 0.2, y: baseY - 6 * dpr, vx: (Math.random() - 0.5) * 2, vy: -Math.random() * 1.5, t: 0, col: slow > 0 ? '90,58,26' : '216,185,138' });
+    }
+    for (let i = dust.length - 1; i >= 0; i--) { const d = dust[i]; d.t += 1 / 40; if (d.t > 1) { dust.splice(i, 1); continue; } d.x += d.vx * dpr; d.y += (d.vy + 2.5) * dpr; cx.fillStyle = `rgba(${d.col},${(1 - d.t) * 0.55})`; cx.beginPath(); cx.arc(d.x, d.y, (5 + d.t * 18) * dpr, 0, 7); cx.fill(); }
+    if (turbo > 0) { cx.strokeStyle = 'rgba(255,255,255,.6)'; cx.lineWidth = 3 * dpr; cx.beginPath(); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + el; const r0 = W * 0.25 + ((el * 2 + i * 0.37) % 1) * W * 0.5; cx.moveTo(W / 2 + Math.cos(a) * r0, HOR + Math.sin(a) * r0 * 0.6); cx.lineTo(W / 2 + Math.cos(a) * (r0 + 50 * dpr), HOR + Math.sin(a) * (r0 + 50 * dpr) * 0.6); } cx.stroke(); }
+    cx.restore();
   };
+  let bgOff = 0; const dust = [];
 
   const tick = (t) => {
-    if (!alive || !document.getElementById('fgCv')) { stop(); removeEventListener('keydown', kd); removeEventListener('keyup', ku); return; }
+    if (!alive || !document.getElementById('fgCv')) { stop(); removeEventListener('keydown', kd); return; }
     if (!t0) t0 = t;
     const dt = last ? Math.min(0.05, (t - last) / 1000) : 0; last = t;
-    if (over) { draw((t - t0) / 1000); raf = requestAnimationFrame(tick); return; }
     const el = (t - t0) / 1000;
-    const n = Math.ceil(dt / (1 / 120));
-    for (let i = 0; i < n; i++) step(dt / n, el);
-    if (learn && el > 9) learn = false;
-    if (learn) { const nx = things.find((o) => !o.done && (o.k === 'rock' || o.k === 'log') && o.x > b.x && o.x - b.x < b.s * 0.45); hint(nx && !b.air ? L`SALTA ORA! Tocca!` : L`Tocca per saltare sassi e tronchi`, !!(nx && !b.air)); }
-    else hint('');
+    if (!over) update(dt, el);
     draw(el);
-    turboBar.style.width = turbo > 0 ? Math.max(0, turbo / 3.5 * 100) + '%' : '0';
+    if (over) { raf = requestAnimationFrame(tick); return; }
+    if (learn) { const nx = things.find((o) => !o.done && o.z > camZ + PLAYZ && o.z < camZ + PLAYZ + speed * 0.6 && (o.k === 'log' || (o.k !== 'beer' && Math.abs(o.lane * LANE - px) < LANE * 0.55))); hint(nx ? (nx.k === 'log' ? L`TRONCO! Tocca al centro per SALTARE` : L`Ostacolo! Cambia corsia`) : L`Sinistra / destra per schivare, centro per saltare`, !!nx); }
+    else hint('');
+    if (el > 14) learn = false;
+    turboBar.style.width = turbo > 0 ? Math.max(0, turbo / 4 * 100) + '%' : '0';
     const left = Math.max(0, DUR - el);
     document.getElementById('fgTime').textContent = '⏱ ' + Math.ceil(left) + 's';
     document.getElementById('fgLife').textContent = '⛑️'.repeat(Math.max(0, lives)) + '✖️'.repeat(LIVES - Math.max(0, lives));

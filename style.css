@@ -1529,3 +1529,6 @@ details.sf-how summary{font-weight:800;cursor:pointer;text-align:center}
 .shit .rkav.hat { margin: 14px 0 0; }
 .hati { display: block; width: 30px; height: 30px; background: center/contain no-repeat; }
 .pilotprev .rkav.hat { margin-top: 30px; }
+.fg3 canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.fg3 .fg-ctl{position:absolute;left:0;right:0;bottom:8px;display:flex;justify-content:space-between;padding:0 10px;pointer-events:none;z-index:5}
+.fg3 .fg-ctl span{font:400 22px var(--fd);color:#fff;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;opacity:.75}

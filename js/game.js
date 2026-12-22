@@ -159,8 +159,26 @@ function voice(who, idx = -1, minGap = 0) {
     AU.duck(1.8);
   } catch { /* niente */ }
 }
-function say(who, text, btn = L`Ok!`, vIdx = -1) {
-  voice(who, vIdx);
+// frasi registrate apposta per una scena (file v_<nome>.mp3): la voce dice quello che c'è scritto
+const LINE_VOICES = ['help_miti', 'help_renard', 'help_costa', 'help_svetlana', 'combo_costa',
+  'win_gabbah', 'win_miti', 'win_mirco', 'win_costa', 'win_purcello', 'win_svetlana',
+  'gift_gabbah', 'gift_miti', 'gift_mirco', 'gift_costa', 'gift_purcello', 'gift_svetlana', 'gift_renard'];
+function lineVoice(name, minGap = 0) {
+  if (!save.voice || !save.sfx || !LINE_VOICES.includes(name)) return;
+  const now = performance.now();
+  if (now - lastVoice < minGap) return;
+  lastVoice = now;
+  const src = (window.__V && window.__V['v_' + name]) || `audio/v_${name}.mp3`;
+  try {
+    if (vAudio) vAudio.pause();
+    vAudio = new Audio(src);
+    vAudio.play().catch(() => {});
+    AU.duck(3);
+  } catch { /* niente */ }
+}
+// vIdx: numero della battuta generica, nome di una frase registrata per la scena, oppure null = solo testo
+function say(who, text, btn = L`Ok!`, vIdx = null) {
+  if (typeof vIdx === 'string') lineVoice(vIdx); else if (vIdx !== null) voice(who, vIdx);
   return new Promise((res) => showCard(`${speakerHTML(who, text)}<div class="row"><button id="cOk" class="btn btn-play">${btn}</button></div>`,
     { cOk: () => { hideCard(); res(); } }));
 }
@@ -298,7 +316,7 @@ function openBuilt(b) {
   if (gold && save.gold[b.id] !== dayKey()) {   // regalo del giorno dell'edificio dorato
     const { pw, coins } = takeGift(b);
     persist(); sfx.win(); renderHome();
-    say(b.who, L`Ecco il regalo di oggi dal mio edificio d'oro: <b>${pw ? { mH: L`una Moto`, bomb: L`una Tanica`, hammer: L`un Martello` }[pw] : coins + ' ' + IC_C}</b>!`, L`Grazie!`);
+    say(b.who, L`Ecco il regalo di oggi dal mio edificio d'oro: <b>${pw ? { mH: L`una Moto`, bomb: L`una Tanica`, hammer: L`un Martello` }[pw] : coins + ' ' + IC_C}</b>!`, L`Grazie!`, 'gift_' + b.who);
     return;
   }
   showCard(`${speakerHTML(b.who, b.text)}${gold ? `<p class="small">${L`✨ Edificio d'oro: torna domani per il prossimo regalo.`}</p>` : `<p class="small">${L`Rendilo <b>d'oro</b>: brilla sulla mappa e ogni giorno ti fa un regalo (monete o potenziamenti).`}</p>`}
@@ -631,7 +649,7 @@ function startTrailRider(map, trail) {
   el.className = 'trailrider';
   el.innerHTML = '<i></i>';
   const spr = el.firstChild;
-  el.onclick = (e) => { e.stopPropagation(); sfx.moto(); say('miti', L`Sono io che faccio il giro del Campo Base per riprendere i lavori con la GoPro! Più edifici costruisci, più è bello il giro.`, L`Vai Miti!`); };
+  el.onclick = (e) => { e.stopPropagation(); sfx.moto(); say('miti', L`Sono io che faccio il giro del Campo Base per riprendere i lavori con la GoPro! Più edifici costruisci, più è bello il giro.`, L`Vai Miti!`, 0); };
   map.appendChild(el);
   const T = smoothTrail(trail);
   const idx = (d) => { let lo = 0, hi = T.D.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (T.D[m] <= d) lo = m; else hi = m; } return lo; };
@@ -721,7 +739,7 @@ function lockedInfo(b) {
   const idx = BUILDINGS.indexOf(b);
   const before = BUILDINGS.slice(0, idx).reduce((s, x) => s + (STEPS - stepsOf(x)) * stepCost(x), 0);
   const nb = nextBuilding();
-  say('gabbah', L`<b>${b.name}</b> arriva più avanti. Prima finiamo <b>${nb.name}</b>: servono ancora <b>${before} ${IC_S}</b> prima di arrivarci.`, L`Ok`);
+  say('gabbah', L`<b>${b.name}</b> arriva più avanti. Prima finiamo <b>${nb.name}</b>: servono ancora <b>${before} ${IC_S}</b> prima di arrivarci.`, L`Ok`, 1);
 }
 
 async function tryBuild() {
@@ -821,7 +839,7 @@ async function tryBuild() {
       ban.innerHTML = L`<small>COSTRUITO!</small><b>${nb.name}</b>`; app.appendChild(ban);
       setTimeout(() => ban.remove(), 2400);
     }, 380);
-    voice(who, 1, 4000);
+    voice(who, 2, 4000);   // esultanza: l'edificio è finito
     // premio in monete che volano al contatore
     const PRIZE = 40;
     save.coins += PRIZE; persist();
@@ -1554,7 +1572,7 @@ async function surpriseHelper() {
   const d = document.createElement('div'); d.className = 'helper';
   d.innerHTML = `<i style="background-image:${I(c.img)}"></i><span>${h.txt}</span>`;
   app.appendChild(d); setTimeout(() => d.remove(), 2600);
-  voice(h.who, 0, 4000); sfx.power && sfx.power();
+  lineVoice('help_' + h.who, 1500); sfx.power && sfx.power();
   await sleep(700);
   placeStartPowers([h.pw]);
   await sleep(900);
@@ -2259,7 +2277,7 @@ async function comboPowers(ta, tb, at, ka, kb) {
   if (!G.hl || G.hl.score < 100) G.hl = { score: 100, title: nm, grid: hlSnap, cells: [...(res.convert ? res.convert.cells : res.cells)], r, c };
   const who = COMBO_WHO(keyName);
   cutIn(who, nm, comboDesc(keyName));
-  voice(who, 2, 5000);
+  if (who === 'costa') lineVoice('combo_costa', 5000); else voice(who, 2, 5000);
   const [cx, cy] = cellCenter(r, c);
   const droneCarry = res.cells.droneTarget !== undefined && keyName !== 'drone+drone';   // drone+moto/tanica: la zona si vede dopo il volo
   const endZone = await showZone(res.convert ? res.convert.cells : droneCarry ? [key(r, c)] : res.cells, r, c);
@@ -2465,7 +2483,7 @@ async function winLevel() {
   const stars = ratio >= 0.5 ? 3 : ratio >= 0.25 ? 2 : 1;   // 28/11: 3 stelle solo avanzando metà delle mosse (prima bastava il 35%)
   if (G.boss) {
     $('#bossFace').classList.add('beaten');
-    await say(ZONES[lvZone(n)].boss, pick([L`Va bene, passate. Ma ho preso la targa!`, L`Per oggi niente multa. Ma vi tengo d'occhio, eh.`, L`Il fischietto è scarico... Passate, va.`]), L`Arrivederci!`, 2);
+    await say(ZONES[lvZone(n)].boss, pick([L`Va bene, passate. Ma ho preso la targa!`, L`Va bene, passate. Ma vi tengo d'occhio, eh.`, L`Va bene, passate. Tanto il fischietto è scarico.`]), L`Arrivederci!`, 2);
   } else { skipBtn(); FX.banner(L`Livello superato!`, '', '#ffd34d'); FX.flash(.3); await sleep(1100); }
   // bonus mosse avanzate: moto che partono a caso
   const b = G.board;
@@ -2539,7 +2557,7 @@ async function winLevel() {
     return `<div class="girochest"><i style="background-image:${I('o_forziere')}"></i><div><b>${L`Forziere del Giro!`}</b><br>+${coins} ${IC_C} · +1 ${p.name}</div></div>`;
   })() : '';
   const [who, line] = pick(WIN_LINES);
-  setTimeout(() => voice(who, 2), 900);
+  if (!first) setTimeout(() => lineVoice('win_' + who), 900); else setTimeout(() => voice(who, 2), 900);
   const gainTxt = (gain ? `<b>+${gain} ${gain > 1 ? L`stelle` : L`stella`}</b>` : (first ? '' : L`Nessuna stella nuova`)) + (hardBonus ? ` <b class="hbonus">+${hardBonus} ${IC_S} ${L`bonus difficile`}</b>` : '');
   showCard(L`<h2 class="wintitle">${pick(WIN_TITLES)}</h2>
     <div class="stars3 fill">${[1, 2, 3].map((k) => `<i class="ic ic-star slot" data-k="${k}"></i>`).join('')}</div>
@@ -3357,7 +3375,7 @@ async function openLevel(num) {
   if (n >= save.level && MINI.miniReady()) { MINI.openMiniStage(); return; }   // tappa obbligata ogni 5 livelli
   if (n > MAX_LEVEL && !save.story.endless) {   // prima volta nel Giro infinito
     save.story.endless = 1; persist();
-    await say('gabbah', L`Il regno è finito... ma un giro easy non finisce mai! Benvenuti nel <b>Giro infinito</b>: livelli senza fine, uno scenario diverso ogni volta.`);
+    await say('gabbah', L`Il regno è finito... ma un giro easy non finisce mai! Benvenuti nel <b>Giro infinito</b>: livelli senza fine, uno scenario diverso ogni volta.`, undefined, 0);
     await say('purcello', L`Ogni 10 livelli c'è il <b>forziere del Giro</b>: monete e aiuti. E più vai avanti, più la Forestale si fa cattiva.`);
   }
   if (unlockedBuddies(save.level).some((b) => !(save.buddySeen || []).includes(b.id))) await announceBuddies();

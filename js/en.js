@@ -1812,9 +1812,9 @@ export default {
 "scambia due potenziamenti tra loro": "swap two power-ups with each other",
 "Ostacolo! Cambia corsia": "Obstacle! Change lane",
 "SALTA": "JUMP",
-"Scappa nel bosco! Tocca a <span class=\"g\">SINISTRA</span> o a <span class=\"g\">DESTRA</span> per cambiare corsia, tocca al <span class=\"g\">CENTRO</span> per saltare. Quando arriva un tronco salti toccando dove vuoi.<small>Sassi e tronchi = botta · fango = rallenti · 4 birre = turbo · resisti 45 secondi</small>": "Escape into the woods! Tap <span class=\"g\">LEFT</span> or <span class=\"g\">RIGHT</span> to change lane, tap the <span class=\"g\">CENTER</span> to jump. When a log comes, tap anywhere to jump.<small>Rocks and logs = crash · mud = slow down · 4 beers = turbo · survive 45 seconds</small>",
+"Scappa nel bosco! Tocca a <span class=\"g\">SINISTRA</span> o a <span class=\"g\">DESTRA</span> per cambiare corsia, tocca al <span class=\"g\">CENTRO</span> per saltare i tronchi.<small>Sassi e tronchi = botta · fango = rallenti · 4 birre = turbo · resisti 45 secondi</small>": "Escape into the woods! Tap <span class=\"g\">LEFT</span> or <span class=\"g\">RIGHT</span> to change lane, tap the <span class=\"g\">CENTER</span> to jump logs.<small>Rocks and logs = crash · mud = slow down · 4 beers = turbo · survive 45 seconds</small>",
 "Sinistra / destra per schivare, centro per saltare": "Left / right to dodge, center to jump",
-"TRONCO! Tocca per SALTARE": "LOG! Tap to JUMP",
+"TRONCO! Tocca al centro per SALTARE": "LOG! Tap the center to JUMP",
 "Tronco! Salta!": "Log! Jump!",
 "Scappa nel bosco con la jeep alle spalle: tocca a <b>sinistra</b> o a <b>destra</b> per cambiare corsia, al <b>centro</b> per saltare i tronchi. Resisti <b>45 secondi</b>.": "Escape into the woods with the jeep behind you: tap <b>left</b> or <b>right</b> to change lane, the <b>center</b> to jump logs. Survive <b>45 seconds</b>.",
 };

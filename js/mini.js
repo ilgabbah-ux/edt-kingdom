@@ -292,7 +292,7 @@ function playFuga() {
     hud: `<span id="fgTime">⏱ ${DUR}s</span><span id="fgLife">${'⛑️'.repeat(LIVES)}</span><span id="fgGap">🍺 0/4</span><span id="fgScore">0</span>`,
     scene: `<div class="fuga-run fg3" id="fgRun"><canvas id="fgCv"></canvas><b class="fg-msg" id="fgMsg"></b><i class="fg-turbo" id="fgTurbo"></i><b class="fg-kmh" id="fgKmh"></b>
       <div class="fg-ctl"><span>◀</span><span>${L`SALTA`}</span><span>▶</span></div></div>`,
-    intro: L`Scappa nel bosco! Tocca a <span class="g">SINISTRA</span> o a <span class="g">DESTRA</span> per cambiare corsia, tocca al <span class="g">CENTRO</span> per saltare. Quando arriva un tronco salti toccando dove vuoi.<small>Sassi e tronchi = botta · fango = rallenti · 4 birre = turbo · resisti 45 secondi</small>`,
+    intro: L`Scappa nel bosco! Tocca a <span class="g">SINISTRA</span> o a <span class="g">DESTRA</span> per cambiare corsia, tocca al <span class="g">CENTRO</span> per saltare i tronchi.<small>Sassi e tronchi = botta · fango = rallenti · 4 birre = turbo · resisti 45 secondi</small>`,
     demo: `<i class="dm-moto" style="background-image:${X.I('fx_moto')}"></i><i class="dm-rock" style="background-image:${X.I('o_sasso1')}"></i>`,
     onGo: () => { raf = requestAnimationFrame(tick); },
   });
@@ -352,9 +352,8 @@ function playFuga() {
   let turbo = 0, slow = 0, hitT = 0, shake = 0, tilt = 0, learn = true, nextTree = 0;
   const PLAYZ = 980;
   const msg = (t) => { const mm = document.getElementById('fgMsg'); if (mm) { mm.textContent = t; mm.classList.remove('on'); void mm.offsetWidth; mm.classList.add('on'); } };
-  const move = (d) => { if (!alive || over || !t0) return; if (logNear()) { jump(); return; } const nl = Math.max(-1, Math.min(1, lane + d)); if (nl !== lane) { lane = nl; X.sfx.click(); } };
+  const move = (d) => { if (!alive || over || !t0) return; const nl = Math.max(-1, Math.min(1, lane + d)); if (nl !== lane) { lane = nl; X.sfx.click(); } };
   const jump = () => { if (!alive || over || !t0) return; if (jy <= 0.1) { jvy = 1750; jy = 45; X.sfx.swap(); } else wantJump = 0.3; };   // stacca subito da terra; se sei ancora in aria salta appena atterri
-  const logNear = () => things.some((o) => !o.done && o.k === 'log' && o.z > camZ + PLAYZ - 160 && o.z < camZ + PLAYZ + speed * 0.75);
   // comandi: tocco a sinistra/centro/destra
   let wantJump = 0;
   // 22/12: si reagisce appena il dito tocca (prima solo quando lo alzavi: i salti partivano tardi)
@@ -535,7 +534,7 @@ function playFuga() {
     if (r3) { try { r3.render({ camZ, PLAYZ, px, jy, tilt, speed, things, lives, LIVES, over, turbo, slow, hitT, shake, el }); } catch (err) { console.warn('fuga3d', err); r3.dispose(); r3 = null; cv.style.display = ''; } } else draw(el);
     if (over) { raf = requestAnimationFrame(tick); return; }
     if (!learn && el > 8 && !ctlOff) { ctlOff = true; const ce = sg.querySelector('.fg-ctl'); if (ce) ce.style.opacity = '0'; hint('', false); }
-    if (learn) { const nx = things.filter((o) => !o.done && o.z > camZ + PLAYZ && o.z < camZ + PLAYZ + speed * 0.6 && (o.k === 'log' || (o.k !== 'beer' && Math.abs(o.lane * LANE - px) < LANE * 0.55))).sort((a, b2) => a.z - b2.z)[0]; hint(nx ? (nx.k === 'log' ? L`TRONCO! Tocca per SALTARE` : L`Ostacolo! Cambia corsia`) : L`Sinistra / destra per schivare, centro per saltare`, !!nx); }
+    if (learn) { const nx = things.filter((o) => !o.done && o.z > camZ + PLAYZ && o.z < camZ + PLAYZ + speed * 0.6 && (o.k === 'log' || (o.k !== 'beer' && Math.abs(o.lane * LANE - px) < LANE * 0.55))).sort((a, b2) => a.z - b2.z)[0]; hint(nx ? (nx.k === 'log' ? L`TRONCO! Tocca al centro per SALTARE` : L`Ostacolo! Cambia corsia`) : L`Sinistra / destra per schivare, centro per saltare`, !!nx); }
     else hint('');
     if (el > 14) learn = false;
     turboBar.style.width = turbo > 0 ? Math.max(0, turbo / 4 * 100) + '%' : '0';

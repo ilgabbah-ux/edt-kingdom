@@ -5,7 +5,7 @@ import {
   WebGLRenderer, Scene, PerspectiveCamera, Color, Fog, HemisphereLight, DirectionalLight, Group, Mesh,
   BoxGeometry, CylinderGeometry, SphereGeometry, IcosahedronGeometry, ConeGeometry, PlaneGeometry, CircleGeometry, TorusGeometry,
   BufferGeometry, BufferAttribute, MeshLambertMaterial, MeshBasicMaterial, CanvasTexture, RepeatWrapping, SRGBColorSpace,
-  Sprite, SpriteMaterial, BackSide, CapsuleGeometry, Matrix4,
+  Sprite, SpriteMaterial, BackSide, CapsuleGeometry, Matrix4, InstancedMesh, Object3D,
 } from 'three';
 
 const S = 0.005;                 // 1 unità del gioco = 5 mm: corsia 3,3 m, strada 10 m
@@ -207,6 +207,11 @@ function build() {
   // alberi
   const trees = [];
   for (let i = 0; i < 140; i++) { const t = makeTree(i); scene.add(t); trees.push({ o: t, m: 0, side: 1, off: 0 }); }
+  const NP = 70, posts = new InstancedMesh(merge([P(new CylinderGeometry(0.09, 0.11, 1.1, 8), 0x7a5230, 0, 0.55, 0), P(new ConeGeometry(0.1, 0.16, 8), 0x8a6240, 0, 1.18, 0), P(new BoxGeometry(0.05, 0.12, 0.3), 0xf2f2f2, 0, 0.85, 0)]), VC, NP);
+  posts.frustumCulled = false; scene.add(posts);
+  const NT = 160, tufts = new InstancedMesh(merge([0, 1, 2, 3, 4].map((i) => P(new ConeGeometry(0.05, rnd(0.35, 0.6), 4), i % 2 ? 0x4f9e3a : 0x6db44a, rnd(-0.15, 0.15), 0.2, rnd(-0.15, 0.15), rnd(-0.3, 0.3), 0, rnd(-0.3, 0.3))).concat([P(new SphereGeometry(0.12, 8, 6), 0x8d8478, 0.35, 0.04, 0, 0, 0, 0, 1, 0.6, 1)])), VC, NT);
+  tufts.frustumCulled = false; scene.add(tufts);
+  const tuftSeed = Array.from({ length: NT }, () => [Math.random() < 0.5 ? -1 : 1, rnd(0.2, 1.6), rnd(0.7, 1.4), rnd(0, 6)]);
   const bike = makeBike(); scene.add(bike.g); scene.add(bike.shadow);
   const jeep = makeJeep(); scene.add(jeep.g);
   // oggetti
@@ -229,7 +234,7 @@ function build() {
   for (let i = 0; i < 26; i++) { const s = new Sprite(new SpriteMaterial({ map: pt, color: 0xd8b98a, transparent: true, opacity: 0, depthWrite: false })); s.visible = false; scene.add(s); dust.push({ s, t: 1 }); }
   const cam = new PerspectiveCamera(68, 1, 0.1, 600);
   const mir = new PerspectiveCamera(28, 2.3, 1.2, 60);
-  return { renderer, scene, sky, clouds, hills, ground, gt, road, verge, dt, trees, bike, jeep, make, dust, cam, mir, sun, meshes: new Map(), last: 0, camX: 0, frame: null };
+  return { posts, NP, tufts, NT, tuftSeed, tmp: new Object3D(), renderer, scene, sky, clouds, hills, ground, gt, road, verge, dt, trees, bike, jeep, make, dust, cam, mir, sun, meshes: new Map(), last: 0, camX: 0, frame: null };
 }
 
 const fillRibbon = (rb, m0) => {
@@ -272,7 +277,7 @@ function render(host, s) {
   const dt = r.last ? Math.min(0.05, s.el - r.last) : 0; r.last = s.el;
   if (dt > 0) { r.ft = (r.ft || 0.016) * 0.95 + dt * 0.05; r.fn = (r.fn || 0) + 1; if (r.fn > 90 && r.ft > 0.024 && renderer.getPixelRatio() > 0.8) { renderer.setPixelRatio(Math.max(0.75, renderer.getPixelRatio() - 0.25)); r.w = 0; r.fn = 0; } }
   const Zr = (s.camZ + s.PLAYZ) * S;           // metri percorsi dalla moto
-  const camM = Zr - 7.0;
+  const camM = Zr - 5.6;
   // strada e prato
   const m0 = Math.floor((camM - 8) / ROW) * ROW;
   fillRibbon(r.road, m0); fillRibbon(r.verge, m0);
@@ -282,6 +287,13 @@ function render(host, s) {
   // alberi che si riciclano
   let far = 0; for (const t of r.trees) far = Math.max(far, t.m);
   for (const t of r.trees) if (t.m < camM - 8) { far += rnd(0.8, 2.6); placeTree(t, far); }
+  // paletti ogni 5 m sui due lati, ciuffi d'erba sul bordo
+  { const o = r.tmp, step = 5, b0 = Math.floor((camM - 4) / step) * step;
+    for (let i = 0; i < r.NP; i++) { const m = b0 + Math.floor(i / 2) * step, sd = i % 2 ? 1 : -1; o.position.set(pathX(m) + sd * (HALF + 0.9) / Math.cos(pathA(m)), 0, -m); o.rotation.set(0, 0, 0); o.scale.setScalar(1); o.updateMatrix(); r.posts.setMatrixAt(i, o.matrix); }
+    r.posts.instanceMatrix.needsUpdate = true;
+    const ts = 1.1, c0 = Math.floor((camM - 4) / ts);
+    for (let i = 0; i < r.NT; i++) { const n = c0 + i, m = n * ts, q = r.tuftSeed[((n % r.NT) + r.NT) % r.NT]; o.position.set(pathX(m) + q[0] * (HALF + q[1] - 0.6) / Math.cos(pathA(m)), 0, -m); o.rotation.set(0, q[3], 0); o.scale.setScalar(q[2]); o.updateMatrix(); r.tufts.setMatrixAt(i, o.matrix); }
+    r.tufts.instanceMatrix.needsUpdate = true; }
   // moto
   const rx = pathX(Zr) + s.px * S, ry = s.jy * S;
   bike.g.position.set(rx, ry, -Zr);
@@ -324,9 +336,9 @@ function render(host, s) {
   const tx = pathX(camM) * 0.25 + rx * 0.75;
   r.camX += (tx - r.camX) * Math.min(1, dt * 6 || 1);
   const sh = (s.shake || 0) * 0.012;
-  cam.position.set(r.camX + rnd(-sh, sh), 3.6 + ry * 0.35 + rnd(-sh, sh), -camM);
-  const lm = Zr + 12; cam.lookAt(pathX(lm) + (rx - pathX(Zr)) * 0.65, -0.2 + ry * 0.2, -lm);
-  const fov = s.turbo > 0 ? 82 : 72; if (Math.abs(cam.fov - fov) > 0.1) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix(); }
+  cam.position.set(r.camX + rnd(-sh, sh), 2.8 + ry * 0.35 + rnd(-sh, sh), -camM);
+  const lm = Zr + 12; cam.lookAt(pathX(lm) + (rx - pathX(Zr)) * 0.65, 0.1 + ry * 0.2, -lm);
+  const fov = 68 + Math.max(0, Math.min(10, (s.speed - 4500) / 250)) + (s.turbo > 0 ? 8 : 0); if (Math.abs(cam.fov - fov) > 0.1) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix(); }
   renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H); renderer.render(scene, cam);
   // specchietto: guarda dietro la moto
   const mw = Math.round(W * 0.46), mh = Math.round(mw / 2.3), mx = Math.round((W - mw) / 2), my = 10;

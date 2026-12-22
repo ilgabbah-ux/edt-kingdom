@@ -281,7 +281,7 @@ function playMemory() {
 // 22/12: rifatta da zero. Fuga vista da dietro lungo il sentiero nel bosco: curve, saliscendi, tre corsie.
 // Destra/sinistra per schivare sassi e fango, SALTA per i tronchi messi di traverso, birre = turbo.
 // La jeep della Forestale è alle spalle: a ogni botta si avvicina, alla terza ti prende.
-const F3V = 115;   // da alzare insieme a ?v= quando cambia js/fuga3d.js
+const F3V = 116;   // da alzare insieme a ?v= quando cambia js/fuga3d.js
 let f3p = null;
 const load3d = () => f3p || (f3p = (() => { const c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) return Promise.reject(new Error('no webgl')); return new Function('u', 'return import(u)')(new URL('fuga3d.min.js?v=' + F3V, location.href).href); })().catch((e) => { f3p = null; throw e; }));
 function playFuga() {
@@ -290,9 +290,9 @@ function playFuga() {
   const sg = stage('fuga', {
     title: L`Fuga dalla Forestale`,
     hud: `<span id="fgTime">⏱ ${DUR}s</span><span id="fgLife">${'⛑️'.repeat(LIVES)}</span><span id="fgGap">🍺 0/4</span><span id="fgScore">0</span>`,
-    scene: `<div class="fuga-run fg3" id="fgRun"><canvas id="fgCv"></canvas><b class="fg-msg" id="fgMsg"></b><i class="fg-turbo" id="fgTurbo"></i>
+    scene: `<div class="fuga-run fg3" id="fgRun"><canvas id="fgCv"></canvas><b class="fg-msg" id="fgMsg"></b><i class="fg-turbo" id="fgTurbo"></i><b class="fg-kmh" id="fgKmh"></b>
       <div class="fg-ctl"><span>◀</span><span>${L`SALTA`}</span><span>▶</span></div></div>`,
-    intro: L`Scappa nel bosco! Tocca a <span class="g">SINISTRA</span> o a <span class="g">DESTRA</span> (o scorri) per cambiare corsia, tocca al <span class="g">CENTRO</span> (o scorri in su) per saltare i tronchi.<small>Sassi e tronchi = botta · fango = rallenti · 4 birre = turbo · resisti 45 secondi</small>`,
+    intro: L`Scappa nel bosco! Tocca a <span class="g">SINISTRA</span> o a <span class="g">DESTRA</span> per cambiare corsia, tocca al <span class="g">CENTRO</span> per saltare. Quando arriva un tronco salti toccando dove vuoi.<small>Sassi e tronchi = botta · fango = rallenti · 4 birre = turbo · resisti 45 secondi</small>`,
     demo: `<i class="dm-moto" style="background-image:${X.I('fx_moto')}"></i><i class="dm-rock" style="background-image:${X.I('o_sasso1')}"></i>`,
     onGo: () => { raf = requestAnimationFrame(tick); },
   });
@@ -325,19 +325,23 @@ function playFuga() {
 
   // ---- oggetti ----
   const things = [];
-  let nextZ = 9000;   // i primi secondi senza ostacoli, per capire i comandi
+  let nextZ = 12000, lastZ = 0, lastLog = false;   // i primi secondi senza ostacoli, per capire i comandi
   const SPR = { rock: [600, 520], log: [ROADW * 1.05, 380], mud: [620, 190], beer: [300, 300], tree: [1500, 2200] };
   const spawnUpTo = (zMax, el) => {
     while (nextZ < zMax) {
       const lvl = Math.min(1, el / 40), r = Math.random();
-      if (el > 6 && r < 0.16 + lvl * 0.06) things.push({ k: 'log', z: nextZ, lane: 0 });
+      const vRef = 4500 + el * 70;                              // distanze a tempo: con la moto più veloce gli ostacoli non si accavallano
+      const isLog = el > 6 && r < 0.16 + lvl * 0.06;
+      if (isLog && lastLog) { nextZ += vRef * 0.5; lastLog = false; continue; }
+      if (isLog) { if (nextZ - lastZ < vRef * 1.0) nextZ = lastZ + vRef * 1.0; things.push({ k: 'log', z: nextZ, lane: 0 }); }
       else {
         const n = el < 12 || r < 0.55 ? 1 : 2;                         // uno o due ostacoli affiancati: c'è sempre una corsia libera
         const lanes = [-1, 0, 1].sort(() => Math.random() - 0.5);
         for (let i = 0; i < n; i++) things.push({ k: Math.random() < 0.3 ? 'mud' : 'rock', z: nextZ, lane: lanes[i], im: Math.random() < 0.5 ? 'o_sasso1' : 'o_sasso2' });
         if (Math.random() < 0.55) things.push({ k: 'beer', z: nextZ + 900, lane: lanes[2] });
       }
-      nextZ += (el < 10 ? 4800 : Math.max(1500, 3600 - lvl * 1700)) + Math.random() * 1400;
+      lastZ = nextZ; lastLog = isLog;
+      nextZ += vRef * ((el < 10 ? 1.3 : Math.max(0.6, 1.0 - lvl * 0.35)) + Math.random() * 0.35 + (isLog ? 0.5 : 0));
     }
   };
   const trees = []; let treeZ = 0;
@@ -349,17 +353,14 @@ function playFuga() {
   const PLAYZ = 980;
   const msg = (t) => { const mm = document.getElementById('fgMsg'); if (mm) { mm.textContent = t; mm.classList.remove('on'); void mm.offsetWidth; mm.classList.add('on'); } };
   const move = (d) => { if (!alive || over || !t0) return; if (logNear()) { jump(); return; } const nl = Math.max(-1, Math.min(1, lane + d)); if (nl !== lane) { lane = nl; X.sfx.click(); } };
-  const jump = () => { if (!alive || over || !t0) return; if (jy <= 0.1) { jvy = 1650; X.sfx.swap(); } };
-  const logNear = () => things.some((o) => !o.done && o.k === 'log' && o.z > camZ + PLAYZ - 100 && o.z < camZ + PLAYZ + speed * 0.55);
-  // comandi: tocco a sinistra/centro/destra, oppure scorrimento
-  let sx0 = 0, sy0 = 0, sid = null;
-  sg.addEventListener('pointerdown', (e) => { if (e.target.closest('.mg-top') || document.getElementById('mgIntro')) return; e.preventDefault(); sx0 = e.clientX; sy0 = e.clientY; sid = e.pointerId; });
-  sg.addEventListener('pointerup', (e) => {
-    if (sid !== e.pointerId) return; sid = null;
-    const dx = e.clientX - sx0, dy = e.clientY - sy0;
-    if (Math.abs(dx) > 35 && Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 1 : -1);
-    else if (dy < -35) jump();
-    else { const f = e.clientX / innerWidth; if (f < 0.35) move(-1); else if (f > 0.65) move(1); else jump(); }
+  const jump = () => { if (!alive || over || !t0) return; if (jy <= 0.1) { jvy = 1750; jy = 45; X.sfx.swap(); } else wantJump = 0.3; };   // stacca subito da terra; se sei ancora in aria salta appena atterri
+  const logNear = () => things.some((o) => !o.done && o.k === 'log' && o.z > camZ + PLAYZ - 160 && o.z < camZ + PLAYZ + speed * 0.75);
+  // comandi: tocco a sinistra/centro/destra
+  let wantJump = 0;
+  // 22/12: si reagisce appena il dito tocca (prima solo quando lo alzavi: i salti partivano tardi)
+  sg.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.mg-top') || document.getElementById('mgIntro')) return; e.preventDefault();
+    const f = e.clientX / innerWidth; if (f < 0.35) move(-1); else if (f > 0.65) move(1); else jump();
   });
   const kd = (e) => { if (e.key === 'ArrowLeft') move(-1); else if (e.key === 'ArrowRight') move(1); else if (e.key === ' ' || e.key === 'ArrowUp') { e.preventDefault(); jump(); } };
   addEventListener('keydown', kd);
@@ -383,11 +384,12 @@ function playFuga() {
   };
 
   const update = (dt, el) => {
-    const top = (3900 + el * 60) * (turbo > 0 ? 1.45 : 1) * (slow > 0 ? 0.55 : 1);
+    const top = (4500 + el * 70) * (turbo > 0 ? 1.45 : 1) * (slow > 0 ? 0.55 : 1);
     speed += (top - speed) * Math.min(1, dt * (speed < top ? 1.2 : 3));
     camZ += speed * dt;
     px += (lane * LANE - px) * Math.min(1, dt * 12);
     tilt += ((lane * LANE - px) / LANE * 0.35 - tilt) * Math.min(1, dt * 10);
+    if (wantJump > 0) { wantJump -= dt; if (jy <= 0) { wantJump = 0; jump(); } }
     if (jy > 0 || jvy > 0) { jvy -= 3600 * dt; jy = Math.max(0, jy + jvy * dt); if (jy === 0) { jvy = 0; } }
     if (turbo > 0) turbo -= dt; if (slow > 0) slow -= dt; if (hitT > 0) hitT -= dt;
     spawnUpTo(camZ + DRAW * SEGL, el);
@@ -400,9 +402,9 @@ function playFuga() {
       if (!near) continue;
       if (o.k === 'beer') { o.done = true; beers++; beerRun++; score += 5; X.sfx.pop(); msg('+5 🍺'); if (beerRun >= 4) { beerRun = 0; turbo = 4; X.sfx.power(); msg(L`TURBO!`); } }
       else if (o.k === 'mud') { if (jy < 60) { o.done = true; slow = 0.9; shake = 6; X.sfx.splash(); msg(L`Fango!`); } }
-      else if (jy < (o.k === 'log' ? 90 : 200)) { o.done = true; o.smash = 0.01; hit(o.k); }
+      else if (jy < (o.k === 'log' ? 40 : 200)) { o.done = true; o.smash = 0.01; hit(o.k); }
     }
-    score += speed * dt * 0.0008;
+    score += speed * dt * 0.0007;
     shake *= Math.pow(0.02, dt);
   };
 
@@ -542,6 +544,7 @@ function playFuga() {
     document.getElementById('fgLife').textContent = '⛑️'.repeat(Math.max(0, lives)) + '✖️'.repeat(LIVES - Math.max(0, lives));
     document.getElementById('fgGap').textContent = turbo > 0 ? '🔥 TURBO' : `🍺 ${beerRun}/4`;
     document.getElementById('fgScore').textContent = Math.round(score);
+    { const k = document.getElementById('fgKmh'); if (k) k.textContent = Math.round(speed * 0.018) + ' km/h'; }
     if (lives <= 0) { end(false); raf = requestAnimationFrame(tick); return; }
     if (left <= 0) { end(true); raf = requestAnimationFrame(tick); return; }
     raf = requestAnimationFrame(tick);

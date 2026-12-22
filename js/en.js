@@ -1812,7 +1812,7 @@ export default {
 "scambia due potenziamenti tra loro": "swap two power-ups with each other",
 "Ostacolo! Cambia corsia": "Obstacle! Change lane",
 "SALTA": "JUMP",
-"Scappa nel bosco! Tocca a <span class=\"g\">SINISTRA</span> o a <span class=\"g\">DESTRA</span> (o scorri) per cambiare corsia, tocca al <span class=\"g\">CENTRO</span> (o scorri in su) per saltare i tronchi.<small>Sassi e tronchi = botta · fango = rallenti · 4 birre = turbo · resisti 45 secondi</small>": "Escape into the woods! Tap <span class=\"g\">LEFT</span> or <span class=\"g\">RIGHT</span> (or swipe) to change lane, tap the <span class=\"g\">CENTER</span> (or swipe up) to jump logs.<small>Rocks and logs = crash · mud = slow down · 4 beers = turbo · survive 45 seconds</small>",
+"Scappa nel bosco! Tocca a <span class=\"g\">SINISTRA</span> o a <span class=\"g\">DESTRA</span> per cambiare corsia, tocca al <span class=\"g\">CENTRO</span> per saltare. Quando arriva un tronco salti toccando dove vuoi.<small>Sassi e tronchi = botta · fango = rallenti · 4 birre = turbo · resisti 45 secondi</small>": "Escape into the woods! Tap <span class=\"g\">LEFT</span> or <span class=\"g\">RIGHT</span> to change lane, tap the <span class=\"g\">CENTER</span> to jump. When a log comes, tap anywhere to jump.<small>Rocks and logs = crash · mud = slow down · 4 beers = turbo · survive 45 seconds</small>",
 "Sinistra / destra per schivare, centro per saltare": "Left / right to dodge, center to jump",
 "TRONCO! Tocca per SALTARE": "LOG! Tap to JUMP",
 "Tronco! Salta!": "Log! Jump!",

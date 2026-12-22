@@ -533,7 +533,7 @@ function playFuga() {
     if (!over) update(dt, el);
     if (r3) { try { r3.render({ camZ, PLAYZ, px, jy, tilt, speed, things, lives, LIVES, over, turbo, slow, hitT, shake, el }); } catch (err) { console.warn('fuga3d', err); r3.dispose(); r3 = null; cv.style.display = ''; } } else draw(el);
     if (over) { raf = requestAnimationFrame(tick); return; }
-    if (!learn && el > 8 && !ctlOff) { ctlOff = true; const ce = sg.querySelector('.fg-ctl'); if (ce) ce.style.opacity = '0'; hint('', false); }
+    if (!learn && el > 8 && !ctlOff) { ctlOff = true; hint('', false); }
     if (learn) { const nx = things.filter((o) => !o.done && o.z > camZ + PLAYZ && o.z < camZ + PLAYZ + speed * 0.6 && (o.k === 'log' || (o.k !== 'beer' && Math.abs(o.lane * LANE - px) < LANE * 0.55))).sort((a, b2) => a.z - b2.z)[0]; hint(nx ? (nx.k === 'log' ? L`TRONCO! Tocca al centro per SALTARE` : L`Ostacolo! Cambia corsia`) : L`Sinistra / destra per schivare, centro per saltare`, !!nx); }
     else hint('');
     if (el > 14) learn = false;

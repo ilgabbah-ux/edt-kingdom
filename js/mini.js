@@ -281,7 +281,7 @@ function playMemory() {
 // 22/12: rifatta da zero. Fuga vista da dietro lungo il sentiero nel bosco: curve, saliscendi, tre corsie.
 // Destra/sinistra per schivare sassi e fango, SALTA per i tronchi messi di traverso, birre = turbo.
 // La jeep della Forestale è alle spalle: a ogni botta si avvicina, alla terza ti prende.
-const F3V = 114;   // da alzare insieme a ?v= quando cambia js/fuga3d.js
+const F3V = 115;   // da alzare insieme a ?v= quando cambia js/fuga3d.js
 let f3p = null;
 const load3d = () => f3p || (f3p = (() => { const c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) return Promise.reject(new Error('no webgl')); return new Function('u', 'return import(u)')(new URL('fuga3d.min.js?v=' + F3V, location.href).href); })().catch((e) => { f3p = null; throw e; }));
 function playFuga() {
@@ -383,7 +383,7 @@ function playFuga() {
   };
 
   const update = (dt, el) => {
-    const top = (2600 + el * 45) * (turbo > 0 ? 1.45 : 1) * (slow > 0 ? 0.55 : 1);
+    const top = (3900 + el * 60) * (turbo > 0 ? 1.45 : 1) * (slow > 0 ? 0.55 : 1);
     speed += (top - speed) * Math.min(1, dt * (speed < top ? 1.2 : 3));
     camZ += speed * dt;
     px += (lane * LANE - px) * Math.min(1, dt * 12);
@@ -402,7 +402,7 @@ function playFuga() {
       else if (o.k === 'mud') { if (jy < 60) { o.done = true; slow = 0.9; shake = 6; X.sfx.splash(); msg(L`Fango!`); } }
       else if (jy < (o.k === 'log' ? 90 : 200)) { o.done = true; o.smash = 0.01; hit(o.k); }
     }
-    score += speed * dt * 0.0012;
+    score += speed * dt * 0.0008;
     shake *= Math.pow(0.02, dt);
   };
 

@@ -379,7 +379,7 @@ export function playStory(id) {
       if (l.v && opts.canVoice()) {
         stopAudio();
         try {
-          const a = new Audio(opts.voiceSrc(l.v)); audio = a;
+          const a = opts.voiceEl(l.v); audio = a;
           a.play().catch(() => {});
           opts.duck(5);
           const setDur = () => { if (audio === a && isFinite(a.duration) && a.duration > 0) { clearTimeout(timer); timer = setTimeout(after, Math.max(2400, a.duration * 1000 + (l.end ? 1600 : 900))); } };

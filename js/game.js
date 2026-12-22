@@ -136,12 +136,22 @@ const VOICED = ['gabbah', 'miti', 'mirco', 'purcello', 'costa', 'renard', 'svetl
 const BUD_VOICED = ['angelo', 'erika', 'maggie', 'alex', 'giacu', 'gusta'];
 function budVoice(id, i) {
   if (!save.voice || !save.sfx || !BUD_VOICED.includes(id)) return;
-  const src = (window.__V && window.__V['v_' + id + i]) || `audio/v_${id}${i}.mp3`;
-  try { if (vAudio) vAudio.pause(); vAudio = new Audio(src); vAudio.play().catch(() => {}); AU.duck(1.8); lastVoice = performance.now(); } catch { /* niente */ }
+  lastVoice = performance.now(); playFile('v_' + id + i, 1.8);
 }
 // battuta del compagno: testo nel fumetto e, se c'è, la sua voce
 function budLine(b) { const i = Math.floor(Math.random() * b.lines.length); peekSay(b.lines[i]); budVoice(b.id, i); }
 let vAudio = null, lastVoice = 0;
+// in inglese le voci sono i file e_<nome>.mp3; se uno manca (o senza rete non è salvato) si sente quello italiano
+const itVoice = (n) => (window.__V && window.__V[n]) || `audio/${n}.mp3`;
+const voiceSrc = (n) => (LANG !== 'en' ? itVoice(n) : window.__V ? window.__V['e_' + n] || itVoice(n) : `audio/e_${n}.mp3`);
+function voiceEl(n) {
+  const a = new Audio(voiceSrc(n));
+  if (LANG === 'en') a.addEventListener('error', () => { if (a.paused) return; a.src = itVoice(n); a.play().catch(() => {}); }, { once: true });
+  return a;
+}
+function playFile(n, duckSec) {
+  try { if (vAudio) vAudio.pause(); vAudio = voiceEl(n); vAudio.play().catch(() => {}); AU.duck(duckSec); } catch { /* niente */ }
+}
 if (save.voice === undefined) save.voice = true;
 function voice(who, idx = -1, minGap = 0) {
   if (!save.voice || !save.sfx) return;
@@ -151,13 +161,7 @@ function voice(who, idx = -1, minGap = 0) {
   if (now - lastVoice < minGap) return;
   lastVoice = now;
   const i = idx >= 0 ? idx : Math.floor(Math.random() * 2);
-  const src = (window.__V && window.__V['v_' + w + i]) || `audio/v_${w}${i}.mp3`;
-  try {
-    if (vAudio) vAudio.pause();
-    vAudio = new Audio(src); vAudio.volume = 1;
-    vAudio.play().catch(() => {});
-    AU.duck(1.8);
-  } catch { /* niente */ }
+  playFile('v_' + w + i, 1.8);
 }
 // frasi registrate apposta per una scena (file v_<nome>.mp3): la voce dice quello che c'è scritto
 const LINE_VOICES = ['help_miti', 'help_renard', 'help_costa', 'help_svetlana', 'combo_costa',
@@ -168,13 +172,7 @@ function lineVoice(name, minGap = 0) {
   const now = performance.now();
   if (now - lastVoice < minGap) return;
   lastVoice = now;
-  const src = (window.__V && window.__V['v_' + name]) || `audio/v_${name}.mp3`;
-  try {
-    if (vAudio) vAudio.pause();
-    vAudio = new Audio(src);
-    vAudio.play().catch(() => {});
-    AU.duck(3);
-  } catch { /* niente */ }
+  playFile('v_' + name, 3);
 }
 // vIdx: numero della battuta generica, nome di una frase registrata per la scena, oppure null = solo testo
 function say(who, text, btn = L`Ok!`, vIdx = null) {
@@ -3019,7 +3017,7 @@ V.initViral({ zone: () => lvZone(), save, persist, showCard, hideCard, I, SRC, s
 V.readChallenge();
 // ---------- la storia ----------
 if (!save.story) save.story = {};
-initStory({ I, SRC, voiceSrc: (v) => (window.__V && window.__V[v]) || `audio/${v}.mp3`, duck: (t) => AU.duck(t), canVoice: () => save.voice && save.sfx, click: () => sfx.click() });
+initStory({ I, SRC, voiceEl, duck: (t) => AU.duck(t), canVoice: () => save.voice && save.sfx, click: () => sfx.click() });
 async function showStory(id) {
   hideCard();
   save.story[id] = 1; persist();

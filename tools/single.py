@@ -34,7 +34,7 @@ css = css.replace("url('icon2-192.png')", "url('data:image/png;base64," + b64('i
 css = re.sub(r"url\('fonts/([\w]+)\.woff2'\)", lambda m: f"url('data:font/woff2;base64,{b64('fonts/' + m.group(1) + '.woff2')}')", css)
 assets = {f[:-5]: 'data:image/webp;base64,' + b64l('img/' + f) for f in sorted(os.listdir('img')) if f.endswith('.webp')}
 amap = 'window.__A={' + ','.join(f'"{k}":"{v}"' for k, v in assets.items()) + '};'
-voices = {f[:-4]: 'data:audio/mpeg;base64,' + b64l('audio/' + f) for f in sorted(os.listdir('audio')) if f.endswith('.mp3')}
+voices = {f[:-4]: 'data:audio/mpeg;base64,' + b64l('audio/' + f) for f in sorted(os.listdir('audio')) if f.endswith('.mp3') and not f.startswith('e_')}
 amap += 'window.__V={' + ','.join(f'"{k}":"{v}"' for k, v in voices.items()) + '};'
 html = open('index.html').read()
 body = html.split('<body>')[1].split('<script')[0]

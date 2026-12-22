@@ -20,7 +20,7 @@ V=$(date +%s)
   # in sottofondo (solo quando la pagina dice che il gioco è pronto): immagini, poi storia, poi voci; le canzoni a rotazione si salvano solo quando suonano
   printf "const LATE = ["
   sep=""; for f in img/*.webp fonts/*.woff2 audio/*.mp3; do case "$f" in img/st*|audio/*) continue;; esac; printf "%s'%s'" "$sep" "$f"; sep=", "; done
-  for f in img/st*.webp audio/*.mp3; do case "$f" in audio/m_s_*) continue;; esac; printf ", '%s'" "$f"; done
+  for f in img/st*.webp audio/*.mp3; do case "$f" in audio/m_s_*|audio/e_*) continue;; esac; printf ", '%s'" "$f"; done
   echo "];"
 cat <<'JS'
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });

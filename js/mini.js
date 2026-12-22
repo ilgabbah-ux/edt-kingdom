@@ -382,7 +382,7 @@ function playFuga() {
     camZ += speed * dt;
     px += (lane * LANE - px) * Math.min(1, dt * 12);
     tilt += ((lane * LANE - px) / LANE * 0.35 - tilt) * Math.min(1, dt * 10);
-    if (jy > 0 || jvy > 0) { jvy -= 3600 * dt; jy = Math.max(0, jy + jvy * dt); if (jy === 0) { jvy = 0; shake = Math.max(shake, 4); } }
+    if (jy > 0 || jvy > 0) { jvy -= 3600 * dt; jy = Math.max(0, jy + jvy * dt); if (jy === 0) { jvy = 0; } }
     if (turbo > 0) turbo -= dt; if (slow > 0) slow -= dt; if (hitT > 0) hitT -= dt;
     spawnUpTo(camZ + DRAW * SEGL, el);
     const pz = camZ + PLAYZ;
@@ -467,12 +467,12 @@ function playFuga() {
     if (ok(rm)) {
       const rw = W * 0.25, rh = rw * rm.naturalHeight / rm.naturalWidth;
       const pp = pts.find((q) => q.z >= PLAYZ - SEGL) || pts[0];
-      const ty = (pp ? pp.Y : H * 0.86) + rh * 0.04; ryS = ryS ? ryS + (ty - ryS) * 0.12 : ty; const baseY = ryS;
-      const rx = pp ? pp.X + pp.sc * px * W / 2 : W / 2;
+      const baseY = HOR + D / PLAYZ * CAMH * H / 2 + rh * 0.04;   // la strada sotto la moto è sempre alla stessa altezza: niente tremolio
+      let rx = W / 2; { const k = pts.findIndex((q) => q.z >= PLAYZ); const q1 = pts[k], q0 = pts[k - 1]; if (q1 && q0) { const f = (PLAYZ - q0.z) / (q1.z - q0.z); rx = q0.X + (q1.X - q0.X) * f + D / PLAYZ * px * W / 2; } else if (q1) rx = q1.X + D / PLAYZ * px * W / 2; }
       const bob = 0;
       // ombra
       cx.fillStyle = 'rgba(0,0,0,.28)'; cx.beginPath(); cx.ellipse(rx, baseY - 4 * dpr, rw * 0.22 * (1 - Math.min(0.5, jy / 600)), rw * 0.05, 0, 0, 7); cx.fill();
-      const lift = pp ? jy * pp.sc * H / 2 : 0;
+      const lift = jy * D / PLAYZ * H / 2;
       cx.save(); cx.translate(rx, baseY - lift + bob); cx.rotate(tilt);
       if (turbo > 0) { cx.shadowColor = '#ff8a00'; cx.shadowBlur = 24 * dpr; }
       if (hitT > 0 && Math.floor(el * 14) % 2) cx.globalAlpha = 0.45;

@@ -1536,3 +1536,5 @@ details.sf-how summary{font-weight:800;cursor:pointer;text-align:center}
 .fg3 .fg-ctl{transition:opacity .6s}
 .mg-fuga .mg-hint.on{font-size:22px;-webkit-text-stroke:4px var(--ink)}
 .fg3 ~ .fg-msg,.fg3 .fg-msg,.mg-fuga .fg-msg{top:22%}
+.fg3 canvas.fg3d{position:absolute;inset:0;width:100%;height:100%;display:block}
+.fg3-mirror{position:absolute;box-sizing:content-box;border:5px solid #1d1d1f;border-radius:14px;box-shadow:0 3px 8px rgba(0,0,0,.45),inset 0 0 0 2px rgba(255,255,255,.25);pointer-events:none;z-index:3}

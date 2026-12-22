@@ -3,11 +3,15 @@
 set -e
 cd "$(dirname "$0")/.."
 npx -y esbuild@0.24.0 js/game.js --bundle --format=iife --minify --target=es2017 --outfile=game.min.js
+# la Fuga in 3D: file a parte (con three.js dentro), caricato solo quando si gioca la Fuga
+T=/tmp/three/package/build/three.module.js
+[ -f "$T" ] || (mkdir -p /tmp/three && cd /tmp/three && npm pack three@0.188.0 --silent >/dev/null && tar -xzf three-0.188.0.tgz)
+npx -y esbuild@0.24.0 js/fuga3d.js --bundle --format=esm --minify --target=es2019 --alias:three=$T --outfile=fuga3d.min.js
 V=$(date +%s)
 {
   echo "const CACHE = 'edtk-$V';"
   # all'installazione solo il guscio del gioco (pochi KB): le immagini le carica la pagina e restano in una cache che non si svuota a ogni aggiornamento
-  echo "const FILES = ['./', 'index.html', 'style.css?v=113', 'game.min.js?v=113', 'manifest.json', 'icon2-192.png'];"
+  echo "const FILES = ['./', 'index.html', 'style.css?v=114', 'game.min.js?v=114', 'manifest.json', 'icon2-192.png'];"
   echo "const ART = 'edtk-art';"
   # impronta di ogni file: a ogni aggiornamento si riscarica solo quello che è cambiato davvero
   printf "const HASH = {"

@@ -281,6 +281,9 @@ function playMemory() {
 // 22/12: rifatta da zero. Fuga vista da dietro lungo il sentiero nel bosco: curve, saliscendi, tre corsie.
 // Destra/sinistra per schivare sassi e fango, SALTA per i tronchi messi di traverso, birre = turbo.
 // La jeep della Forestale è alle spalle: a ogni botta si avvicina, alla terza ti prende.
+const F3V = 114;   // da alzare insieme a ?v= quando cambia js/fuga3d.js
+let f3p = null;
+const load3d = () => f3p || (f3p = (() => { const c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) return Promise.reject(new Error('no webgl')); return new Function('u', 'return import(u)')(new URL('fuga3d.min.js?v=' + F3V, location.href).href); })().catch((e) => { f3p = null; throw e; }));
 function playFuga() {
   stop(); alive = true;
   const DUR = 45, LIVES = 3;
@@ -302,6 +305,9 @@ function playFuga() {
     const im = new Image(); if (FALL[n]) im.onerror = () => { im.onerror = null; im.src = src(FALL[n]); }; im.src = src(n); img[n] = im;
   }
   const ok = (im) => im && im.complete && im.naturalWidth;
+  // 22/12: il disegno in 3D vero si carica a parte mentre leggi le istruzioni; se il telefono non ce la fa resta quello piatto
+  let r3 = null;
+  load3d().then((m) => { if (alive && document.getElementById('fgRun') === run) { r3 = m.create(run); cv.style.display = 'none'; } }).catch((e) => console.warn('fuga3d', e));
 
   // ---- strada: segmenti lunghi SEGL, ognuno con curva e altezza ----
   const SEGL = 200, ROADW = 2000, CAMH = 1000, D = 0.84, DRAW = 140, LANE = ROADW / 3;
@@ -519,12 +525,12 @@ function playFuga() {
   };
 
   const tick = (t) => {
-    if (!alive || !document.getElementById('fgCv')) { stop(); removeEventListener('keydown', kd); return; }
+    if (!alive || !document.getElementById('fgCv')) { stop(); removeEventListener('keydown', kd); if (r3) { r3.dispose(); r3 = null; } return; }
     if (!t0) t0 = t;
     const dt = last ? Math.min(0.05, (t - last) / 1000) : 0; last = t;
     const el = (t - t0) / 1000;
     if (!over) update(dt, el);
-    draw(el);
+    if (r3) { try { r3.render({ camZ, PLAYZ, px, jy, tilt, speed, things, lives, LIVES, over, turbo, slow, hitT, shake, el }); } catch (err) { console.warn('fuga3d', err); r3.dispose(); r3 = null; cv.style.display = ''; } } else draw(el);
     if (over) { raf = requestAnimationFrame(tick); return; }
     if (!learn && el > 8 && !ctlOff) { ctlOff = true; const ce = sg.querySelector('.fg-ctl'); if (ce) ce.style.opacity = '0'; hint('', false); }
     if (learn) { const nx = things.filter((o) => !o.done && o.z > camZ + PLAYZ && o.z < camZ + PLAYZ + speed * 0.6 && (o.k === 'log' || (o.k !== 'beer' && Math.abs(o.lane * LANE - px) < LANE * 0.55))).sort((a, b2) => a.z - b2.z)[0]; hint(nx ? (nx.k === 'log' ? L`TRONCO! Tocca per SALTARE` : L`Ostacolo! Cambia corsia`) : L`Sinistra / destra per schivare, centro per saltare`, !!nx); }

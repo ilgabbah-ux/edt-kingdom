@@ -308,7 +308,7 @@ function playFuga() {
   const segs = [];
   let genCurve = 0, genHill = 0, secLeft = 0, secCurve = 0, secHill = 0, lastY = 0;
   const addSeg = () => {
-    if (secLeft <= 0) { secLeft = 25 + Math.floor(Math.random() * 40); secCurve = segs.length < 40 ? 0 : (Math.random() - 0.5) * 5; secHill = segs.length < 40 ? 0 : (Math.random() - 0.5) * 70; }
+    if (secLeft <= 0) { secLeft = 25 + Math.floor(Math.random() * 40); secCurve = segs.length < 40 ? 0 : (Math.random() - 0.5) * 5; secHill = segs.length < 40 ? 0 : (Math.random() - 0.5) * 30; }
     secLeft--; genCurve += (secCurve - genCurve) * 0.05; genHill += (secHill - genHill) * 0.05;
     lastY += genHill;
     lastY *= 0.995;
@@ -342,8 +342,9 @@ function playFuga() {
   let turbo = 0, slow = 0, hitT = 0, shake = 0, tilt = 0, learn = true, nextTree = 0;
   const PLAYZ = 980;
   const msg = (t) => { const mm = document.getElementById('fgMsg'); if (mm) { mm.textContent = t; mm.classList.remove('on'); void mm.offsetWidth; mm.classList.add('on'); } };
-  const move = (d) => { if (!alive || over || !t0) return; const nl = Math.max(-1, Math.min(1, lane + d)); if (nl !== lane) { lane = nl; X.sfx.click(); } };
-  const jump = () => { if (!alive || over || !t0) return; if (jy <= 0.1) { jvy = 1500; X.sfx.swap(); } };
+  const move = (d) => { if (!alive || over || !t0) return; if (logNear()) { jump(); return; } const nl = Math.max(-1, Math.min(1, lane + d)); if (nl !== lane) { lane = nl; X.sfx.click(); } };
+  const jump = () => { if (!alive || over || !t0) return; if (jy <= 0.1) { jvy = 1650; X.sfx.swap(); } };
+  const logNear = () => things.some((o) => !o.done && o.k === 'log' && o.z > camZ + PLAYZ - 100 && o.z < camZ + PLAYZ + speed * 0.55);
   // comandi: tocco a sinistra/centro/destra, oppure scorrimento
   let sx0 = 0, sy0 = 0, sid = null;
   sg.addEventListener('pointerdown', (e) => { if (e.target.closest('.mg-top') || document.getElementById('mgIntro')) return; e.preventDefault(); sx0 = e.clientX; sy0 = e.clientY; sid = e.pointerId; });
@@ -381,7 +382,7 @@ function playFuga() {
     camZ += speed * dt;
     px += (lane * LANE - px) * Math.min(1, dt * 12);
     tilt += ((lane * LANE - px) / LANE * 0.35 - tilt) * Math.min(1, dt * 10);
-    if (jy > 0 || jvy > 0) { jvy -= 4200 * dt; jy = Math.max(0, jy + jvy * dt); if (jy === 0) { jvy = 0; shake = Math.max(shake, 4); } }
+    if (jy > 0 || jvy > 0) { jvy -= 3600 * dt; jy = Math.max(0, jy + jvy * dt); if (jy === 0) { jvy = 0; shake = Math.max(shake, 4); } }
     if (turbo > 0) turbo -= dt; if (slow > 0) slow -= dt; if (hitT > 0) hitT -= dt;
     spawnUpTo(camZ + DRAW * SEGL, el);
     const pz = camZ + PLAYZ;
@@ -393,7 +394,7 @@ function playFuga() {
       if (!near) continue;
       if (o.k === 'beer') { o.done = true; beers++; beerRun++; score += 5; X.sfx.pop(); msg('+5 🍺'); if (beerRun >= 4) { beerRun = 0; turbo = 4; X.sfx.power(); msg(L`TURBO!`); } }
       else if (o.k === 'mud') { if (jy < 60) { o.done = true; slow = 0.9; shake = 6; X.sfx.splash(); msg(L`Fango!`); } }
-      else if (jy < (o.k === 'log' ? 140 : 200)) { o.done = true; o.smash = 0.01; hit(o.k); }
+      else if (jy < (o.k === 'log' ? 90 : 200)) { o.done = true; o.smash = 0.01; hit(o.k); }
     }
     score += speed * dt * 0.0012;
     shake *= Math.pow(0.02, dt);
@@ -410,6 +411,7 @@ function playFuga() {
     cx.fillStyle = '#8fd3ff'; cx.fillRect(-20, -20, W + 40, H + 40);
     bgOff -= s0.curve * speed * 0.000004 * W;
     if (ok(bg)) { const bh = HOR * 1.25, bw = bh * bg.naturalWidth / (bg.naturalHeight * 0.55); const off = (bgOff % bw + bw) % bw; for (let x = off - bw; x < W; x += bw) cx.drawImage(bg, 0, 0, bg.naturalWidth, bg.naturalHeight * 0.55, x, HOR - bh + 6 * dpr, bw, bh); }
+    { const gg = cx.createLinearGradient(0, HOR - 14 * dpr, 0, HOR + 30 * dpr); gg.addColorStop(0, 'rgba(79,150,52,0)'); gg.addColorStop(0.35, '#4f9634'); gg.addColorStop(1, '#4f9634'); cx.fillStyle = gg; cx.fillRect(-20, HOR - 14 * dpr, W + 40, H); }
     // strada dal più vicino al più lontano, ritagliando dietro i dossi
     const baseI = Math.floor(camZ / SEGL), camY = hAt(camZ + PLAYZ) + CAMH;
     let x = 0, dx = 0, maxY = H;
@@ -448,34 +450,26 @@ function playFuga() {
     for (const s of sprites) {
       const p = at(s.z); if (!p) continue;
       const im = s.k === 'tree' ? img.fg_tree : s.k === 'rock' ? img[s.o.im] : s.k === 'log' ? img.mg_tronco : s.k === 'mud' ? img.mg_fango : img.t0_birra;
-      if (!ok(im)) continue;
+      if (s.k !== 'rock' && !ok(im)) continue;
       const [ww, hh] = SPR[s.k];
-      const w = p.sc * ww * W / 2, h = s.k === 'tree' ? w * im.naturalHeight / im.naturalWidth : p.sc * hh * W / 2;
+      const w = p.sc * ww * W / 2, h = s.k === 'tree' && ok(im) ? w * im.naturalHeight / im.naturalWidth : p.sc * hh * W / 2;
       let X2 = p.X + p.sc * s.xw * W / 2, Y2 = p.Y;
       if (s.k === 'beer') Y2 -= p.sc * 250 * W / 2 + Math.sin(el * 6 + s.z) * 4 * dpr;
       if (Y2 - h > p.clip && s.k !== 'tree') continue;
       cx.save();
       if (s.o && s.o.smash) { s.o.smash += 0.04; cx.globalAlpha = Math.max(0, 1 - s.o.smash); X2 += s.o.smash * 200 * (s.o.lane || 1); Y2 -= s.o.smash * 160; if (s.o.smash > 1) s.o.smash = 0; }
       if (s.k === 'beer') { cx.shadowColor = '#ffd34d'; cx.shadowBlur = 14 * dpr; }
-      cx.drawImage(im, X2 - w / 2, Y2 - h, w, h);
+      if (s.k === 'rock') rock(X2, Y2, w, h, s.o.seed || (s.o.seed = 1 + Math.random() * 999)); else cx.drawImage(im, X2 - w / 2, Y2 - h, w, h);
       cx.restore();
-    }
-    // la jeep alle spalle: più botte prendi, più è vicina e grande
-    const jm = img.fg_jeepf;
-    if (ok(jm)) {
-      const near = (LIVES - lives) / LIVES + (over && lives <= 0 ? 0.3 : 0);
-      const jw = W * (0.34 + near * 0.35), jh = jw * jm.naturalHeight / jm.naturalWidth;
-      const jyy = H - jh * (0.3 + near * 0.45) + Math.abs(Math.sin(el * 13)) * 3 * dpr;
-      cx.save(); cx.globalAlpha = 0.97; cx.drawImage(jm, W * 0.5 - jw / 2 - px / LANE * W * 0.05 + Math.sin(el * 1.3) * W * 0.12, jyy, jw, jh); cx.restore();
     }
     // la moto, vista da dietro
     const rm = img.fg_rider;
     if (ok(rm)) {
       const rw = W * 0.25, rh = rw * rm.naturalHeight / rm.naturalWidth;
       const pp = pts.find((q) => q.z >= PLAYZ - SEGL) || pts[0];
-      const baseY = (pp ? pp.Y : H * 0.86) + rh * 0.04;
+      const ty = (pp ? pp.Y : H * 0.86) + rh * 0.04; ryS = ryS ? ryS + (ty - ryS) * 0.12 : ty; const baseY = ryS;
       const rx = pp ? pp.X + pp.sc * px * W / 2 : W / 2;
-      const bob = jy > 0 ? 0 : Math.sin(el * 30) * 2 * dpr;
+      const bob = 0;
       // ombra
       cx.fillStyle = 'rgba(0,0,0,.28)'; cx.beginPath(); cx.ellipse(rx, baseY - 4 * dpr, rw * 0.22 * (1 - Math.min(0.5, jy / 600)), rw * 0.05, 0, 0, 7); cx.fill();
       const lift = pp ? jy * pp.sc * H / 2 : 0;
@@ -488,9 +482,41 @@ function playFuga() {
     }
     for (let i = dust.length - 1; i >= 0; i--) { const d = dust[i]; d.t += 1 / 40; if (d.t > 1) { dust.splice(i, 1); continue; } d.x += d.vx * dpr; d.y += (d.vy + 2.5) * dpr; cx.fillStyle = `rgba(${d.col},${(1 - d.t) * 0.55})`; cx.beginPath(); cx.arc(d.x, d.y, (5 + d.t * 18) * dpr, 0, 7); cx.fill(); }
     if (turbo > 0) { cx.strokeStyle = 'rgba(255,255,255,.6)'; cx.lineWidth = 3 * dpr; cx.beginPath(); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + el; const r0 = W * 0.25 + ((el * 2 + i * 0.37) % 1) * W * 0.5; cx.moveTo(W / 2 + Math.cos(a) * r0, HOR + Math.sin(a) * r0 * 0.6); cx.lineTo(W / 2 + Math.cos(a) * (r0 + 50 * dpr), HOR + Math.sin(a) * (r0 + 50 * dpr) * 0.6); } cx.stroke(); }
+    // lo specchietto: la jeep della Forestale che ti insegue, più botte prendi più è vicina
+    const jm = img.fg_jeepf;
+    if (ok(jm)) {
+      const near = Math.min(1, (LIVES - lives) / LIVES + (over && lives <= 0 ? 0.4 : 0));
+      const mw = W * 0.46, mh = mw * 0.42, mx = W / 2 - mw / 2, my = 8 * dpr;
+      cx.save();
+      cx.beginPath(); cx.ellipse(W / 2, my + mh / 2, mw / 2 + 6 * dpr, mh / 2 + 6 * dpr, 0, 0, 7); cx.fillStyle = '#1d1d1f'; cx.fill();
+      cx.beginPath(); cx.ellipse(W / 2, my + mh / 2, mw / 2, mh / 2, 0, 0, 7); cx.clip();
+      const sk = cx.createLinearGradient(0, my, 0, my + mh); sk.addColorStop(0, '#9fdcff'); sk.addColorStop(0.45, '#d8f1ff'); sk.addColorStop(0.46, '#5aa53c'); sk.addColorStop(1, '#4f9634');
+      cx.fillStyle = sk; cx.fillRect(mx, my, mw, mh);
+      cx.fillStyle = '#c59858'; cx.beginPath(); cx.moveTo(W / 2 - mw * 0.04, my + mh * 0.46); cx.lineTo(W / 2 + mw * 0.04, my + mh * 0.46); cx.lineTo(W / 2 + mw * 0.45, my + mh); cx.lineTo(W / 2 - mw * 0.45, my + mh); cx.fill();
+      const jw = mw * (0.32 + near * 0.5), jh = jw * jm.naturalHeight / jm.naturalWidth;
+      const jx = W / 2 - jw / 2 + Math.sin(el * 1.3) * mw * 0.08, jyy = my + mh * (0.5 + near * 0.25) - jh * 0.45 + Math.abs(Math.sin(el * 11)) * 2 * dpr;
+      cx.drawImage(jm, jx, jyy, jw, jh);
+      if (near > 0.5 && Math.floor(el * 4) % 2) { cx.fillStyle = 'rgba(40,120,255,.25)'; cx.fillRect(mx, my, mw, mh); }
+      const gl = cx.createLinearGradient(mx, my, mx + mw, my + mh); gl.addColorStop(0, 'rgba(255,255,255,.35)'); gl.addColorStop(0.3, 'rgba(255,255,255,0)'); cx.fillStyle = gl; cx.fillRect(mx, my, mw, mh);
+      cx.restore();
+    }
     cx.restore();
   };
-  let bgOff = 0; const dust = [];
+  let bgOff = 0, ctlOff = false, ryS = 0; const dust = [];
+  // un sasso vero: forma irregolare grigia con luce in alto a sinistra
+  const rock = (x, y, w, h, sd) => {
+    const r = (k) => { const v = Math.sin(sd * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
+    cx.fillStyle = 'rgba(0,0,0,.3)'; cx.beginPath(); cx.ellipse(x, y - h * 0.02, w * 0.55, h * 0.1, 0, 0, 7); cx.fill();
+    cx.beginPath();
+    const N = 9;
+    for (let i = 0; i <= N; i++) { const a = Math.PI + i / N * Math.PI; const rr = 0.78 + r(i % N) * 0.3; const px2 = x + Math.cos(a) * w * 0.5 * rr, py2 = y - Math.max(0, -Math.sin(a)) * h * rr - h * 0.04; i ? cx.lineTo(px2, py2) : cx.moveTo(px2, py2); }
+    cx.closePath();
+    const g = cx.createLinearGradient(x - w * 0.4, y - h, x + w * 0.3, y);
+    g.addColorStop(0, '#c9c4bb'); g.addColorStop(0.45, '#8f8a82'); g.addColorStop(1, '#55514c');
+    cx.fillStyle = g; cx.fill(); cx.lineWidth = Math.max(1, w * 0.025); cx.strokeStyle = '#3d3a36'; cx.stroke();
+    cx.strokeStyle = 'rgba(40,38,35,.55)'; cx.lineWidth = Math.max(1, w * 0.018); cx.beginPath(); cx.moveTo(x - w * 0.1, y - h * 0.75); cx.lineTo(x + w * 0.02, y - h * 0.45); cx.lineTo(x - w * 0.06, y - h * 0.2); cx.stroke();
+    cx.fillStyle = 'rgba(255,255,255,.35)'; cx.beginPath(); cx.ellipse(x - w * 0.18, y - h * 0.72, w * 0.12, h * 0.07, -0.4, 0, 7); cx.fill();
+  };
 
   const tick = (t) => {
     if (!alive || !document.getElementById('fgCv')) { stop(); removeEventListener('keydown', kd); return; }
@@ -500,7 +526,8 @@ function playFuga() {
     if (!over) update(dt, el);
     draw(el);
     if (over) { raf = requestAnimationFrame(tick); return; }
-    if (learn) { const nx = things.find((o) => !o.done && o.z > camZ + PLAYZ && o.z < camZ + PLAYZ + speed * 0.6 && (o.k === 'log' || (o.k !== 'beer' && Math.abs(o.lane * LANE - px) < LANE * 0.55))); hint(nx ? (nx.k === 'log' ? L`TRONCO! Tocca al centro per SALTARE` : L`Ostacolo! Cambia corsia`) : L`Sinistra / destra per schivare, centro per saltare`, !!nx); }
+    if (!learn && el > 8 && !ctlOff) { ctlOff = true; const ce = sg.querySelector('.fg-ctl'); if (ce) ce.style.opacity = '0'; hint('', false); }
+    if (learn) { const nx = things.filter((o) => !o.done && o.z > camZ + PLAYZ && o.z < camZ + PLAYZ + speed * 0.6 && (o.k === 'log' || (o.k !== 'beer' && Math.abs(o.lane * LANE - px) < LANE * 0.55))).sort((a, b2) => a.z - b2.z)[0]; hint(nx ? (nx.k === 'log' ? L`TRONCO! Tocca per SALTARE` : L`Ostacolo! Cambia corsia`) : L`Sinistra / destra per schivare, centro per saltare`, !!nx); }
     else hint('');
     if (el > 14) learn = false;
     turboBar.style.width = turbo > 0 ? Math.max(0, turbo / 4 * 100) + '%' : '0';

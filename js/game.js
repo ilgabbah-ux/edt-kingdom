@@ -107,7 +107,7 @@ const beep = AU.beep;
 if (save.music === undefined) save.music = !save.muted;
 if (save.sfx === undefined) save.sfx = !save.muted;
 if (save.vibra === undefined) save.vibra = true;
-AU.setMusic(save.music); AU.setSfx(save.sfx); FX.setVibra(save.vibra);
+AU.setMusic(save.music); AU.setRadio(!!save.radio); AU.setSfx(save.sfx); FX.setVibra(save.vibra);
 document.addEventListener('pointerdown', () => AU.unlock(), { capture: true });
 
 // ---------- overlay / toast ----------
@@ -3739,9 +3739,16 @@ sideUI();
 $('#btnEvent').onclick = () => { if (G.building || pendingStar) return; sfx.click(); V.openEvent(); };
 $('#btnAlbum').onclick = () => { if (G.building || pendingStar) return; sfx.click(); V.openAlbum(V.zonePage()); };
 // ---------- impostazioni ----------
+// Radio EDT al posto delle musiche del gioco: cosa sta suonando, o perché ancora non suona
+function radioNote() {
+  if (!save.music) return L`Accendi la musica per sentire la radio.`;
+  const t = AU.radioTitle();
+  return t ? L`In onda: <b>${esc(t)}</b>` : L`Serve internet (circa 35 MB l'ora). Finché non prende restano le musiche del gioco.`;
+}
+AU.onRadio(() => { const n = document.getElementById('radioNote'); if (n) n.innerHTML = radioNote(); });
 function togglesHTML() {
   const row = (id, label, on) => `<button class="tog${on ? ' on' : ''}" id="${id}"><span>${label}</span><i></i></button>`;
-  return `<div class="toggles">${row('tMusic', L`Musica`, save.music)}${row('tSfx', L`Suoni`, save.sfx)}${row('tVib', L`Vibrazione`, save.vibra)}${row('tVoice', L`Voci`, save.voice)}</div>`;
+  return `<div class="toggles">${row('tMusic', L`Musica`, save.music)}${row('tRadio', L`Radio EDT in diretta`, save.radio)}<p class="small radionote" id="radioNote"${save.radio ? '' : ' hidden'}>${radioNote()}</p>${row('tSfx', L`Suoni`, save.sfx)}${row('tVib', L`Vibrazione`, save.vibra)}${row('tVoice', L`Voci`, save.voice)}</div>`;
 }
 function bindToggles() {
   const flip = (id, key, apply) => {
@@ -3749,7 +3756,8 @@ function bindToggles() {
     if (!b) return;
     b.onclick = () => { save[key] = !save[key]; persist(); apply(save[key]); b.classList.toggle('on', save[key]); sfx.click(); if (key === 'vibra' && save.vibra) { try { navigator.vibrate && navigator.vibrate(40); } catch { /* */ } } };
   };
-  flip('tMusic', 'music', (v) => { AU.setMusic(v); if (v) AU.playMusic($('#game').classList.contains('active') ? (G.boss ? 'boss' : G.level ? zoneTrack(lvZone(G.level.n), G.level.n) : 'game') : homeTrack()); });
+  flip('tMusic', 'music', (v) => { AU.setMusic(v); const rn = document.getElementById('radioNote'); if (rn) rn.innerHTML = radioNote(); if (v) AU.playMusic($('#game').classList.contains('active') ? (G.boss ? 'boss' : G.level ? zoneTrack(lvZone(G.level.n), G.level.n) : 'game') : homeTrack()); });
+  flip('tRadio', 'radio', (v) => { AU.setRadio(v); const n = document.getElementById('radioNote'); if (n) { n.hidden = !v; n.innerHTML = radioNote(); } });
   flip('tSfx', 'sfx', AU.setSfx);
   flip('tVib', 'vibra', FX.setVibra);
   flip('tVoice', 'voice', () => {});

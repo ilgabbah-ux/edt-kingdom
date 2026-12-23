@@ -11,7 +11,7 @@ V=$(date +%s)
 {
   echo "const CACHE = 'edtk-$V';"
   # all'installazione solo il guscio del gioco (pochi KB): le immagini le carica la pagina e restano in una cache che non si svuota a ogni aggiornamento
-  echo "const FILES = ['./', 'index.html', 'style.css?v=123', 'game.min.js?v=123', 'manifest.json', 'icon2-192.png'];"
+  echo "const FILES = ['./', 'index.html', 'style.css?v=124', 'game.min.js?v=124', 'manifest.json', 'icon2-192.png'];"
   echo "const ART = 'edtk-art';"
   # impronta di ogni file: a ogni aggiornamento si riscarica solo quello che è cambiato davvero
   printf "const HASH = {"
@@ -52,7 +52,7 @@ self.addEventListener('periodicsync', (e) => {
 // rete prima per pagina e codice (così gli aggiornamenti arrivano subito), cache prima per immagini, font e audio
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/radio-edt/')) return;   // la diretta di Radio EDT non passa dalla cache del gioco
   if (/\.(webp|png|woff2|mp3)$/.test(url.pathname) && HASH[rel(url.href)]) {
     const p = rel(url.href);
     e.respondWith(caches.open(ART).then((c) => c.match(p)).then((r) => r || fetch(e.request).then((res) => { if (res.ok && res.status === 200) { const cp = res.clone(); e.waitUntil(putArt(p, cp)); } return res; })));

@@ -1,5 +1,7 @@
 // EDT Kingdom — musica: brani ElevenLabs in loop (audio/m_*.mp3), con la musica sintetica come riserva; effetti sonori generati in tempo reale.
 
+import { createRadio } from './radio.js';
+
 let ctx = null, master, musicBus, sfxBus, noiseBuf = null;
 const state = { music: true, sfx: true };
 let unlocked = false;
@@ -24,14 +26,38 @@ function ensure() {
 export function unlock() {
   if (!ensure()) return;
   if (ctx.state === 'suspended') ctx.resume();
-  if (!unlocked) { unlocked = true; preloadMusic(); if (wantTrack) startTrack(wantTrack); }
+  if (!unlocked) { unlocked = true; preloadMusic(); syncRadio(); if (wantTrack) startTrack(wantTrack); }
 }
 
 export function setMusic(on) {
   state.music = on;
   if (ctx) musicBus.gain.setTargetAtTime(on ? 0.32 : 0, ctx.currentTime, 0.05);
+  syncRadio();
   if (on && wantTrack && !timer && !srcNode) startTrack(wantTrack);
 }
+// ---------------- Radio EDT in diretta (opzione nelle impostazioni) ----------------
+// finché la radio suona le musiche del gioco stanno ferme; senza rete tornano da sole
+let radioOn = false, radioGain = null, radioWait = 0, hidden = false, onRadioInfo = null;
+function gameMusic() { if (wantTrack && !hidden && !timer && !srcNode) startTrack(wantTrack); }
+const radio = createRadio({
+  onLive() { stopTimer(); stopSrc(); musicBus.gain.setTargetAtTime(state.music ? 0.32 : 0, ctx.currentTime, 0.2); if (onRadioInfo) onRadioInfo(); },
+  onDown() { radioWait = 0; gameMusic(); if (onRadioInfo) onRadioInfo(); },
+  onTitle() { if (onRadioInfo) onRadioInfo(); },
+});
+function syncRadio() {
+  if (!radioOn || !state.music || hidden) { radio.stop(); return; }
+  if (!unlocked || !ensure()) return;   // parte al primo tocco
+  if (!radioGain) { radioGain = ctx.createGain(); radioGain.gain.value = 0.75; radioGain.connect(musicBus); radio.link(ctx, radioGain); }
+  if (!radio.wanted && !timer && !srcNode) { radioWait = Date.now() + 5000; setTimeout(gameMusic, 5050); }   // 5 s per agganciarsi, senza un pezzetto di musica del gioco prima
+  radio.start();
+}
+export function setRadio(on) {
+  radioOn = on; syncRadio();
+  if (!on) { radioWait = 0; gameMusic(); }
+}
+export const radioTitle = () => radio.title;
+export const radioLive = () => radio.live;
+export function onRadio(fn) { onRadioInfo = fn; }
 export function setSfx(on) { state.sfx = on; if (ctx) sfxBus.gain.setTargetAtTime(on ? 0.9 : 0, ctx.currentTime, 0.02); }
 // abbassa la musica mentre parla un personaggio
 export function duck(sec = 1.5) {
@@ -41,7 +67,10 @@ export function duck(sec = 1.5) {
   musicBus.gain.setTargetAtTime(0.1, t, 0.05);
   musicBus.gain.setTargetAtTime(0.32, t + sec, 0.3);
 }
-export function pause(p) { if (!ctx) return; if (p) ctx.suspend(); else if (unlocked) ctx.resume(); }
+export function pause(p) {
+  if (!ctx) return;
+  hidden = p; syncRadio();
+  if (p) ctx.suspend(); else if (unlocked) ctx.resume(); }
 
 // ---------------- mattoni sonori ----------------
 function env(g, t, a, peak, d, sus = 0.0001) {
@@ -170,7 +199,7 @@ function stopSrc() {
 }
 function startTrack(name) {
   stopTimer(); stopSrc();
-  if (!state.music || !unlocked || !ensure()) return;
+  if (!state.music || !unlocked || radio.live || Date.now() < radioWait || !ensure()) return;
   let f = FILES[name] || (name.startsWith('m_') ? name : null);   // le canzoni del Gabbah si chiamano col nome del file
   if (name === 'game') { gameFlip = !gameFlip; f = gameFlip ? 'm_game_a' : 'm_game_b'; if (!bufs[f]) f = bufs.m_game_a ? 'm_game_a' : f; }
   if (f && bufs[f]) {
@@ -197,12 +226,13 @@ function stopTimer() { if (timer) { clearInterval(timer); timer = 0; } }
 export function playMusic(name) {
   if (wantTrack === name && (timer || srcNode)) return;
   wantTrack = name; try { window.__track = name; } catch { /* */ }
+  if (radio.live) return;   // con la radio accesa cambia solo la musica di riserva
   if (ctx) musicBus.gain.setTargetAtTime(0, ctx.currentTime, 0.08);
   setTimeout(() => { startTrack(name); if (ctx && state.music) musicBus.gain.setTargetAtTime(0.32, ctx.currentTime, 0.3); }, 180);
 }
 // canzoni a rotazione: il gioco chiede se è già pronta e intanto la scarica per la prossima volta
 export const musicReady = (n) => !!bufs[n];
-export function preloadSong(n) { loadBuf(n); }
+export function preloadSong(n) { if (!radio.live) loadBuf(n); }
 export function stopMusic() { wantTrack = null; stopTimer(); stopSrc(); }
 // ultime mosse: la musica accelera un po' (e torna normale a fine livello)
 let tenseOn = false;

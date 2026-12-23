@@ -28,6 +28,8 @@ export const CHARS = {
   forestale14: { name: L`La Forestale caposala`, img: 'forestale14' },
   forestale15: { name: L`La Forestale gendarme`, img: 'forestale15' },
   forestale16: { name: L`La Forestale in maschera`, img: 'forestale16' },
+  forestale17: { name: L`La Forestale sceriffo`, img: 'forestale17' },
+  forestale18: { name: L`La Forestale della Pro Loco`, img: 'forestale18' },
   // @@MONDI-CHARS
 };
 
@@ -375,6 +377,46 @@ const CARNEVALE = [
   { id: 'trono16', name: L`Il trono del Re del Carnevale`, ix: 60, iy: 23, who: 'gabbah',
     text: L`Il Re del Carnevale quest'anno ha il casco e la birra in mano!` },
 ];
+const FARWEST = [
+  { id: 'saloon17', name: L`Il saloon`, ix: 55, iy: 57, who: 'gabbah',
+    text: L`Porte a battente, pianoforte e birra fresca. Il primo giro lo offre l'EDT!` },
+  { id: 'stazione17', name: L`La stazione del treno`, ix: 37, iy: 48, who: 'svetlana',
+    text: L`Il treno a vapore parte alle cinque. Noi lo battiamo in volata.` },
+  { id: 'emporio17', name: L`L'emporio`, ix: 56, iy: 42, who: 'costa',
+    text: L`Fagioli, carne secca e olio motore. Tutto quello che serve.` },
+  { id: 'miniera17', name: L`La miniera d'oro`, ix: 73, iy: 47, who: 'mirco',
+    text: L`Si dice che ci sia ancora l'oro. Io ho trovato solo una birra vecchia.` },
+  { id: 'stalla17', name: L`La stalla delle moto`, ix: 35, iy: 34, who: 'renard',
+    text: L`Al posto dei cavalli, le nostre moto. Gli do anche il fieno, non si sa mai.` },
+  { id: 'mulino17', name: L`Il mulino a vento`, ix: 50, iy: 31, who: 'linus',
+    text: L`Il mulino pompa l'acqua. Il Linus pompa le risate.` },
+  { id: 'prigione17', name: L`La prigione`, ix: 70, iy: 33, who: 'purcello',
+    text: L`Una notte qui dentro per eccesso di sgommate. Ne è valsa la pena.` },
+  { id: 'banca17', name: L`La banca`, ix: 39, iy: 23, who: 'miti',
+    text: L`Nessuna rapina: solo un video epico davanti alla cassaforte.` },
+  { id: 'rodeo17', name: L`L'arena del rodeo`, ix: 60, iy: 23, who: 'gabbah',
+    text: L`Rodeo in moto! Chi resta in sella di più vince il cappello d'oro.` },
+];
+const SAGRA = [
+  { id: 'tendone18', name: L`Il tendone della sagra`, ix: 55, iy: 57, who: 'gabbah',
+    text: L`Tavolate lunghe, tovaglie a quadri e tutto il paese a cena. Si comincia!` },
+  { id: 'griglia18', name: L`La griglia delle salsicce`, ix: 37, iy: 48, who: 'purcello',
+    text: L`Salsicce, costine e fumo dappertutto. Il paradiso.` },
+  { id: 'polenta18', name: L`Il paiolo della polenta`, ix: 56, iy: 42, who: 'costa',
+    text: L`Polenta e sugo. Io la mangio anche con la trota.` },
+  { id: 'cantina18', name: L`La cantina del vino`, ix: 73, iy: 47, who: 'mirco',
+    text: L`Vino rosso del contadino. Campa giù, un bicchiere solo!` },
+  { id: 'pesca18', name: L`La pesca di beneficenza`, ix: 35, iy: 34, who: 'miti',
+    text: L`Ho vinto un ferro da stiro e un pupazzo. Video epico.` },
+  { id: 'cuccagna18', name: L`L'albero della cuccagna`, ix: 50, iy: 31, who: 'svetlana',
+    text: L`In cima c'è il prosciutto. Ci arrivo prima io.` },
+  { id: 'banda18', name: L`Il palco della banda`, ix: 70, iy: 33, who: 'angelo',
+    text: L`La banda del paese suona anche le canzoni dell'EDT!` },
+  { id: 'balera18', name: L`La balera`, ix: 39, iy: 23, who: 'linus',
+    text: L`Liscio fino a mezzanotte. Il Linus balla con gli stivali da cross.` },
+  { id: 'campanile18', name: L`La piazza del campanile`, ix: 60, iy: 23, who: 'gabbah',
+    text: L`Suonano le campane, si accendono le luci: la sagra dell'EDT è la più bella!` },
+];
 // @@MONDI-ARRAYS-END
 export const ZONES = [
   { id: 'valle', name: L`La Valle`, bg: 'map_bg', boss: 'forestale', from: 1,
@@ -401,6 +443,8 @@ export const ZONES = [
   { id: 'frattura', name: L`Frattura Easy`, bg: 'map14_bg', boss: 'forestale14', from: 391, trail: [[717,1229],[691,1101],[691,998],[704,896],[768,819],[845,742],[870,666],[819,614],[730,589],[614,550],[563,499],[589,448],[666,422],[768,384],[781,346],[717,307],[640,256],[627,205],[678,179],[768,154]], buildings: FRATT },
   { id: 'corsica', name: L`Corsica selvaggia`, bg: 'map15_bg', boss: 'forestale15', from: 421, trail: [[717,1229],[691,1101],[691,998],[704,896],[768,819],[845,742],[870,666],[819,614],[730,589],[614,550],[563,499],[589,448],[666,422],[768,384],[781,346],[717,307],[640,256],[627,205],[678,179],[768,154]], buildings: CORSICA },
   { id: 'carnevale', name: L`Carnevale EDT`, bg: 'map16_bg', boss: 'forestale16', from: 451, trail: [[717,1229],[691,1101],[691,998],[704,896],[768,819],[845,742],[870,666],[819,614],[730,589],[614,550],[563,499],[589,448],[666,422],[768,384],[781,346],[717,307],[640,256],[627,205],[678,179],[768,154]], buildings: CARNEVALE },
+  { id: 'farwest', name: L`Far West`, bg: 'map17_bg', boss: 'forestale17', from: 481, trail: [[717,1229],[691,1101],[691,998],[704,896],[768,819],[845,742],[870,666],[819,614],[730,589],[614,550],[563,499],[589,448],[666,422],[768,384],[781,346],[717,307],[640,256],[627,205],[678,179],[768,154]], buildings: FARWEST },
+  { id: 'sagra', name: L`Sagra di paese`, bg: 'map18_bg', boss: 'forestale18', from: 511, trail: [[717,1229],[691,1101],[691,998],[704,896],[768,819],[845,742],[870,666],[819,614],[730,589],[614,550],[563,499],[589,448],[666,422],[768,384],[781,346],[717,307],[640,256],[627,205],[678,179],[768,154]], buildings: SAGRA },
   // @@MONDI-ZONES
 ];
 VALLE.forEach((b) => { b.zone = 'valle'; });
@@ -419,7 +463,9 @@ BATTLE.forEach((b) => { b.zone = 'battle'; });
 FRATT.forEach((b) => { b.zone = 'frattura'; });
 CORSICA.forEach((b) => { b.zone = 'corsica'; });
 CARNEVALE.forEach((b) => { b.zone = 'carnevale'; });
+FARWEST.forEach((b) => { b.zone = 'farwest'; });
+SAGRA.forEach((b) => { b.zone = 'sagra'; });
 // @@MONDI-FOREACH
-export const BUILDINGS = [...VALLE, ...PASSO, ...CAVA, ...MAROCCO, ...OKTOBER, ...HALLO, ...NATALE, ...CAPODANNO, ...DAKAR, ...GUSTA, ...FEST, ...SARD, ...BATTLE, ...FRATT, ...CORSICA, ...CARNEVALE/* @@MONDI-SPREAD */];
+export const BUILDINGS = [...VALLE, ...PASSO, ...CAVA, ...MAROCCO, ...OKTOBER, ...HALLO, ...NATALE, ...CAPODANNO, ...DAKAR, ...GUSTA, ...FEST, ...SARD, ...BATTLE, ...FRATT, ...CORSICA, ...CARNEVALE, ...FARWEST, ...SAGRA/* @@MONDI-SPREAD */];
 // zona di un livello: 0 = Valle, 1 = Passo, 2 = Cava
 export const zoneOfLevel = (n) => (n > 420 ? Math.min(ZONES.length - 1, 14 + Math.floor((n - 421) / 30)) : n > 390 ? 13 : n > 360 ? 12 : n > 330 ? 11 : n > 300 ? 10 : n > 270 ? 9 : n > 240 ? 8 : n > 210 ? 7 : n > 180 ? 6 : n > 150 ? 5 : n > 120 ? 4 : n > 90 ? 3 : n > 60 ? 2 : n > 30 ? 1 : 0);

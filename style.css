@@ -1490,6 +1490,14 @@ details.sf-how summary{font-weight:800;cursor:pointer;text-align:center}
 #board.carn .tile.chained::after { background-image: url('img/o_nastri.webp') !important; inset: -3% !important; opacity: .9 !important; }
 #board.carn .ticket { background-image: url('img/o_arancia.webp'); background-size: 90%; background-position: center; background-repeat: no-repeat; }
 #game.carn #goals .goal[data-t="chain"] { background-color: #ffe0f4 !important; }
+#game.fwest { background: linear-gradient(180deg, rgba(120,60,20,.38), rgba(255,255,255,.04) 30%, rgba(120,60,20,.18) 70%, rgba(60,25,8,.62)), url('img/map17_bg.webp') center 30%/cover !important; }
+#board.fwest .tile.chained::after { background-image: url('img/o_lazo.webp') !important; inset: -3% !important; opacity: .9 !important; }
+#board.fwest .ticket { background-image: url('img/o_taglia.webp'); background-size: 90%; background-position: center; background-repeat: no-repeat; }
+#game.fwest #goals .goal[data-t="chain"] { background-color: #f7e3c8 !important; }
+#game.sagra { background: linear-gradient(180deg, rgba(40,90,30,.38), rgba(255,255,255,.04) 30%, rgba(40,90,30,.18) 70%, rgba(20,45,12,.62)), url('img/map18_bg.webp') center 30%/cover !important; }
+#board.sagra .tile.chained::after { background-image: url('img/o_festoni.webp') !important; inset: -3% !important; opacity: .9 !important; }
+#board.sagra .ticket { background-image: url('img/o_vespa.webp'); background-size: 90%; background-position: center; background-repeat: no-repeat; }
+#game.sagra #goals .goal[data-t="chain"] { background-color: #fff1cc !important; }
 /* @@MONDI-CSS */
 
 /* v95: livello del giorno */

@@ -262,11 +262,45 @@ export const STORY = {
     scenes: [
       { img: 'st17_5', cam: 'out', fx: ['fireworks', 'confetti'], narr: { t: L`Sedici regni e un carro che fa il giro del paese tre volte. L'EDT vince il Carnevale.`, v: 's_narr66' }, lines: [{ who: 'forestale16', t: L`Va bene, il carro più bello è il vostro. Ma la maschera me la tengo.`, v: 's_forestale32' }, { who: 'gabbah', t: L`EDT per sempre! Viva il Re del Carnevale!`, v: 's_gabbah27' }] },
     ],
+    end: { t: L`Il carro è smontato, ma in soffitta il Gabbah ha trovato un vecchio cappello da cowboy…`, v: 's_narr68' },
+  },
+  farwest: {
+    title: L`Capitolo 17`, name: L`Far West`,
+    scenes: [
+      { img: 'st18_1', cam: 'in', fx: ['sun', 'dust'], narr: { t: L`Il Gabbah si mette il cappello da cowboy e decide: quest'anno si va nel Far West!`, v: 's_narr69' }, lines: [{ who: 'gabbah', t: L`Stivali, cappello e moto al posto dei cavalli. Yee-haw, è un giro easy!`, v: 's_gabbah28' }] },
+      { img: 'st18_2', cam: 'left', fx: ['dust'], lines: [{ who: 'renard', t: L`Qui l'acqua costa più della benzina.`, v: 's_renard4' }, { who: 'costa', t: L`E la birra? Dimmi che al saloon c'è la birra.`, v: 's_costa6' }] },
+      { img: 'st18_3', cam: 'right', fx: ['dust', 'shake'], narr: { t: L`Canyon rossi, polvere dappertutto e un treno a vapore da battere in volata.`, v: 's_narr70' }, lines: [{ who: 'svetlana', t: L`Chi arriva ultimo alla stazione paga il saloon!`, v: 's_svetlana9' }] },
+      { img: 'st18_4', cam: 'punch', fx: ['shake'], lines: [{ who: 'forestale17', t: L`Fermi tutti! In questa città lo sceriffo sono io. C'è una taglia sulle vostre moto!`, v: 's_forestale33' }, { who: 'mirco', t: L`Campa giù, sceriffa! Siamo solo di passaggio.`, v: 's_mirco12' }] },
+    ],
+    end: { t: L`Costruisci il saloon, carica la dinamite… e occhio alla Forestale sceriffo!`, v: 's_narr71' },
+  },
+  farwestfine: {
+    title: L`Gran finale`, name: L`Il rodeo in moto`,
+    scenes: [
+      { img: 'st18_5', cam: 'out', fx: ['fireworks', 'dust'], narr: { t: L`Diciassette regni, un rodeo in moto e un saloon che non chiude mai.`, v: 's_narr72' }, lines: [{ who: 'forestale17', t: L`Va bene, vi tolgo la taglia. Ma il cappello d'oro me lo tengo.`, v: 's_forestale34' }, { who: 'gabbah', t: L`EDT per sempre! E adesso… a casa, che in paese c'è la sagra!`, v: 's_gabbah29' }] },
+    ],
+    end: { t: L`A casa profuma già di salsicce e polenta: è tempo di sagra…`, v: 's_narr73' },
+  },
+  sagra: {
+    title: L`Capitolo 18`, name: L`Sagra di paese`,
+    scenes: [
+      { img: 'st19_1', cam: 'in', fx: ['sparkle', 'sun'], narr: { t: L`Settembre in paese: tendoni, salsicce alla griglia e la banda in piazza. È la sagra!`, v: 's_narr74' }, lines: [{ who: 'gabbah', t: L`Stasera si mangia, si beve e si balla. Il giro easy lo facciamo domani!`, v: 's_gabbah30' }] },
+      { img: 'st19_2', cam: 'left', fx: ['sparkle'], lines: [{ who: 'purcello', t: L`Questa salsiccia è più lunga della mia moto!`, v: 's_purcello5' }, { who: 'linus', t: L`E tu te la sei già mangiata a metà!`, v: 's_linus2' }] },
+      { img: 'st19_3', cam: 'right', fx: ['confetti', 'shake'], narr: { t: L`Poi c'è l'albero della cuccagna: chi arriva in cima vince il prosciutto.`, v: 's_narr75' }, lines: [{ who: 'miti', t: L`Lo filmo io. Anzi no, salgo io!`, v: 's_miti4' }] },
+      { img: 'st19_4', cam: 'punch', fx: ['shake'], lines: [{ who: 'forestale18', t: L`Moto parcheggiate davanti al tendone? Verbale… e un biglietto della lotteria!`, v: 's_forestale35' }, { who: 'sergio', t: L`Va bene, ma se vinco il prosciutto lo dividiamo.`, v: 's_sergio2' }] },
+    ],
+    end: { t: L`Accendi la griglia, prepara la polenta… e occhio alla Forestale della Pro Loco!`, v: 's_narr76' },
+  },
+  sagrafine: {
+    title: L`Gran finale`, name: L`Il liscio in balera`,
+    scenes: [
+      { img: 'st19_5', cam: 'out', fx: ['fireworks', 'confetti'], narr: { t: L`Diciotto regni, una sagra che dura tre giorni e un liscio ballato con gli stivali da cross.`, v: 's_narr77' }, lines: [{ who: 'forestale18', t: L`Va bene, il primo premio della lotteria è vostro. Ma il valzer lo ballo col Gabbah.`, v: 's_forestale36' }, { who: 'gabbah', t: L`EDT per sempre! Viva la sagra!`, v: 's_gabbah31' }] },
+    ],
     end: { t: L`Fine… per ora. Grazie per aver giocato con l'Enduro Drinking Team!`, v: 's_narr8' },
   },
   // @@MONDI-STORY
 };
-export const STORY_ORDER = ['intro', 'passo', 'cava', 'finale', 'marocco', 'fine', 'oktober', 'oktofine', 'hallo', 'hallofine', 'natale', 'natalefine', 'capodanno', 'capofine', 'dakar', 'dakarfine', 'gusta', 'gustafine', 'fest', 'festfine', 'sard', 'sardfine', 'battle', 'battlefine', 'frattura', 'frattfine', 'corsica', 'corsicafine', 'carnevale', 'carnevalefine'];
+export const STORY_ORDER = ['intro', 'passo', 'cava', 'finale', 'marocco', 'fine', 'oktober', 'oktofine', 'hallo', 'hallofine', 'natale', 'natalefine', 'capodanno', 'capofine', 'dakar', 'dakarfine', 'gusta', 'gustafine', 'fest', 'festfine', 'sard', 'sardfine', 'battle', 'battlefine', 'frattura', 'frattfine', 'corsica', 'corsicafine', 'carnevale', 'carnevalefine', 'farwest', 'farwestfine', 'sagra', 'sagrafine'];
 
 let opts = {};
 export function initStory(o) { opts = o; }   // { I, SRC, voiceSrc, duck, canVoice, click }

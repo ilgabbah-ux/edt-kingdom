@@ -3745,7 +3745,22 @@ function radioNote() {
   const t = AU.radioTitle();
   return t ? L`In onda: <b>${esc(t)}</b>` : L`Serve internet (circa 35 MB l'ora). Finché non prende restano le musiche del gioco.`;
 }
-AU.onRadio(() => { const n = document.getElementById('radioNote'); if (n) n.innerHTML = radioNote(); });
+// tasto 📻 sulla mappa e nei livelli: verde = radio accesa
+let radioTold = true;
+function radioDraw() {
+  const n = document.getElementById('radioNote'); if (n) { n.hidden = !save.radio; n.innerHTML = radioNote(); }
+  for (const b of document.querySelectorAll('.radiob')) { b.classList.toggle('on', !!(save.radio && save.music)); b.setAttribute('aria-pressed', String(!!(save.radio && save.music))); }
+  if (!radioTold && AU.radioTitle()) { radioTold = true; toast(L`📻 In onda: ${AU.radioTitle()}`, 2200); }
+}
+function radioTap() {
+  const on = !(save.radio && save.music);
+  save.radio = on; radioTold = !on;
+  if (on && !save.music) { save.music = true; AU.setRadio(true); AU.setMusic(true); } else AU.setRadio(on);
+  persist(); sfx.click(); radioDraw();
+  toast(on ? L`📻 Mi collego a Radio EDT… serve internet` : L`📻 Radio spenta: torna la musica del gioco`, 1800);
+}
+for (const b of document.querySelectorAll('.radiob')) b.onclick = radioTap;
+AU.onRadio(radioDraw); radioDraw();
 function togglesHTML() {
   const row = (id, label, on) => `<button class="tog${on ? ' on' : ''}" id="${id}"><span>${label}</span><i></i></button>`;
   return `<div class="toggles">${row('tMusic', L`Musica`, save.music)}${row('tRadio', L`Radio EDT in diretta`, save.radio)}<p class="small radionote" id="radioNote"${save.radio ? '' : ' hidden'}>${radioNote()}</p>${row('tSfx', L`Suoni`, save.sfx)}${row('tVib', L`Vibrazione`, save.vibra)}${row('tVoice', L`Voci`, save.voice)}</div>`;
@@ -3756,8 +3771,8 @@ function bindToggles() {
     if (!b) return;
     b.onclick = () => { save[key] = !save[key]; persist(); apply(save[key]); b.classList.toggle('on', save[key]); sfx.click(); if (key === 'vibra' && save.vibra) { try { navigator.vibrate && navigator.vibrate(40); } catch { /* */ } } };
   };
-  flip('tMusic', 'music', (v) => { AU.setMusic(v); const rn = document.getElementById('radioNote'); if (rn) rn.innerHTML = radioNote(); if (v) AU.playMusic($('#game').classList.contains('active') ? (G.boss ? 'boss' : G.level ? zoneTrack(lvZone(G.level.n), G.level.n) : 'game') : homeTrack()); });
-  flip('tRadio', 'radio', (v) => { AU.setRadio(v); const n = document.getElementById('radioNote'); if (n) { n.hidden = !v; n.innerHTML = radioNote(); } });
+  flip('tMusic', 'music', (v) => { AU.setMusic(v); radioDraw(); if (v) AU.playMusic($('#game').classList.contains('active') ? (G.boss ? 'boss' : G.level ? zoneTrack(lvZone(G.level.n), G.level.n) : 'game') : homeTrack()); });
+  flip('tRadio', 'radio', (v) => { AU.setRadio(v); radioDraw(); });
   flip('tSfx', 'sfx', AU.setSfx);
   flip('tVib', 'vibra', FX.setVibra);
   flip('tVoice', 'voice', () => {});

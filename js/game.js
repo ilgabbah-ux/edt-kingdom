@@ -249,14 +249,17 @@ const RISE = [0, 0.3, 0.68, 1];
 const riseClip = (st) => `inset(${Math.round((1 - RISE[Math.max(0, Math.min(st, STEPS))]) * 100)}% 0 0 0)`;
 const homeTrack = () => ({ oktober: 'okt', hallo: 'hall', natale: 'xmas', capodanno: 'nye', dakar: 'dakar', gusta: 'gusta', fest: 'fest', sard: 'sard', battle: 'battle', frattura: 'frattura' , corsica: 'corsica', carnevale: 'carnevale' , farwest: 'farwest', sagra: 'sagra' , hardenduro: 'hardenduro', islanda: 'islanda', luna: 'luna' }[currentZone().id] || 'home');
 function currentZone() { const nb = nextBuilding(); return nb ? zoneOf(nb) : ZONES[ZONES.length - 1]; }
+// i mondi ancora chiusi si possono guardare sulla mappa, ma non ci si gioca e non ci si mettono decorazioni
+const zoneLocked = (z) => ZONES.indexOf(z) > ZONES.indexOf(currentZone());
+const playView = () => (viewZone && !zoneLocked(viewZone) ? viewZone : null);
 // il tema della partita (sfondo, ostacoli, musica, boss) segue la zona che stai costruendo sulla mappa
 let forceZone = null;   // sfida di un amico: si gioca nello scenario del suo link
 function lvZone(n) {
   if (forceZone != null) return forceZone;
   // Giro infinito: lo scenario ruota fra i 9 regni (se non stai guardando una zona precisa sulla mappa)
   const nn = n != null ? n : (typeof G !== 'undefined' && G.level ? G.level.n : save.level);
-  if (nn > MAX_LEVEL && !viewZone && !nextBuilding()) return endlessZone(nn);   // chi è già nel Giro infinito ma ha una zona nuova da costruire gioca col suo tema
-  return Math.max(0, ZONES.indexOf(viewZone || currentZone()));
+  if (nn > MAX_LEVEL && !playView() && !nextBuilding()) return endlessZone(nn);   // chi è già nel Giro infinito ma ha una zona nuova da costruire gioca col suo tema
+  return Math.max(0, ZONES.indexOf(playView() || currentZone()));
 }
 
 // converte un punto dell'immagine della mappa (1280x1280, "cover") in pixel sullo schermo
@@ -374,7 +377,7 @@ const decoPlaced = (k) => Object.values(decoSt().at).reduce((t, l) => t + l.filt
 const decoFree = (k) => (decoSt().own[k] || 0) - decoPlaced(k);
 let placing = null;   // decorazione da mettere sulla mappa: il prossimo tocco la posa
 function startPlacing(k) {
-  placing = k; shopTab = -1; hideCard(); renderHome();
+  placing = k; shopTab = -1; viewZone = playView(); hideCard(); renderHome();
   document.getElementById('placeBar')?.remove();
   const bar = document.createElement('div'); bar.id = 'placeBar'; bar.className = 'placebar';
   bar.innerHTML = `<span class="pi" style="background-image:${I(k)}"></span><b>${L`Tocca la mappa dove vuoi metterla`}</b><button class="btn btn-gray">${L`Dopo`}</button>`;
@@ -383,6 +386,7 @@ function startPlacing(k) {
 }
 function stopPlacing() { placing = null; document.getElementById('placeBar')?.remove(); $('#home').classList.remove('placing'); }
 function placeAt(e, map) {
+  if (viewZone && zoneLocked(viewZone)) { toast(L`Questo mondo è ancora chiuso`, 1200); return; }
   const r = map.getBoundingClientRect();
   const x = Math.round((e.clientX - r.left) / r.width * 1000) / 10, y = Math.round((e.clientY - r.top) / r.height * 1000) / 10;
   const zid = (viewZone || currentZone()).id, at = decoSt().at;
@@ -511,14 +515,16 @@ function renderHome(popId = null) {
   box.dataset.zone = zone.id; $('#home').dataset.zone = zone.id;
   // cartello della zona (fisso, fuori dalla parte che scorre)
   document.querySelector('#home > .zonesign')?.remove();
-  const zi = ZONES.indexOf(zone), cz = ZONES.indexOf(currentZone());
+  const zi = ZONES.indexOf(zone), locked = zoneLocked(zone);
+  $('#home').classList.toggle('zlocked', locked);
   const sign = document.createElement('div');
-  sign.className = 'zonesign';
-  sign.innerHTML = `${zi > 0 ? '<button class="zarr" data-d="-1">◀</button>' : ''}<span>${zone.name}</span>${zi < cz ? '<button class="zarr" data-d="1">▶</button>' : ''}`;
+  sign.className = 'zonesign' + (zone.name.length > 17 ? ' long' : '');
+  sign.innerHTML = `${zi > 0 ? '<button class="zarr" data-d="-1">◀</button>' : ''}<button class="zname">🗺️ ${zone.name}</button>${zi < ZONES.length - 1 ? '<button class="zarr" data-d="1">▶</button>' : ''}${locked ? `<small class="zlock">${L`🔒 Si apre dopo ${ZONES[zi - 1].name}`}</small>` : ''}`;
+  sign.querySelector('.zname').onclick = (e) => { e.stopPropagation(); sfx.click(); openWorlds(); };
   sign.querySelectorAll('.zarr').forEach((bt) => { bt.onclick = (e) => { e.stopPropagation(); viewZone = ZONES[zi + +bt.dataset.d]; sfx.click(); renderHome(); }; });
   $('#home').appendChild(sign);
   { const W = box.clientWidth || 400, H = box.clientHeight || 700;
-    const band = Math.max(0, Math.round(sign.getBoundingClientRect().bottom - box.getBoundingClientRect().top + 6));
+    const band = Math.max(0, Math.round((sign.querySelector('.zlock') || sign).getBoundingClientRect().bottom - box.getBoundingClientRect().top + 6));
     Object.assign(MAPG, { W, H, band, Hc: H + band }); }
   const map = document.createElement('div');
   map.className = 'mapin'; map.style.height = MAPG.Hc + 'px';
@@ -619,8 +625,22 @@ function renderHome(popId = null) {
   { const mp = MINI.miniReady() && !(viewZone && viewZone !== currentZone());   // tappa obbligata: prima il minigioco, poi il livello
     if (mp) $('#btnPlay').innerHTML = '<span class="ptxt">🎮 ' + L`Tappa <b>minigioco</b>` + '</span>';
     $('#btnPlay').classList.toggle('minip', mp); if (mp) $('#btnPlay').classList.remove('hardp', 'superp'); }
-  if (viewZone && viewZone !== currentZone()) $('#btnPlay').innerHTML = '<span class="ptxt">' + L`Rigioca ${zone.name}` + '</span>';
+  if (viewZone && viewZone !== currentZone()) $('#btnPlay').innerHTML = '<span class="ptxt">' + (locked ? L`Torna a ${currentZone().name}` : L`Rigioca ${zone.name}`) + '</span>';
+  if (locked) $('#btnPlay').classList.remove('hardp', 'superp');
   fitPlay();
+}
+// tutti i mondi in una schermata, anche quelli ancora chiusi: toccandone uno si guarda la sua mappa
+function openWorlds() {
+  if (G.building || pendingStar) return;
+  const cz = ZONES.indexOf(currentZone()), seen = viewZone || currentZone(), all = !nextBuilding();
+  const cells = ZONES.map((z, i) => {
+    const [a, b] = zoneRange(i), done = i < cz || all, state = done ? '✔' : i === cz ? L`Sei qui` : '🔒';
+    return `<button class="world${done ? ' done' : i === cz ? ' cur' : ' locked'}${z === seen ? ' on' : ''}" data-z="${i}"><span style="background-image:${I(z.bg + '_s')}"><em>${state}</em></span><b>${z.name}</b><small>${L`Livelli ${a}–${b}`}</small></button>`;
+  }).join('');
+  showCard(`<h2>${L`Tutti i mondi`}</h2><p class="small">${L`Aperti <b>${cz + 1}</b> su <b>${ZONES.length}</b>. Tocca un mondo per vedere la sua mappa, anche se è ancora chiuso.`}</p>
+    <div class="worlds">${cells}</div><div class="row"><button id="cClose" class="btn btn-gray">${L`Chiudi`}</button></div>`, { cClose: hideCard });
+  document.querySelectorAll('.world').forEach((b) => { b.onclick = () => { sfx.click(); const z = ZONES[+b.dataset.z]; viewZone = z === currentZone() ? null : z; hideCard(); renderHome(); }; });
+  requestAnimationFrame(() => document.querySelector('.world.on')?.scrollIntoView({ block: 'center' }));
 }
 // la scritta del pulsante verde sta sempre su una riga: se è lunga (es. "Rigioca Capodanno in città") si rimpicciolisce
 function fitPlay() {
@@ -3072,7 +3092,7 @@ const HELP = {
   coins: { img: 'u_moneta', t: L`Monete`, d: L`Le guadagni vincendo (50 più 10 per ogni mossa avanzata; meno se rigiochi un livello) e col premio del giorno. Servono per gli aiuti: <b>Martello</b> 100, <b>Scudo</b> 150, aiuti di partenza (Moto 60, Tanica 90, Grappa 140) e <b>+5 mosse</b> quando perdi (200). Per costruire servono le stelle, non le monete.` },
   // campo base
   build: { img: 'b_cantiere', t: L`Costruire`, d: L`Ogni edificio ha <b>3 pezzi</b> e ogni pezzo costa <b>da 2 a 4 stelle</b> (più vai avanti, più costa). Tocca <b>Costruisci</b> o il cantiere con la freccia. Finita una zona, se ne apre una nuova.` },
-  zones: { img: 'map2_bg', t: L`Zone`, d: L`Prima <b>La Valle</b>, poi <b>Il Passo</b> sulla neve (dal livello 31) e <b>La Cava</b> (dal livello 61), ognuna con edifici, ostacoli e boss nuovi. Col cartello in alto guardi le zone già sbloccate.` },
+  zones: { img: 'map2_bg', t: L`Zone`, d: L`Prima <b>La Valle</b>, poi <b>Il Passo</b> sulla neve (dal livello 31) e <b>La Cava</b> (dal livello 61), ognuna con edifici, ostacoli e boss nuovi. Tocca il cartello in alto per vedere tutti i mondi, anche quelli ancora chiusi.` },
   daily: { img: 'u_moneta', t: L`Ruota del giorno`, d: L`Apri il gioco ogni giorno e gira la <b>Ruota del Giro Easy</b>: monete, Moto, Tanica, Grappa o una figurina. Al settimo giorno di fila la giri <b>due volte</b>.` },
   levels: { img: 'u_stella', t: L`Livelli`, d: L`Dal pulsante <b>Livelli</b> rigiochi quelli già fatti per prendere le stelle che mancano.` },
   album: { img: 'c_miti', t: L`Album figurine EDT`, d: L`Vincendo i livelli trovi figurine dei piloti, della Forestale e dei momenti EDT: comuni, rare e d'oro. Completa una pagina e vinci tante monete e una Grappa. I doppioni diventano monete.` },
@@ -3616,7 +3636,7 @@ function shopTutorial() {
 }
 
 // ---------- pulsanti ----------
-$('#btnPlay').onclick = () => (viewZone && viewZone !== currentZone() ? openLevelList(ZONES.indexOf(viewZone)) : openLevel());
+$('#btnPlay').onclick = () => (viewZone && zoneLocked(viewZone) ? (sfx.click(), viewZone = null, renderHome()) : viewZone && viewZone !== currentZone() ? openLevelList(ZONES.indexOf(viewZone)) : openLevel());
 $('#btnBuild').onclick = () => (!nextBuilding() && save.level > MAX_LEVEL ? openInfRanking() : tryBuild());
 // classifica del Giro infinito
 async function openInfRanking() {

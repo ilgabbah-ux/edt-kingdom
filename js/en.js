@@ -142,6 +142,7 @@ export default {
 "😤 Forestale arrabbiata": "😤 Ranger angry",
 "😩 Forestale stanca": "😩 Ranger tired",
 "😵 Forestale quasi K.O.": "😵 Ranger almost K.O.",
+"😵 Forestale K.O.!": "😵 Ranger K.O.!",
 "Togli <b>{0}</b> di queste tessere facendo tris con loro.": "Clear <b>{0}</b> of these tiles by matching them.",
 "TEMPO": "TIME",
 "MOSSE": "MOVES",

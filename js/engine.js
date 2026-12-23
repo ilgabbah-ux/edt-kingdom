@@ -372,12 +372,21 @@ export class Board {
       }
       if (!slid) break;
     }
+    // caselle chiuse da ostacoli (sopra, di lato e in diagonale): da fuori non ci arriva niente, la tessera nasce lì
+    const pops = new Set();
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+      if (H[r][c] || g[r][c]) continue;
+      const t = newTile(this.safeColor(r, c));
+      start.set(t.id, { tile: t, r, c });
+      spawnedTiles.add(t.id); pops.add(t.id);
+      g[r][c] = t;
+    }
     const moves = [], spawns = [];
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
       const t = g[r][c];
       if (!t || !start.has(t.id)) continue;
       const st = start.get(t.id);
-      const m = { tile: t, from: st.r, fromC: st.c, to: r, c };
+      const m = { tile: t, from: st.r, fromC: st.c, to: r, c, pop: pops.has(t.id) };
       if (spawnedTiles.has(t.id)) spawns.push(m); else if (st.r !== r || st.c !== c) moves.push(m);
     }
     return { moves, spawns };

@@ -1455,9 +1455,9 @@ function renderGoals(bumpIdx = -1) {
     const pct = Math.max(0, (gl.n - gl.done) / gl.n) * 100;
     $('#bossHp').style.width = pct + '%';
     // a parole e in percentuale: si capisce al volo quanto manca a mandarla via
-    const pp = Math.ceil(pct), mood = pp > 75 ? L`😠 Forestale furiosa` : pp > 45 ? L`😤 Forestale arrabbiata` : pp > 15 ? L`😩 Forestale stanca` : L`😵 Forestale quasi K.O.`;
+    const pp = Math.ceil(pct), mood = pp <= 0 ? L`😵 Forestale K.O.!` : pp > 75 ? L`😠 Forestale furiosa` : pp > 45 ? L`😤 Forestale arrabbiata` : pp > 15 ? L`😩 Forestale stanca` : L`😵 Forestale quasi K.O.`;
     $('#bossTxt').textContent = `${mood} · ${pp}%`;
-    $('#bossbar').classList.toggle('lowhp', pp <= 15);
+    $('#bossbar').classList.toggle('lowhp', pp > 0 && pp <= 15);
     $('#bossCount').textContent = G.boss.count;
   }
 }
@@ -2081,8 +2081,14 @@ async function applyGravity() {
     ], { duration: dur, delay, fill: 'backwards' });
     maxT = Math.max(maxT, dur + delay);
   };
+  // casella chiusa dai sassi: la tessera spunta sul posto
+  const popIn = (el, r, c) => {
+    const b = pos(r, c), dur = 260 / SPD.f;
+    el.animate([{ transform: b + ' scale(0)' }, { transform: b + ' scale(1.15)', offset: 0.7 }, { transform: b }], { duration: dur, easing: 'ease-out', fill: 'backwards' });
+    maxT = Math.max(maxT, dur);
+  };
   for (const m of moves) { const el = G.els.get(m.tile.id); if (el) fall(el, m.from, m.fromC ?? m.c, m.to, m.c); }
-  for (const s2 of spawns) { const el = makeTileEl(s2.tile, s2.from, s2.fromC); fall(el, s2.from, s2.fromC, s2.to, s2.c, 30); }
+  for (const s2 of spawns) { const el = makeTileEl(s2.tile, s2.from, s2.fromC); if (s2.pop) { popIn(el, s2.to, s2.c); continue; } fall(el, s2.from, s2.fromC, s2.to, s2.c, 30); }
   await sleep(maxT * SPD.f * 0.82 + 20);   // la cascata successiva può partire mentre le ultime rimbalzano
   setTimeout(() => G.els.forEach((el) => { el.style.transition = ''; el.style.transitionDuration = ''; }), maxT * 0.25 + 30);
 }

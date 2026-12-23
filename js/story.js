@@ -228,10 +228,45 @@ export const STORY = {
     scenes: [
       { img: 'st15_5', cam: 'out', fx: ['sun', 'confetti'], narr: { t: L`Quattordici regni, un gesso firmato da tutti e una moto nuova fiammante.`, v: 's_narr56' }, lines: [{ who: 'forestale14', t: L`Dimesso! E che non vi riveda qui prima di un mese.`, v: 's_forestale28' }, { who: 'mirco', t: L`Campa giù, caposala: ci vediamo al prossimo salto!`, v: 's_mirco10' }] },
     ],
+    end: { t: L`Il gesso è tolto, le moto sono pronte… e il Gabbah ha ancora una promessa da mantenere.`, v: 's_narr67' },
+  },
+  corsica: {
+    title: L`Capitolo 15`, name: L`Corsica selvaggia`,
+    scenes: [
+      { img: 'st16_1', cam: 'in', fx: ['sun', 'sparkle'], narr: { t: L`Il gesso è tolto e Mirco è guarito. Il Gabbah lo aveva promesso: quest'anno si va in Corsica!`, v: 's_narr58' }, lines: [{ who: 'gabbah', t: L`Ve l'avevo detto: dopo la Sardegna… la Corsica! Tranquilli, è un giro easy!`, v: 's_gabbah24' }] },
+      { img: 'st16_2', cam: 'left', fx: ['dust', 'shake'], lines: [{ who: 'renard', t: L`Ma queste mucche non si spostano mai?`, v: 's_renard3' }, { who: 'costa', t: L`Lasciale stare, Renard: qui comandano loro.`, v: 's_costa5' }] },
+      { img: 'st16_3', cam: 'right', fx: ['dust', 'sparkle'], narr: { t: L`Sentieri di granito rosso, profumo di macchia e salite che non finiscono mai.`, v: 's_narr59' }, lines: [{ who: 'svetlana', t: L`Ultimo in cima offre il caffè a tutti!`, v: 's_svetlana8' }] },
+      { img: 'st16_4', cam: 'punch', fx: ['shake'], lines: [{ who: 'forestale15', t: L`Alt! Moto sul sentiero dei pastori? Verbale, in due lingue!`, v: 's_forestale29' }, { who: 'mirco', t: L`Campa giù, gendarme! Stavamo solo portando le castagne al paese.`, v: 's_mirco11' }] },
+    ],
+    end: { t: L`Costruisci il porto, accendi le castagne… e occhio alla Forestale gendarme!`, v: 's_narr60' },
+  },
+  corsicafine: {
+    title: L`Gran finale`, name: L`Festa sui bastioni`,
+    scenes: [
+      { img: 'st16_5', cam: 'out', fx: ['fireworks', 'confetti'], narr: { t: L`Quindici regni, un'isola di granito e una festa sui bastioni che si sente fino in Sardegna.`, v: 's_narr61' }, lines: [{ who: 'forestale15', t: L`Va bene, niente verbale. Ma la prossima volta portatemi il formaggio.`, v: 's_forestale30' }, { who: 'gabbah', t: L`EDT per sempre! E adesso… si torna a casa in tempo per il Carnevale!`, v: 's_gabbah25' }] },
+    ],
+    end: { t: L`A casa però è già febbraio, e in paese sfilano i carri…`, v: 's_narr62' },
+  },
+  carnevale: {
+    title: L`Capitolo 16`, name: L`Carnevale EDT`,
+    scenes: [
+      { img: 'st17_1', cam: 'in', fx: ['confetti', 'sparkle'], narr: { t: L`Febbraio. In paese sfilano i carri, e l'EDT ha deciso: quest'anno il carro più bello sarà il suo!`, v: 's_narr63' }, lines: [{ who: 'gabbah', t: L`Cartapesta, colla e birra. Costruiamo il carro più grande della storia!`, v: 's_gabbah26' }] },
+      { img: 'st17_2', cam: 'left', fx: ['confetti'], lines: [{ who: 'miti', t: L`Io vado da supereroe. Protettore dell'EDT, ovviamente.`, v: 's_miti3' }, { who: 'purcello', t: L`E io da gallina gigante… non chiedetemi perché.`, v: 's_purcello4' }] },
+      { img: 'st17_3', cam: 'right', fx: ['shake', 'confetti'], narr: { t: L`Poi parte la battaglia delle arance. Nessuno ne esce asciutto.`, v: 's_narr64' }, lines: [{ who: 'sergio', t: L`Questa era per la frenata dell'anno scorso!`, v: 's_sergio1' }, { who: 'linus', t: L`Basta, basta, mi fa male la pancia dal ridere!`, v: 's_linus1' }] },
+      { img: 'st17_4', cam: 'punch', fx: ['shake'], lines: [{ who: 'forestale16', t: L`Sotto la maschera c'è sempre la Forestale! Questo carro è troppo alto: verbale!`, v: 's_forestale31' }, { who: 'angelo', t: L`Ma è Carnevale! Ogni scherzo vale!`, v: 's_angelo1' }] },
+    ],
+    end: { t: L`Costruisci il carro, prepara le frittelle… e smaschera la Forestale!`, v: 's_narr65' },
+  },
+  carnevalefine: {
+    title: L`Gran finale`, name: L`Il Re del Carnevale`,
+    scenes: [
+      { img: 'st17_5', cam: 'out', fx: ['fireworks', 'confetti'], narr: { t: L`Sedici regni e un carro che fa il giro del paese tre volte. L'EDT vince il Carnevale.`, v: 's_narr66' }, lines: [{ who: 'forestale16', t: L`Va bene, il carro più bello è il vostro. Ma la maschera me la tengo.`, v: 's_forestale32' }, { who: 'gabbah', t: L`EDT per sempre! Viva il Re del Carnevale!`, v: 's_gabbah27' }] },
+    ],
     end: { t: L`Fine… per ora. Grazie per aver giocato con l'Enduro Drinking Team!`, v: 's_narr8' },
   },
+  // @@MONDI-STORY
 };
-export const STORY_ORDER = ['intro', 'passo', 'cava', 'finale', 'marocco', 'fine', 'oktober', 'oktofine', 'hallo', 'hallofine', 'natale', 'natalefine', 'capodanno', 'capofine', 'dakar', 'dakarfine', 'gusta', 'gustafine', 'fest', 'festfine', 'sard', 'sardfine', 'battle', 'battlefine', 'frattura', 'frattfine'];
+export const STORY_ORDER = ['intro', 'passo', 'cava', 'finale', 'marocco', 'fine', 'oktober', 'oktofine', 'hallo', 'hallofine', 'natale', 'natalefine', 'capodanno', 'capofine', 'dakar', 'dakarfine', 'gusta', 'gustafine', 'fest', 'festfine', 'sard', 'sardfine', 'battle', 'battlefine', 'frattura', 'frattfine', 'corsica', 'corsicafine', 'carnevale', 'carnevalefine'];
 
 let opts = {};
 export function initStory(o) { opts = o; }   // { I, SRC, voiceSrc, duck, canVoice, click }

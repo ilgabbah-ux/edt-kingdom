@@ -204,6 +204,13 @@ export const PAGES = [
   { id: 'frattura', name: L`Frattura Easy`, prize: 800, items: [
     ['fe1', L`Il salto di Mirco`, 'st15_1', 1], ['fe2', L`Ripreso in 4K`, 'st15_2', 1], ['fe3', L`La T7 sola in garage`, 'b_t7_14', 1], ['fe4', L`Dimesso!`, 'st15_5', 3],
     ['fo14', L`La Forestale caposala`, 'forestale14', 2], ['fe5', L`Camomilla alla spina`, 'st15_4', 2], ['fe6', L`Il bar della camomilla`, 'b_camomilla14', 2], ['fe7', L`La tazza di camomilla`, 'tz13_t', 1]] },
+  { id: 'corsica', name: L`Corsica selvaggia`, prize: 800, items: [
+    ['cor1', L`Sbarco a Bastia`, 'st16_1', 1], ['cor2', L`La mucca sulla strada`, 'st16_2', 1], ['cor3', L`La torre genovese`, 'b_torre15', 1], ['cor4', L`Festa sui bastioni`, 'st16_5', 3],
+    ['cor5', L`La Forestale gendarme`, 'forestale15', 2], ['cor6', L`Il sentiero dei pastori`, 'st16_3', 2], ['cor7', L`La cittadella sul mare`, 'b_cittadella15', 2], ['cor8', L`Il formaggio fresco`, 'tz14_b', 1]] },
+  { id: 'carnevale', name: L`Carnevale EDT`, prize: 800, items: [
+    ['car1', L`Si apre il Carnevale`, 'st17_1', 1], ['car2', L`La battaglia delle arance`, 'st17_3', 1], ['car3', L`Il carro dell'EDT`, 'b_carro16', 1], ['car4', L`Il Re del Carnevale`, 'st17_5', 3],
+    ['car5', L`La Forestale in maschera`, 'forestale16', 2], ['car6', L`Costumi per tutti`, 'st17_2', 2], ['car7', L`Il trono del Re`, 'b_trono16', 2], ['car8', L`La chiacchiera`, 'tz15_c', 1]] },
+  // @@MONDI-ALBUM
 ];
 const RAR = { 1: [L`Comune`, 10], 2: [L`Rara`, 4], 3: ['D\'oro', 1] };
 const ALL = PAGES.flatMap((p) => p.items.map(([id, name, img, r]) => ({ id, name, img, r, page: p })));
@@ -212,7 +219,7 @@ export const albumCount = () => ALL.filter((s) => X.save.album[s.id]).length;
 export const albumTotal = () => ALL.length;
 // pesca una figurina (le d'oro sono rare); restituisce { s, dup }
 // pagine dell'album di ogni scenario: le figurine che vinci sono quelle dello scenario in cui giochi
-const ZONE_PAGES = [['piloti', 'giro1'], ['forestale', 'momenti'], ['giro2', 'momenti'], ['marocco'], ['okt'], ['hallo'], ['natale'], ['capodanno'], ['dakar'], ['gusta'], ['fest'], ['sard'], ['battle'], ['frattura']];
+const ZONE_PAGES = [['piloti', 'giro1'], ['forestale', 'momenti'], ['giro2', 'momenti'], ['marocco'], ['okt'], ['hallo'], ['natale'], ['capodanno'], ['dakar'], ['gusta'], ['fest'], ['sard'], ['battle'], ['frattura'], ['corsica'], ['carnevale']];
 export const zonePage = () => Math.max(0, PAGES.findIndex((p) => p.id === (ZONE_PAGES[X.zone ? X.zone() : 0] || ['piloti'])[0]));
 export function drawSticker() {
   const zp = ZONE_PAGES[X.zone ? X.zone() : 0] || ZONE_PAGES[0];

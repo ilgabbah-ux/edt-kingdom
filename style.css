@@ -1481,6 +1481,16 @@ details.sf-how summary{font-weight:800;cursor:pointer;text-align:center}
 #board.fratt .tile.chained::after { background-image: url('img/o_benda.webp') !important; inset: -3% !important; opacity: .9 !important; }
 #board.fratt .ticket { background-image: url('img/o_ricetta.webp'); background-size: 90%; background-position: center; background-repeat: no-repeat; }
 #game.fratt #goals .goal[data-t="chain"] { background-color: #d8f4ef !important; }
+/* v120: mondi dal 421 */
+#game.cors { background: linear-gradient(180deg, rgba(20,70,90,.38), rgba(255,255,255,.04) 30%, rgba(20,70,90,.18) 70%, rgba(8,35,45,.62)), url('img/map15_bg.webp') center 30%/cover !important; }
+#board.cors .tile.chained::after { background-image: url('img/o_rovi.webp') !important; inset: -3% !important; opacity: .9 !important; }
+#board.cors .ticket { background-image: url('img/o_cacca.webp'); background-size: 90%; background-position: center; background-repeat: no-repeat; }
+#game.cors #goals .goal[data-t="chain"] { background-color: #e3f1d8 !important; }
+#game.carn { background: linear-gradient(180deg, rgba(90,20,90,.40), rgba(255,255,255,.04) 30%, rgba(90,20,90,.2) 70%, rgba(40,10,50,.62)), url('img/map16_bg.webp') center 30%/cover !important; }
+#board.carn .tile.chained::after { background-image: url('img/o_nastri.webp') !important; inset: -3% !important; opacity: .9 !important; }
+#board.carn .ticket { background-image: url('img/o_arancia.webp'); background-size: 90%; background-position: center; background-repeat: no-repeat; }
+#game.carn #goals .goal[data-t="chain"] { background-color: #ffe0f4 !important; }
+/* @@MONDI-CSS */
 
 /* v95: livello del giorno */
 .dlybtn.done .wkpct{background:#3fae4a}

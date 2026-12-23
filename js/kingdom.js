@@ -26,6 +26,9 @@ export const CHARS = {
   forestale12: { name: L`La Forestale del demanio`, img: 'forestale12' },
   forestale13: { name: L`La Forestale giudice della Battle`, img: 'forestale13' },
   forestale14: { name: L`La Forestale caposala`, img: 'forestale14' },
+  forestale15: { name: L`La Forestale gendarme`, img: 'forestale15' },
+  forestale16: { name: L`La Forestale in maschera`, img: 'forestale16' },
+  // @@MONDI-CHARS
 };
 
 // x,y in percentuale sulla mappa
@@ -311,6 +314,7 @@ const BATTLE = [
     text: L`La cintura d'oro è al suo posto. Chi vince la Battle se la porta a casa… e paga da bere.` },
 ];
 // Frattura Easy (391-420): il pronto soccorso dopo la caduta di Mirco
+// @@MONDI-ARRAYS
 const FRATT = [
   { id: 'ambulanza14', name: L`L'ambulanza`, ix: 55, iy: 57, who: 'costa',
     text: L`Ambulanza pronta a partire. Ha già fatto più chilometri lei delle nostre moto.` },
@@ -331,6 +335,47 @@ const FRATT = [
   { id: 'uscita14', name: L`L'uscita con la moto nuova`, ix: 60, iy: 23, who: 'gabbah',
     text: L`Fiocco rosso e moto nuova all'uscita: Mirco, sei dimesso. Si torna a girare… easy!` },
 ];
+const CORSICA = [
+  { id: 'porto15', name: L`Il porto del traghetto`, ix: 55, iy: 57, who: 'gabbah',
+    text: L`Il traghetto apre il portellone: si sbarca dritti in sella!` },
+  { id: 'torre15', name: L`La torre genovese`, ix: 37, iy: 48, who: 'miti',
+    text: L`Una torre di pietra sul mare. Da quassù si filma tutta la costa.` },
+  { id: 'ovile15', name: L`L'ovile del brocciu`, ix: 56, iy: 42, who: 'costa',
+    text: L`Il pastore fa il formaggio fresco. Io lo metto sulla pasta… e sulla trota.` },
+  { id: 'castagne15', name: L`Il bosco delle castagne`, ix: 73, iy: 47, who: 'mirco',
+    text: L`Castagne arrosto e birra di castagne. Campa giù!` },
+  { id: 'ponte15', name: L`Il ponte genovese`, ix: 35, iy: 34, who: 'renard',
+    text: L`Un ponte di pietra a schiena d'asino: si passa uno alla volta.` },
+  { id: 'rifugio15', name: L`Il rifugio di montagna`, ix: 50, iy: 31, who: 'svetlana',
+    text: L`Il sentiero più duro dell'isola passa di qui. Noi lo facciamo in moto.` },
+  { id: 'bar15', name: L`Il bar del paese`, ix: 70, iy: 33, who: 'purcello',
+    text: L`Tavolini in piazza e un caffè forte. Poi si riparte.` },
+  { id: 'faro15', name: L`Il faro sulla scogliera`, ix: 39, iy: 23, who: 'linus',
+    text: L`Il faro più alto dell'isola. La sera si vede fino in Sardegna.` },
+  { id: 'cittadella15', name: L`La cittadella sul mare`, ix: 60, iy: 23, who: 'gabbah',
+    text: L`Mura antiche, bandiere al vento e una festa EDT sui bastioni!` },
+];
+const CARNEVALE = [
+  { id: 'carro16', name: L`Il carro dell'EDT`, ix: 55, iy: 57, who: 'gabbah',
+    text: L`Un carro gigante con una moto di cartapesta e il Gabbah in cima. Si parte!` },
+  { id: 'frittelle16', name: L`Il chiosco delle frittelle`, ix: 37, iy: 48, who: 'mirco',
+    text: L`Frittelle, chiacchiere e vin brulé. La dieta ricomincia lunedì.` },
+  { id: 'cannone16', name: L`Il cannone dei coriandoli`, ix: 56, iy: 42, who: 'renard',
+    text: L`L'ho montato io. Spara coriandoli a duecento all'ora.` },
+  { id: 'giostra16', name: L`La giostra`, ix: 73, iy: 47, who: 'svetlana',
+    text: L`Al posto dei cavalli ci sono le moto da cross. Ovviamente.` },
+  { id: 'maschere16', name: L`La bottega delle maschere`, ix: 35, iy: 34, who: 'miti',
+    text: L`Maschere, mantelli e parrucche. Io vado da supereroe.` },
+  { id: 'arance16', name: L`Il carro delle arance`, ix: 50, iy: 31, who: 'costa',
+    text: L`Battaglia delle arance! Io le preferisco spremute.` },
+  { id: 'veglione16', name: L`La sala del veglione`, ix: 70, iy: 33, who: 'linus',
+    text: L`Ballo in maschera fino all'alba. Il Linus ride già dalla porta.` },
+  { id: 'pentolaccia16', name: L`La pentolaccia`, ix: 39, iy: 23, who: 'purcello',
+    text: L`Bendato e con il bastone. Speriamo dentro ci sia una marmitta nuova.` },
+  { id: 'trono16', name: L`Il trono del Re del Carnevale`, ix: 60, iy: 23, who: 'gabbah',
+    text: L`Il Re del Carnevale quest'anno ha il casco e la birra in mano!` },
+];
+// @@MONDI-ARRAYS-END
 export const ZONES = [
   { id: 'valle', name: L`La Valle`, bg: 'map_bg', boss: 'forestale', from: 1,
     // sentiero sulla mappa (pixel dell'immagine 1280x1280) per la moto che gira
@@ -354,6 +399,9 @@ export const ZONES = [
   { id: 'sard', name: L`Sardegna on the road`, bg: 'map12_bg', boss: 'forestale12', from: 331, trail: [[717,1229],[691,1101],[691,998],[704,896],[768,819],[845,742],[870,666],[819,614],[730,589],[614,550],[563,499],[589,448],[666,422],[768,384],[781,346],[717,307],[640,256],[627,205],[678,179],[768,154]], buildings: SARD },
   { id: 'battle', name: L`EDT Battle`, bg: 'map13_bg', boss: 'forestale13', from: 361, trail: [[717,1229],[691,1101],[691,998],[704,896],[768,819],[845,742],[870,666],[819,614],[730,589],[614,550],[563,499],[589,448],[666,422],[768,384],[781,346],[717,307],[640,256],[627,205],[678,179],[768,154]], buildings: BATTLE },
   { id: 'frattura', name: L`Frattura Easy`, bg: 'map14_bg', boss: 'forestale14', from: 391, trail: [[717,1229],[691,1101],[691,998],[704,896],[768,819],[845,742],[870,666],[819,614],[730,589],[614,550],[563,499],[589,448],[666,422],[768,384],[781,346],[717,307],[640,256],[627,205],[678,179],[768,154]], buildings: FRATT },
+  { id: 'corsica', name: L`Corsica selvaggia`, bg: 'map15_bg', boss: 'forestale15', from: 421, trail: [[717,1229],[691,1101],[691,998],[704,896],[768,819],[845,742],[870,666],[819,614],[730,589],[614,550],[563,499],[589,448],[666,422],[768,384],[781,346],[717,307],[640,256],[627,205],[678,179],[768,154]], buildings: CORSICA },
+  { id: 'carnevale', name: L`Carnevale EDT`, bg: 'map16_bg', boss: 'forestale16', from: 451, trail: [[717,1229],[691,1101],[691,998],[704,896],[768,819],[845,742],[870,666],[819,614],[730,589],[614,550],[563,499],[589,448],[666,422],[768,384],[781,346],[717,307],[640,256],[627,205],[678,179],[768,154]], buildings: CARNEVALE },
+  // @@MONDI-ZONES
 ];
 VALLE.forEach((b) => { b.zone = 'valle'; });
 PASSO.forEach((b) => { b.zone = 'passo'; });
@@ -369,6 +417,9 @@ FEST.forEach((b) => { b.zone = 'fest'; });
 SARD.forEach((b) => { b.zone = 'sard'; });
 BATTLE.forEach((b) => { b.zone = 'battle'; });
 FRATT.forEach((b) => { b.zone = 'frattura'; });
-export const BUILDINGS = [...VALLE, ...PASSO, ...CAVA, ...MAROCCO, ...OKTOBER, ...HALLO, ...NATALE, ...CAPODANNO, ...DAKAR, ...GUSTA, ...FEST, ...SARD, ...BATTLE, ...FRATT];
+CORSICA.forEach((b) => { b.zone = 'corsica'; });
+CARNEVALE.forEach((b) => { b.zone = 'carnevale'; });
+// @@MONDI-FOREACH
+export const BUILDINGS = [...VALLE, ...PASSO, ...CAVA, ...MAROCCO, ...OKTOBER, ...HALLO, ...NATALE, ...CAPODANNO, ...DAKAR, ...GUSTA, ...FEST, ...SARD, ...BATTLE, ...FRATT, ...CORSICA, ...CARNEVALE/* @@MONDI-SPREAD */];
 // zona di un livello: 0 = Valle, 1 = Passo, 2 = Cava
-export const zoneOfLevel = (n) => (n > 390 ? 13 : n > 360 ? 12 : n > 330 ? 11 : n > 300 ? 10 : n > 270 ? 9 : n > 240 ? 8 : n > 210 ? 7 : n > 180 ? 6 : n > 150 ? 5 : n > 120 ? 4 : n > 90 ? 3 : n > 60 ? 2 : n > 30 ? 1 : 0);
+export const zoneOfLevel = (n) => (n > 420 ? Math.min(ZONES.length - 1, 14 + Math.floor((n - 421) / 30)) : n > 390 ? 13 : n > 360 ? 12 : n > 330 ? 11 : n > 300 ? 10 : n > 270 ? 9 : n > 240 ? 8 : n > 210 ? 7 : n > 180 ? 6 : n > 150 ? 5 : n > 120 ? 4 : n > 90 ? 3 : n > 60 ? 2 : n > 30 ? 1 : 0);

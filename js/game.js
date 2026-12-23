@@ -39,7 +39,7 @@ const TILE_BASE = ['t0_birra', 't1_casco', 't2_maschera', 't3_chiave', 't4_gomma
 // tessere a tema: in ogni regno la blu, la verde e la bianca cambiano (birra, casco e gomma restano: sono l'EDT)
 const ZONE_TILES = { 1: ['tz1_b', 'tz1_g', 'tz1_w'], 2: ['tz2_b', 'tz2_g', 'tz2_w'], 3: ['tz3_b', 'tz3_g', 'tz3_w'], 4: ['tz4_b', 'tz4_g', 'tz4_w'],
   5: ['tz5_b', 'tz5_g', 'tz5_w'], 6: ['tz6_b', 'tz6_g', 'tz6_w'], 7: ['tz7_b', 'tz7_g', 'tz7_w'], 8: ['tz8_b', 'tz8_g', 'tz8_w'], 9: ['tz9_b', 'tz9_g', 'tz9_w'], 10: ['tz10_b', 'tz10_g', 'tz10_w'], 11: ['tz11_a', 'tz11_c', 'tz11_m'],
-  12: ['tz12_m', 'tz12_c', 'tz12_s'], 13: ['tz13_g', 'tz13_t', 'tz13_s'], 14: ['tz14_a', 'tz14_r', 'tz14_b'], 15: ['tz15_m', 'tz15_s', 'tz15_c'], 16: ['tz16_h', 'tz16_c', 'tz16_t'], 17: ['tz17_t', 'tz17_u', 'tz17_g'] };
+  12: ['tz12_m', 'tz12_c', 'tz12_s'], 13: ['tz13_g', 'tz13_t', 'tz13_s'], 14: ['tz14_a', 'tz14_r', 'tz14_b'], 15: ['tz15_m', 'tz15_s', 'tz15_c'], 16: ['tz16_h', 'tz16_c', 'tz16_t'], 17: ['tz17_t', 'tz17_u', 'tz17_g'], 18: ['tz18_o', 'tz18_f', 'tz18_b'], 19: ['tz19_g', 'tz19_m', 'tz19_s'], 20: ['tz20_e', 'tz20_a', 'tz20_s'] };
 const tileNames = (z) => { const t = TILE_BASE.slice(), zt = ZONE_TILES[z]; if (zt) { t[2] = zt[0]; t[3] = zt[1]; t[5] = zt[2]; } return t; };
 let TILE_URI = TILE_BASE.map(I);
 const GAME_V = (() => { try { return ([...document.scripts].map((x) => (x.src.match(/[?&]v=(\d+)/) || [])[1]).find(Boolean)) || ''; } catch { return ''; } })();
@@ -55,10 +55,10 @@ const MUG_URI = [I('o_boccale3'), I('o_boccale2'), I('o_boccale1'), I('o_boccale
 let CHAIN_URI = I('o_catena');
 let MULTA_URI = I('o_multa');
 // nomi (voci della guida) della catena e della multa che si allarga, per ogni scenario
-const CHAIN_K = ['chain', 'ice', 'tape', 'sand', 'garland', 'web', 'lights', 'streamers', 'straps', 'welds', 'cables', 'nets', 'goldchain', 'bandage', 'brambles', 'ribbons', 'lasso', 'bunting'];
-const MULTA_K = ['multa', 'multa', 'multa', 'water', 'bill', 'potion', 'coal', 'ticket', 'sandstorm', 'oilspill', 'beerspill', 'sunscreen', 'tomato', 'prescription', 'cowpat', 'orange', 'wanted', 'wasp'];
+const CHAIN_K = ['chain', 'ice', 'tape', 'sand', 'garland', 'web', 'lights', 'streamers', 'straps', 'welds', 'cables', 'nets', 'goldchain', 'bandage', 'brambles', 'ribbons', 'lasso', 'bunting', 'roots', 'moss', 'tether'];
+const MULTA_K = ['multa', 'multa', 'multa', 'water', 'bill', 'potion', 'coal', 'ticket', 'sandstorm', 'oilspill', 'beerspill', 'sunscreen', 'tomato', 'prescription', 'cowpat', 'orange', 'wanted', 'wasp', 'redflag', 'lava', 'meteor'];
 // musica di partita per scenario
-const baseTrack = (z) => ({ 4: 'okt', 5: 'hall', 6: 'xmas', 7: 'nye', 8: 'dakar', 9: 'gusta', 10: 'fest', 11: 'sard', 12: 'battle', 13: 'frattura' , 14: 'corsica', 15: 'carnevale' , 16: 'farwest', 17: 'sagra' }[z] || 'game');
+const baseTrack = (z) => ({ 4: 'okt', 5: 'hall', 6: 'xmas', 7: 'nye', 8: 'dakar', 9: 'gusta', 10: 'fest', 11: 'sard', 12: 'battle', 13: 'frattura' , 14: 'corsica', 15: 'carnevale' , 16: 'farwest', 17: 'sagra' , 18: 'hardenduro', 19: 'islanda', 20: 'luna' }[z] || 'game');
 // più canzoni del Gabbah per ogni mondo, una diversa a ogni livello (scelte con lui il 26/11; 16/12 aggiunte BRRR, Sleigh of Doom, Christmas Madness 2, A te e famiglia)
 const ZONE_SONGS = {
   0: ['m_s_bosco', 'm_s_giroeasy', 'm_s_reign', 'm_s_spinta'],
@@ -79,6 +79,9 @@ const ZONE_SONGS = {
   15: ['carnevale', 'm_s_bubi', 'm_s_eurozero', 'm_s_prosecco', 'm_s_palincana'],
   16: ['farwest', 'm_s_re4x4', 'm_s_notcrime', 'm_s_saviour', 'm_s_reign'],
   17: ['sagra', 'm_s_palincana', 'm_s_gasmartello', 'm_s_giroeasy', 'm_s_dadomani'],
+  18: ['hardenduro', 'm_s_mudmonster', 'm_s_mudcritter', 'm_s_spinta', 'm_s_turbopurcello', 'm_s_gamba'],
+  19: ['islanda', 'm_s_disgelo', 'm_s_ethereal', 'm_s_bosco'],
+  20: ['luna', 'm_s_ethereal', 'm_s_ultimo', 'm_s_nonvoglio', 'm_s_leventino'],
 };
 function zoneTrack(z, n = 0) {
   const list = ZONE_SONGS[z]; if (!list) return baseTrack(z);
@@ -244,7 +247,7 @@ function bldXY(b) {
 // quanto dell'edificio è già su (dal basso): tappa 0 niente, 1 fondamenta, 2 metà, 3 finito
 const RISE = [0, 0.3, 0.68, 1];
 const riseClip = (st) => `inset(${Math.round((1 - RISE[Math.max(0, Math.min(st, STEPS))]) * 100)}% 0 0 0)`;
-const homeTrack = () => ({ oktober: 'okt', hallo: 'hall', natale: 'xmas', capodanno: 'nye', dakar: 'dakar', gusta: 'gusta', fest: 'fest', sard: 'sard', battle: 'battle', frattura: 'frattura' , corsica: 'corsica', carnevale: 'carnevale' , farwest: 'farwest', sagra: 'sagra' }[currentZone().id] || 'home');
+const homeTrack = () => ({ oktober: 'okt', hallo: 'hall', natale: 'xmas', capodanno: 'nye', dakar: 'dakar', gusta: 'gusta', fest: 'fest', sard: 'sard', battle: 'battle', frattura: 'frattura' , corsica: 'corsica', carnevale: 'carnevale' , farwest: 'farwest', sagra: 'sagra' , hardenduro: 'hardenduro', islanda: 'islanda', luna: 'luna' }[currentZone().id] || 'home');
 function currentZone() { const nb = nextBuilding(); return nb ? zoneOf(nb) : ZONES[ZONES.length - 1]; }
 // il tema della partita (sfondo, ostacoli, musica, boss) segue la zona che stai costruendo sulla mappa
 let forceZone = null;   // sfida di un amico: si gioca nello scenario del suo link
@@ -496,7 +499,7 @@ function renderHome(popId = null) {
   fitMap(); setTimeout(sideUI, 0);
   renderWeekBadge(); renderDailyBadge();
   $('#albPct').textContent = `${V.albumCount()}/${V.albumTotal()}`;
-  { const bd = $('#btnDiploma'); if (bd) bd.hidden = !(save.story.gustafine || save.story.farwestfine || save.story.sagrafine || save.story.corsicafine || save.story.carnevalefine || save.story.festfine || save.story.sardfine || save.story.battlefine || save.story.frattfine || (save.story.dakarfine && !nextBuilding())); }
+  { const bd = $('#btnDiploma'); if (bd) bd.hidden = !(save.story.gustafine || save.story.hardendurofine || save.story.islandafine || save.story.lunafine || save.story.farwestfine || save.story.sagrafine || save.story.corsicafine || save.story.carnevalefine || save.story.festfine || save.story.sardfine || save.story.battlefine || save.story.frattfine || (save.story.dakarfine && !nextBuilding())); }
   { const ep = V.eventProgress(), be = $('#btnEvent');
     if (be) { be.hidden = !ep; if (ep) { be.querySelector('span').style.backgroundImage = I(ep.ev.img); $('#evPct').textContent = ep.st.n; } } }
   $('#hStars').textContent = save.stars - pendingStar;
@@ -886,7 +889,7 @@ async function tryBuild() {
         viewZone = null; renderHome();
         FX.banner(nz.name, L`Nuova zona sbloccata!`, '#bdf0ff');
       } else {
-        await showStory('sagrafine');
+        await showStory('lunafine');
         fireworks(2600);
         await sleep(1200);
         renderHome();
@@ -897,7 +900,7 @@ async function tryBuild() {
 }
 
 // il finale del capitolo prima, da mostrare quando si apre la zona dopo
-const PRE_STORY = { natale: 'hallofine', capodanno: 'natalefine', dakar: 'capofine', gusta: 'dakarfine', fest: 'gustafine', sard: 'festfine', battle: 'sardfine', frattura: 'battlefine', corsica: 'frattfine', carnevale: 'corsicafine', farwest: 'carnevalefine', sagra: 'farwestfine' };
+const PRE_STORY = { natale: 'hallofine', capodanno: 'natalefine', dakar: 'capofine', gusta: 'dakarfine', fest: 'gustafine', sard: 'festfine', battle: 'sardfine', frattura: 'battlefine', corsica: 'frattfine', carnevale: 'corsicafine', farwest: 'carnevalefine', sagra: 'farwestfine', hardenduro: 'sagrafine', islanda: 'hardendurofine', luna: 'islandafine' };
 function fireworks(ms = 2000) {
   const ar = app.getBoundingClientRect();
   const cols = ['#ffd34d', '#ff5a3c', '#3d8bff', '#4fd25f', '#ff4fa3', '#bdf0ff'];
@@ -2765,6 +2768,21 @@ const COACH = {
   haybale: ['renard', L`Le balle di fieno si tolgono con i tris <b>accanto</b>. Quelle grandi vanno colpite due volte.`],
   demijohn: ['mirco', L`Le damigiane si aprono con i tris <b>accanto</b> o con un potenziamento.`],
   sauce: ['costa', L`Il sugo si toglie facendo tris <b>sopra</b>. Quello alto va fatto due volte.`],
+  roots: ['renard', L`Le radici legano le tessere: fai un tris con quelle tessere per liberarle.`],
+  redflag: ['forestale19', L`Se in un turno non togli nessuna bandiera rossa, ne pianto un'altra. Penalità!`],
+  hardrock: ['svetlana', L`I massi si spaccano con i tris <b>accanto</b>. Quelli grandi vanno colpiti due volte.`],
+  logpile: ['mirco', L`Le cataste di tronchi si tolgono con i tris <b>accanto</b> o con un potenziamento.`],
+  clay: ['costa', L`L'argilla si toglie facendo tris <b>sopra</b>. Quella alta va fatta due volte.`],
+  moss: ['costa', L`Il muschio avvolge le tessere: fai un tris con quelle tessere per liberarle.`],
+  lava: ['forestale20', L`Se in un turno non spegni nessuno schizzo di lava, il vulcano ne sputa un altro. Verbale!`],
+  lavarock: ['renard', L`Le rocce laviche si spaccano con i tris <b>accanto</b>. Quelle grandi vanno colpite due volte.`],
+  fishcrate: ['mirco', L`Le casse di pesce si aprono con i tris <b>accanto</b> o con un potenziamento.`],
+  sulfur: ['linus', L`Il fango di zolfo si toglie facendo tris <b>sopra</b>. Quello alto va fatto due volte.`],
+  tether: ['renard', L`I cavi tengono ferme le tessere: fai un tris con quelle tessere per sganciarle.`],
+  meteor: ['forestale21', L`Se in un turno non togli nessun meteorite, ne cade un altro. Verbale intergalattico!`],
+  moonrock: ['miti', L`Le rocce lunari si spaccano con i tris <b>accanto</b>. Quelle grandi vanno colpite due volte.`],
+  oxygen: ['svetlana', L`Le bombole di ossigeno si tolgono con i tris <b>accanto</b> o con un potenziamento.`],
+  regolith: ['linus', L`La polvere lunare si toglie facendo tris <b>sopra</b>. Quella alta va fatta due volte.`],
   // @@MONDI-HELP
   gel: ['angelo', L`Il disinfettante si pulisce facendo tris <b>sopra</b>. La pozza grande va fatta due volte.`],
   searock: ['miti', L`Gli scogli si tolgono con i tris <b>accanto</b>. Quelli interi vanno colpiti due volte.`],
@@ -2985,6 +3003,21 @@ const HELP = {
   haybale: { img: 'o_fieno2', t: L`Balle di fieno`, d: L`Bloccano la casella. Si tolgono facendo un tris <b>accanto</b> o con un potenziamento. Quelle grandi vanno colpite due volte.` },
   demijohn: { img: 'o_damigiana2', t: L`Damigiane`, d: L`Bloccano la casella come una cassa. Si aprono con i tris <b>accanto</b> o con un potenziamento.` },
   sauce: { img: 'o_sugo1', t: L`Sugo rovesciato`, d: L`Sta <b>sotto</b> le tessere. Si toglie facendo un tris sopra. Quello alto va pulito due volte.` },
+  roots: { img: 'o_radici', t: L`Radici`, d: L`Nell'hard enduro le radici tengono ferme le tessere: non si spostano finché non le metti in un tris o le colpisci con un potenziamento.` },
+  redflag: { img: 'o_bandiera', t: L`Bandiere rosse`, d: L`Coprono la casella e si tolgono con un tris sopra. Se in un turno <b>non ne togli nessuna</b>, il commissario ne pianta un'altra.` },
+  hardrock: { img: 'o_masso2', t: L`Massi`, d: L`Bloccano la casella. Si tolgono facendo un tris <b>accanto</b> o con un potenziamento. Quelli grandi vanno colpiti due volte.` },
+  logpile: { img: 'o_tronchi2', t: L`Cataste di tronchi`, d: L`Bloccano la casella come una cassa. Si aprono con i tris <b>accanto</b> o con un potenziamento.` },
+  clay: { img: 'o_argilla1', t: L`Argilla`, d: L`Sta <b>sotto</b> le tessere. Si toglie facendo un tris sopra. Quella alta va pulita due volte.` },
+  moss: { img: 'o_muschio', t: L`Muschio`, d: L`In Islanda il muschio avvolge le tessere: non si spostano finché non le metti in un tris o le colpisci con un potenziamento.` },
+  lava: { img: 'o_lava', t: L`Schizzi di lava`, d: L`Coprono la casella e si spengono con un tris sopra. Se in un turno <b>non ne spegni nessuno</b>, il vulcano ne sputa un altro.` },
+  lavarock: { img: 'o_lavica2', t: L`Rocce laviche`, d: L`Bloccano la casella. Si tolgono facendo un tris <b>accanto</b> o con un potenziamento. Quelli grandi vanno colpiti due volte.` },
+  fishcrate: { img: 'o_pesce2', t: L`Casse di pesce`, d: L`Bloccano la casella come una cassa. Si aprono con i tris <b>accanto</b> o con un potenziamento.` },
+  sulfur: { img: 'o_zolfo1', t: L`Fango di zolfo`, d: L`Sta <b>sotto</b> le tessere. Si toglie facendo un tris sopra. Quella alta va pulita due volte.` },
+  tether: { img: 'o_cavo', t: L`Cavi di sicurezza`, d: L`Sulla Luna i cavi di sicurezza tengono ferme le tessere: non si spostano finché non le metti in un tris o le colpisci con un potenziamento.` },
+  meteor: { img: 'o_meteora', t: L`Meteoriti`, d: L`Coprono la casella e si tolgono con un tris sopra. Se in un turno <b>non ne togli nessuno</b>, ne cade un altro.` },
+  moonrock: { img: 'o_lunare2', t: L`Rocce lunari`, d: L`Bloccano la casella. Si tolgono facendo un tris <b>accanto</b> o con un potenziamento. Quelli grandi vanno colpiti due volte.` },
+  oxygen: { img: 'o_ossigeno2', t: L`Bombole di ossigeno`, d: L`Bloccano la casella come una cassa. Si aprono con i tris <b>accanto</b> o con un potenziamento.` },
+  regolith: { img: 'o_regolite1', t: L`Polvere lunare`, d: L`Sta <b>sotto</b> le tessere. Si toglie facendo un tris sopra. Quella alta va pulita due volte.` },
   // @@MONDI-GUIDE
   medkit: { img: 'o_kit2', t: L`Cassette del pronto soccorso`, d: L`Bloccano la casella come una cassa. Si aprono con i tris <b>accanto</b> o con un potenziamento.` },
   gel: { img: 'o_gel1', t: L`Disinfettante`, d: L`Sta <b>sotto</b> le tessere. Si toglie facendo un tris sopra. La pozza grande va pulita due volte.` },
@@ -3094,7 +3127,10 @@ function storyUnlocked(id) {
   if (id === 'corsicafine') return save.level > 450 || !!save.story.carnevale;
   if (id === 'carnevalefine') return save.level > 480 || !!save.story.farwest;
   if (id === 'farwestfine') return save.level > 510 || !!save.story.sagra;
-  if (id === 'sagrafine') return false;
+  if (id === 'sagrafine') return save.level > 540 || !!save.story.hardenduro;
+  if (id === 'hardendurofine') return save.level > 570 || !!save.story.islanda;
+  if (id === 'islandafine') return save.level > 600 || !!save.story.luna;
+  if (id === 'lunafine') return false;
   // @@MONDI-UNLOCK
   const z = ZONES.find((zz) => zz.id === id);
   return z ? save.level >= z.from : false;
@@ -3129,6 +3165,9 @@ const ZONE_OBS = [
   { rock: 'papiermache', crate: 'confettisack', mud: 'foam' },
   { rock: 'cactus', crate: 'dynamite', mud: 'sawdust' },
   { rock: 'haybale', crate: 'demijohn', mud: 'sauce' },
+  { rock: 'hardrock', crate: 'logpile', mud: 'clay' },
+  { rock: 'lavarock', crate: 'fishcrate', mud: 'sulfur' },
+  { rock: 'moonrock', crate: 'oxygen', mud: 'regolith' },
   // @@MONDI-OBS
 ];
 const KIND = (p) => (p === 'mV' ? 'mH' : p);
@@ -3379,7 +3418,7 @@ async function startLevel(n, extras = [], resume = null, challenge = false) {
   $('#board').classList.toggle('tape', zl === 2);
   $('#game').classList.toggle('winter', zl === 1);
   $('#game').classList.toggle('quarry', zl === 2);
-  for (const [cl, zz] of [['xmas', 6], ['nye', 7], ['dakar', 8], ['gusta', 9], ['party', 10], ['sard', 11], ['battle', 12], ['fratt', 13], ['cors', 14], ['carn', 15], ['fwest', 16], ['sagra', 17]]) { $('#board').classList.toggle(cl, zl === zz); $('#game').classList.toggle(cl, zl === zz); }
+  for (const [cl, zz] of [['xmas', 6], ['nye', 7], ['dakar', 8], ['gusta', 9], ['party', 10], ['sard', 11], ['battle', 12], ['fratt', 13], ['cors', 14], ['carn', 15], ['fwest', 16], ['sagra', 17], ['henduro', 18], ['isl', 19], ['luna', 20]]) { $('#board').classList.toggle(cl, zl === zz); $('#game').classList.toggle(cl, zl === zz); }
   const bf = $('#bossFace');
   bf.classList.remove('beaten', 'angry', 'hit');
   if (G.boss) bf.style.backgroundImage = FORESTALE_URI;
@@ -3426,6 +3465,9 @@ const ZONE_ART = [
   ['o_nastri', 'o_arancia', 'o_cartapesta1', 'o_cartapesta2', 'o_sacco1', 'o_sacco2', 'o_schiuma1', 'o_schiuma2'],
   ['o_lazo', 'o_taglia', 'o_cactus1', 'o_cactus2', 'o_dinamite1', 'o_dinamite2', 'o_segatura1', 'o_segatura2'],
   ['o_festoni', 'o_vespa', 'o_fieno1', 'o_fieno2', 'o_damigiana1', 'o_damigiana2', 'o_sugo1', 'o_sugo2'],
+  ['o_radici', 'o_bandiera', 'o_masso1', 'o_masso2', 'o_tronchi1', 'o_tronchi2', 'o_argilla1', 'o_argilla2'],
+  ['o_muschio', 'o_lava', 'o_lavica1', 'o_lavica2', 'o_pesce1', 'o_pesce2', 'o_zolfo1', 'o_zolfo2'],
+  ['o_cavo', 'o_meteora', 'o_lunare1', 'o_lunare2', 'o_ossigeno1', 'o_ossigeno2', 'o_regolite1', 'o_regolite2'],
   // @@MONDI-ART
 ];
 function setZoneArt(zl) {
@@ -3882,7 +3924,7 @@ const goParam = (() => { try { return new URLSearchParams(location.search).get('
 const startup = async () => { if (/[?&]stats\b/.test(location.search)) { openStats(); return; } updateBadge();
   if (isStandalone() && !save.appBonus) { await new Promise((r) => appFirstRun(r)); } if (SFIDA.readLink()) return; if (await V.readProgressLink()) return; if (V.readGift()) return; if (currentZone().id === 'oktober' && !save.story.oktober && save.story.marocco) { if (!save.story.fine) await showStory('fine'); await showStory('oktober'); viewZone = null; renderHome(); }
   if (currentZone().id === 'hallo' && !save.story.hallo && save.story.oktober) { if (!save.story.oktofine) await showStory('oktofine'); await showStory('hallo'); viewZone = null; renderHome(); }
-  for (const [zid, prev, pre] of [['natale', 'hallo', 'hallofine'], ['capodanno', 'natale', 'natalefine'], ['dakar', 'capodanno', 'capofine'], ['gusta', 'dakar', 'dakarfine'], ['fest', 'gusta', 'gustafine'], ['sard', 'fest', 'festfine'], ['battle', 'sard', 'sardfine'], ['frattura', 'battle', 'battlefine'], ['corsica', 'frattura', 'frattfine'], ['carnevale', 'corsica', 'corsicafine'], ['farwest', 'carnevale', 'carnevalefine'], ['sagra', 'farwest', 'farwestfine']]) if (currentZone().id === zid && !save.story[zid] && save.story[prev]) { if (!save.story[pre]) await showStory(pre); await showStory(zid); viewZone = null; renderHome(); } if (goParam === 'album') { V.openAlbum(V.zonePage()); return; } if (MINI.MINI_GAMES.includes(goParam)) { MINI.tryMini(goParam); return; } if (goParam === 'gioca' && !checkDaily()) { openLevel(); return; } if (!offerResume() && !V.offerChallenge() && !checkDaily()) offerEvent(); };
+  for (const [zid, prev, pre] of [['natale', 'hallo', 'hallofine'], ['capodanno', 'natale', 'natalefine'], ['dakar', 'capodanno', 'capofine'], ['gusta', 'dakar', 'dakarfine'], ['fest', 'gusta', 'gustafine'], ['sard', 'fest', 'festfine'], ['battle', 'sard', 'sardfine'], ['frattura', 'battle', 'battlefine'], ['corsica', 'frattura', 'frattfine'], ['carnevale', 'corsica', 'corsicafine'], ['farwest', 'carnevale', 'carnevalefine'], ['sagra', 'farwest', 'farwestfine'], ['hardenduro', 'sagra', 'sagrafine'], ['islanda', 'hardenduro', 'hardendurofine'], ['luna', 'islanda', 'islandafine']]) if (currentZone().id === zid && !save.story[zid] && save.story[prev]) { if (!save.story[pre]) await showStory(pre); await showStory(zid); viewZone = null; renderHome(); } if (goParam === 'album') { V.openAlbum(V.zonePage()); return; } if (MINI.MINI_GAMES.includes(goParam)) { MINI.tryMini(goParam); return; } if (goParam === 'gioca' && !checkDaily()) { openLevel(); return; } if (!offerResume() && !V.offerChallenge() && !checkDaily()) offerEvent(); };
 if (save.welcomed && firstStory) preload.then(() => setTimeout(async () => { await showStory('intro'); startup(); }, 500));
 else if (save.welcomed) setTimeout(startup, 600);
 if (!save.welcomed) {

@@ -1498,6 +1498,18 @@ details.sf-how summary{font-weight:800;cursor:pointer;text-align:center}
 #board.sagra .tile.chained::after { background-image: url('img/o_festoni.webp') !important; inset: -3% !important; opacity: .9 !important; }
 #board.sagra .ticket { background-image: url('img/o_vespa.webp'); background-size: 90%; background-position: center; background-repeat: no-repeat; }
 #game.sagra #goals .goal[data-t="chain"] { background-color: #fff1cc !important; }
+#game.henduro { background: linear-gradient(180deg, rgba(70,50,30,.40), rgba(255,255,255,.04) 30%, rgba(70,50,30,.2) 70%, rgba(30,20,10,.64)), url('img/map19_bg.webp') center 30%/cover !important; }
+#board.henduro .tile.chained::after { background-image: url('img/o_radici.webp') !important; inset: -3% !important; opacity: .9 !important; }
+#board.henduro .ticket { background-image: url('img/o_bandiera.webp'); background-size: 90%; background-position: center; background-repeat: no-repeat; }
+#game.henduro #goals .goal[data-t="chain"] { background-color: #e8dcc8 !important; }
+#game.isl { background: linear-gradient(180deg, rgba(30,70,100,.40), rgba(255,255,255,.04) 30%, rgba(30,70,100,.2) 70%, rgba(10,30,50,.64)), url('img/map20_bg.webp') center 30%/cover !important; }
+#board.isl .tile.chained::after { background-image: url('img/o_muschio.webp') !important; inset: -3% !important; opacity: .9 !important; }
+#board.isl .ticket { background-image: url('img/o_lava.webp'); background-size: 90%; background-position: center; background-repeat: no-repeat; }
+#game.isl #goals .goal[data-t="chain"] { background-color: #dff3e6 !important; }
+#game.luna { background: linear-gradient(180deg, rgba(40,40,80,.42), rgba(255,255,255,.04) 30%, rgba(40,40,80,.42) 70%, rgba(10,10,30,.68)), url('img/map21_bg.webp') center 30%/cover !important; }
+#board.luna .tile.chained::after { background-image: url('img/o_cavo.webp') !important; inset: -3% !important; opacity: .9 !important; }
+#board.luna .ticket { background-image: url('img/o_meteora.webp'); background-size: 90%; background-position: center; background-repeat: no-repeat; }
+#game.luna #goals .goal[data-t="chain"] { background-color: #e4e6f4 !important; }
 /* @@MONDI-CSS */
 
 /* v95: livello del giorno */

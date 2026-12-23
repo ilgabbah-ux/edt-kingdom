@@ -532,6 +532,30 @@ const BOSS_LINES18 = [
   L`Una salsiccia a testa, non dieci!`,
   L`Il prosciutto della cuccagna non si tocca!`,
 ];
+const BOSS_LINES19 = [
+  L`Commissario di percorso! Tempo massimo superato!`,
+  L`Taglio di percorso? Penalità!`,
+  L`Bandiera rossa: tutti fermi!`,
+  L`Spingere la moto dell'altro è vietato. Forse.`,
+  L`Il fango non è una scusa.`,
+  L`Chi non arriva in cima non arriva al traguardo!`,
+];
+const BOSS_LINES20 = [
+  L`Fuoristrada vietato sul muschio!`,
+  L`Qui il muschio ci mette cent'anni a ricrescere. Verbale!`,
+  L`Niente sgommate vicino al geyser!`,
+  L`Le pecore hanno la precedenza.`,
+  L`Il vulcano dorme. Non svegliatelo col vostro scarico.`,
+  L`Brrr… e pure il verbale è gelato.`,
+];
+const BOSS_LINES21 = [
+  L`Polizia Spaziale! Verbale intergalattico!`,
+  L`Moto senza targa sulla Luna? Multa!`,
+  L`Niente impennate a gravità zero!`,
+  L`Il cratere è area protetta.`,
+  L`Anche nello spazio c'è il limite di velocità.`,
+  L`Houston, abbiamo un problema: voi.`,
+];
 // @@MONDI-BOSS
 const BOSS_LINES14 = [
   L`Birra in corsia? Si beve solo camomilla!`,
@@ -629,11 +653,11 @@ function bossLevel(n, rng, tier, z) {
   const colors = 6;
   const hp = Math.min(220 + (tier - 3) * 15, 430);   // oltre il livello ~110 la pazienza della Forestale non cresce più
   const layout = makeLayout(rng, tier, z >= 6 ? (rng() < 0.5 ? (z >= 8 ? 'rock' : 'crate') : 'chain') : z === 5 ? (rng() < 0.5 ? 'rock' : 'chain') : z === 4 ? (rng() < 0.5 ? 'crate' : 'chain') : z === 3 ? (rng() < 0.5 ? 'gomme' : 'chain') : rng() < 0.5 ? 'rock' : 'crate', false);
-  const LINES = [BOSS_LINES, BOSS_LINES2, BOSS_LINES3, BOSS_LINES4, BOSS_LINES5, BOSS_LINES6, BOSS_LINES7, BOSS_LINES8, BOSS_LINES9, BOSS_LINES10, BOSS_LINES11, BOSS_LINES12, BOSS_LINES13, BOSS_LINES14, BOSS_LINES15, BOSS_LINES16, BOSS_LINES17, BOSS_LINES18/* @@MONDI-BL */][Math.min(z, 13 + 1 + 3 /* @@MONDI-NZ */)];
+  const LINES = [BOSS_LINES, BOSS_LINES2, BOSS_LINES3, BOSS_LINES4, BOSS_LINES5, BOSS_LINES6, BOSS_LINES7, BOSS_LINES8, BOSS_LINES9, BOSS_LINES10, BOSS_LINES11, BOSS_LINES12, BOSS_LINES13, BOSS_LINES14, BOSS_LINES15, BOSS_LINES16, BOSS_LINES17, BOSS_LINES18, BOSS_LINES19, BOSS_LINES20, BOSS_LINES21/* @@MONDI-BL */][Math.min(z, 13 + 1 + 6 /* @@MONDI-NZ */)];
   return {
     n, moves: n > 90 ? 42 : 28, colors, boss: { hp, every: 4 },
     goals: [{ type: 'boss', n: hp }], layout,
-    intro: { who: ['forestale', 'forestale2', 'forestale3', 'forestale4', 'forestale5', 'forestale6', 'forestale7', 'forestale8', 'forestale9', 'forestale10', 'forestale11', 'forestale12', 'forestale13', 'forestale14', 'forestale15', 'forestale16', 'forestale17', 'forestale18'/* @@MONDI-FO */][Math.min(z, 13 + 1 + 3 /* @@MONDI-NZ2 */)], text: LINES[tier % LINES.length] },
+    intro: { who: ['forestale', 'forestale2', 'forestale3', 'forestale4', 'forestale5', 'forestale6', 'forestale7', 'forestale8', 'forestale9', 'forestale10', 'forestale11', 'forestale12', 'forestale13', 'forestale14', 'forestale15', 'forestale16', 'forestale17', 'forestale18', 'forestale19', 'forestale20', 'forestale21'/* @@MONDI-FO */][Math.min(z, 13 + 1 + 6 /* @@MONDI-NZ2 */)], text: LINES[tier % LINES.length] },
   };
 }
 function plainLevel(n, rng, tier, z) {
@@ -715,4 +739,4 @@ function makeLayout(rng, tier, kind, holes) {
   return G.map((row) => row.join(''));
 }
 
-export const MAX_LEVEL = 540;
+export const MAX_LEVEL = 630;

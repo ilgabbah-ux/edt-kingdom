@@ -30,6 +30,9 @@ export const CHARS = {
   forestale16: { name: L`La Forestale in maschera`, img: 'forestale16' },
   forestale17: { name: L`La Forestale sceriffo`, img: 'forestale17' },
   forestale18: { name: L`La Forestale della Pro Loco`, img: 'forestale18' },
+  forestale19: { name: L`La Forestale commissario`, img: 'forestale19' },
+  forestale20: { name: L`La Forestale islandese`, img: 'forestale20' },
+  forestale21: { name: L`La Forestale spaziale`, img: 'forestale21' },
   // @@MONDI-CHARS
 };
 
@@ -417,6 +420,66 @@ const SAGRA = [
   { id: 'campanile18', name: L`La piazza del campanile`, ix: 60, iy: 23, who: 'gabbah',
     text: L`Suonano le campane, si accendono le luci: la sagra dell'EDT è la più bella!` },
 ];
+const HARDENDURO = [
+  { id: 'paddock19', name: L`Il paddock`, ix: 55, iy: 57, who: 'gabbah',
+    text: L`Furgoni, tende e moto da sistemare. Il paddock EDT è il più rumoroso.` },
+  { id: 'partenza19', name: L`Il cancello di partenza`, ix: 37, iy: 48, who: 'svetlana',
+    text: L`Tre, due, uno… e io sono già davanti.` },
+  { id: 'officina19', name: L`L'officina di gara`, ix: 56, iy: 42, who: 'renard',
+    text: L`Frizione, catena, radiatore. Domani la sistemo. Forse stasera.` },
+  { id: 'lavaggio19', name: L`Il lavaggio moto`, ix: 73, iy: 47, who: 'costa',
+    text: L`Dopo la gara la moto pesa il doppio. È tutto fango.` },
+  { id: 'salita19', name: L`La salita impossibile`, ix: 35, iy: 34, who: 'purcello',
+    text: L`Turbo Purcello in cima al primo colpo. Al decimo, ma in cima.` },
+  { id: 'ponte19', name: L`Il ponte di tronchi`, ix: 50, iy: 31, who: 'mirco',
+    text: L`Tronchi bagnati e un torrente sotto. Campa giù, piano piano.` },
+  { id: 'cascata19', name: L`Il passaggio della cascata`, ix: 70, iy: 33, who: 'miti',
+    text: L`Si passa dietro la cascata. Il video più bello della gara!` },
+  { id: 'soccorso19', name: L`La tenda dei soccorsi`, ix: 39, iy: 23, who: 'linus',
+    text: L`Cerotti, ghiaccio e barzellette. Il Linus cura così.` },
+  { id: 'podio19', name: L`Il podio del fango`, ix: 60, iy: 23, who: 'gabbah',
+    text: L`Primo, secondo e terzo: tutti coperti di fango. Champagne!` },
+];
+const ISLANDA = [
+  { id: 'casetta20', name: L`La casetta col tetto d'erba`, ix: 55, iy: 57, who: 'gabbah',
+    text: L`Un tetto coperto d'erba e una stufa accesa. Qui si dorme benissimo.` },
+  { id: 'geyser20', name: L`Il geyser`, ix: 37, iy: 48, who: 'linus',
+    text: L`Ogni dieci minuti spruzza acqua bollente. Ahah, doccia gratis!` },
+  { id: 'terme20', name: L`La piscina termale`, ix: 56, iy: 42, who: 'costa',
+    text: L`Acqua calda all'aperto con la neve intorno. Manca solo la birra.` },
+  { id: 'chiesa20', name: L`La chiesetta rossa`, ix: 73, iy: 47, who: 'angelo',
+    text: L`Una chiesetta rossa in mezzo al nulla. Perfetta per la foto di gruppo.` },
+  { id: 'porto20', name: L`Il porto dei pescherecci`, ix: 35, iy: 34, who: 'mirco',
+    text: L`Barche colorate e pesce fresco. Campa giù, niente squalo fermentato!` },
+  { id: 'cavalli20', name: L`La stalla dei cavallini`, ix: 50, iy: 31, who: 'svetlana',
+    text: L`Cavallini islandesi col ciuffo. Ma la mia moto è più veloce.` },
+  { id: 'cascata20', name: L`La grande cascata`, ix: 70, iy: 33, who: 'miti',
+    text: L`Una cascata enorme con l'arcobaleno. Il drone è già in volo.` },
+  { id: 'vulcano20', name: L`L'osservatorio del vulcano`, ix: 39, iy: 23, who: 'renard',
+    text: L`Il vulcano fuma. La mia moto pure, ma per altri motivi.` },
+  { id: 'aurora20', name: L`Il campo dell'aurora`, ix: 60, iy: 23, who: 'gabbah',
+    text: L`Tende, fuoco e l'aurora boreale sopra di noi. Il regno più bello!` },
+];
+const LUNA = [
+  { id: 'razzo21', name: L`La rampa del razzo`, ix: 55, iy: 57, who: 'gabbah',
+    text: L`Un razzo con il logo EDT e le moto nella stiva. Tre, due, uno… via!` },
+  { id: 'base21', name: L`La base lunare`, ix: 37, iy: 48, who: 'svetlana',
+    text: L`Una cupola, letti a castello e una vista sulla Terra.` },
+  { id: 'serra21', name: L`La serra spaziale`, ix: 56, iy: 42, who: 'costa',
+    text: L`Pomodori, basilico e… un acquario per la trota spaziale.` },
+  { id: 'antenna21', name: L`L'antenna`, ix: 73, iy: 47, who: 'renard',
+    text: L`L'ho montata io. Prende tutto, tranne la radio dell'EDT.` },
+  { id: 'rover21', name: L`Il garage dei rover`, ix: 35, iy: 34, who: 'mirco',
+    text: L`Rover a sei ruote. Campa giù, qui si guida piano.` },
+  { id: 'birreria21', name: L`La birreria a gravità zero`, ix: 50, iy: 31, who: 'purcello',
+    text: L`La birra galleggia. Bisogna inseguirla con la bocca.` },
+  { id: 'cratere21', name: L`La pista nel cratere`, ix: 70, iy: 33, who: 'miti',
+    text: L`Salti di cinquanta metri. Il video più bello dell'universo.` },
+  { id: 'osservatorio21', name: L`L'osservatorio della Terra`, ix: 39, iy: 23, who: 'linus',
+    text: L`Col telescopio si vede casa. Ciao mamma!` },
+  { id: 'bandiera21', name: L`La bandiera EDT`, ix: 60, iy: 23, who: 'gabbah',
+    text: L`La bandiera dell'EDT sulla Luna. Ventuno regni: abbiamo conquistato tutto!` },
+];
 // @@MONDI-ARRAYS-END
 export const ZONES = [
   { id: 'valle', name: L`La Valle`, bg: 'map_bg', boss: 'forestale', from: 1,
@@ -445,6 +508,9 @@ export const ZONES = [
   { id: 'carnevale', name: L`Carnevale EDT`, bg: 'map16_bg', boss: 'forestale16', from: 451, trail: [[717,1229],[691,1101],[691,998],[704,896],[768,819],[845,742],[870,666],[819,614],[730,589],[614,550],[563,499],[589,448],[666,422],[768,384],[781,346],[717,307],[640,256],[627,205],[678,179],[768,154]], buildings: CARNEVALE },
   { id: 'farwest', name: L`Far West`, bg: 'map17_bg', boss: 'forestale17', from: 481, trail: [[717,1229],[691,1101],[691,998],[704,896],[768,819],[845,742],[870,666],[819,614],[730,589],[614,550],[563,499],[589,448],[666,422],[768,384],[781,346],[717,307],[640,256],[627,205],[678,179],[768,154]], buildings: FARWEST },
   { id: 'sagra', name: L`Sagra di paese`, bg: 'map18_bg', boss: 'forestale18', from: 511, trail: [[717,1229],[691,1101],[691,998],[704,896],[768,819],[845,742],[870,666],[819,614],[730,589],[614,550],[563,499],[589,448],[666,422],[768,384],[781,346],[717,307],[640,256],[627,205],[678,179],[768,154]], buildings: SAGRA },
+  { id: 'hardenduro', name: L`Hard Enduro`, bg: 'map19_bg', boss: 'forestale19', from: 541, trail: [[717,1229],[691,1101],[691,998],[704,896],[768,819],[845,742],[870,666],[819,614],[730,589],[614,550],[563,499],[589,448],[666,422],[768,384],[781,346],[717,307],[640,256],[627,205],[678,179],[768,154]], buildings: HARDENDURO },
+  { id: 'islanda', name: L`Islanda`, bg: 'map20_bg', boss: 'forestale20', from: 571, trail: [[717,1229],[691,1101],[691,998],[704,896],[768,819],[845,742],[870,666],[819,614],[730,589],[614,550],[563,499],[589,448],[666,422],[768,384],[781,346],[717,307],[640,256],[627,205],[678,179],[768,154]], buildings: ISLANDA },
+  { id: 'luna', name: L`Luna EDT`, bg: 'map21_bg', boss: 'forestale21', from: 601, trail: [[717,1229],[691,1101],[691,998],[704,896],[768,819],[845,742],[870,666],[819,614],[730,589],[614,550],[563,499],[589,448],[666,422],[768,384],[781,346],[717,307],[640,256],[627,205],[678,179],[768,154]], buildings: LUNA },
   // @@MONDI-ZONES
 ];
 VALLE.forEach((b) => { b.zone = 'valle'; });
@@ -465,7 +531,10 @@ CORSICA.forEach((b) => { b.zone = 'corsica'; });
 CARNEVALE.forEach((b) => { b.zone = 'carnevale'; });
 FARWEST.forEach((b) => { b.zone = 'farwest'; });
 SAGRA.forEach((b) => { b.zone = 'sagra'; });
+HARDENDURO.forEach((b) => { b.zone = 'hardenduro'; });
+ISLANDA.forEach((b) => { b.zone = 'islanda'; });
+LUNA.forEach((b) => { b.zone = 'luna'; });
 // @@MONDI-FOREACH
-export const BUILDINGS = [...VALLE, ...PASSO, ...CAVA, ...MAROCCO, ...OKTOBER, ...HALLO, ...NATALE, ...CAPODANNO, ...DAKAR, ...GUSTA, ...FEST, ...SARD, ...BATTLE, ...FRATT, ...CORSICA, ...CARNEVALE, ...FARWEST, ...SAGRA/* @@MONDI-SPREAD */];
+export const BUILDINGS = [...VALLE, ...PASSO, ...CAVA, ...MAROCCO, ...OKTOBER, ...HALLO, ...NATALE, ...CAPODANNO, ...DAKAR, ...GUSTA, ...FEST, ...SARD, ...BATTLE, ...FRATT, ...CORSICA, ...CARNEVALE, ...FARWEST, ...SAGRA, ...HARDENDURO, ...ISLANDA, ...LUNA/* @@MONDI-SPREAD */];
 // zona di un livello: 0 = Valle, 1 = Passo, 2 = Cava
 export const zoneOfLevel = (n) => (n > 420 ? Math.min(ZONES.length - 1, 14 + Math.floor((n - 421) / 30)) : n > 390 ? 13 : n > 360 ? 12 : n > 330 ? 11 : n > 300 ? 10 : n > 270 ? 9 : n > 240 ? 8 : n > 210 ? 7 : n > 180 ? 6 : n > 150 ? 5 : n > 120 ? 4 : n > 90 ? 3 : n > 60 ? 2 : n > 30 ? 1 : 0);

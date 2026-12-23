@@ -296,11 +296,62 @@ export const STORY = {
     scenes: [
       { img: 'st19_5', cam: 'out', fx: ['fireworks', 'confetti'], narr: { t: L`Diciotto regni, una sagra che dura tre giorni e un liscio ballato con gli stivali da cross.`, v: 's_narr77' }, lines: [{ who: 'forestale18', t: L`Va bene, il primo premio della lotteria è vostro. Ma il valzer lo ballo col Gabbah.`, v: 's_forestale36' }, { who: 'gabbah', t: L`EDT per sempre! Viva la sagra!`, v: 's_gabbah31' }] },
     ],
+    end: { t: L`Finita la sagra, al bar il Gabbah trova un volantino: gara di hard enduro, solo per pazzi…`, v: 's_narr78' },
+  },
+  hardenduro: {
+    title: L`Capitolo 19`, name: L`Hard Enduro`,
+    scenes: [
+      { img: 'st20_1', cam: 'in', fx: ['dust', 'sun'], narr: { t: L`Sul volantino c'era scritto: la gara più dura delle montagne. L'EDT si iscrive… per scherzo.`, v: 's_narr79' }, lines: [{ who: 'gabbah', t: L`Tranquilli, è un giro easy! Solo qualche sasso.`, v: 's_gabbah32' }] },
+      { img: 'st20_2', cam: 'left', fx: ['shake', 'dust'], lines: [{ who: 'renard', t: L`La mia moto è sparita nel fango!`, v: 's_renard5' }, { who: 'svetlana', t: L`Spingi, Renard, spingi!`, v: 's_svetlana10' }] },
+      { img: 'st20_3', cam: 'right', fx: ['dust', 'shake'], narr: { t: L`Salite impossibili, tronchi bagnati e massi grandi come furgoni.`, v: 's_narr80' }, lines: [{ who: 'purcello', t: L`Turbo Purcello, attivazione!`, v: 's_purcello6' }] },
+      { img: 'st20_4', cam: 'punch', fx: ['shake'], lines: [{ who: 'forestale19', t: L`Commissario di percorso! Tempo massimo superato: penalità!`, v: 's_forestale37' }, { who: 'angelo', t: L`Ma se siamo partiti adesso!`, v: 's_angelo2' }] },
+    ],
+    end: { t: L`Costruisci il paddock, supera la salita impossibile… e occhio alla Forestale commissario!`, v: 's_narr81' },
+  },
+  hardendurofine: {
+    title: L`Gran finale`, name: L`Il podio del fango`,
+    scenes: [
+      { img: 'st20_5', cam: 'out', fx: ['fireworks', 'confetti'], narr: { t: L`Diciannove regni, cento cadute e un arrivo tutto di fango.`, v: 's_narr82' }, lines: [{ who: 'forestale19', t: L`Va bene, siete arrivati. Fuori tempo massimo, ma arrivati.`, v: 's_forestale38' }, { who: 'gabbah', t: L`EDT per sempre! E adesso… una vacanza al fresco!`, v: 's_gabbah33' }] },
+    ],
+    end: { t: L`Al fresco davvero: il Gabbah ha prenotato un traghetto per l'Islanda…`, v: 's_narr83' },
+  },
+  islanda: {
+    title: L`Capitolo 20`, name: L`Islanda`,
+    scenes: [
+      { img: 'st21_1', cam: 'in', fx: ['snow', 'sparkle'], narr: { t: L`Ghiacciai, vulcani e strade di sabbia nera. Benvenuti in Islanda!`, v: 's_narr84' }, lines: [{ who: 'gabbah', t: L`Brrr! Qui serve una birra calda… esiste?`, v: 's_gabbah34' }] },
+      { img: 'st21_2', cam: 'left', fx: ['snow'], lines: [{ who: 'costa', t: L`Guarda, pecore! Più pecore che persone.`, v: 's_costa7' }, { who: 'mirco', t: L`Campa giù, che qui il vento ti porta via la moto.`, v: 's_mirco13' }] },
+      { img: 'st21_3', cam: 'right', fx: ['shake', 'sparkle'], narr: { t: L`Poi un geyser esplode a un metro dalle moto.`, v: 's_narr85' }, lines: [{ who: 'linus', t: L`Ahah, doccia gratis!`, v: 's_linus3' }] },
+      { img: 'st21_4', cam: 'punch', fx: ['shake', 'snow'], lines: [{ who: 'forestale20', t: L`Ranger islandese! Fuoristrada vietato sul muschio: verbale!`, v: 's_forestale39' }, { who: 'sergio', t: L`Ma noi stiamo sulla strada… quasi.`, v: 's_sergio3' }] },
+    ],
+    end: { t: L`Costruisci la casetta, accendi le terme… e occhio alla Forestale islandese!`, v: 's_narr86' },
+  },
+  islandafine: {
+    title: L`Gran finale`, name: L`L'aurora boreale`,
+    scenes: [
+      { img: 'st21_5', cam: 'out', fx: ['sparkle', 'snow'], narr: { t: L`Venti regni e un'aurora boreale che balla sopra le tende.`, v: 's_narr87' }, lines: [{ who: 'forestale20', t: L`Va bene, niente verbale. Quest'aurora è troppo bella per arrabbiarsi.`, v: 's_forestale40' }, { who: 'gabbah', t: L`EDT per sempre! E adesso… ancora più su!`, v: 's_gabbah35' }] },
+    ],
+    end: { t: L`Più su delle nuvole, più su dell'aurora… il Gabbah guarda la Luna.`, v: 's_narr88' },
+  },
+  luna: {
+    title: L`Capitolo 21`, name: L`Luna EDT`,
+    scenes: [
+      { img: 'st22_1', cam: 'in', fx: ['sparkle', 'shake'], narr: { t: L`Il Gabbah ha deciso: l'ultimo giro easy si fa sulla Luna!`, v: 's_narr89' }, lines: [{ who: 'gabbah', t: L`Casco, tuta e moto spaziale. Tranquilli, è un giro easy… a gravità zero!`, v: 's_gabbah36' }] },
+      { img: 'st22_2', cam: 'left', fx: ['sparkle'], lines: [{ who: 'miti', t: L`Sto filmando il salto più lungo della storia!`, v: 's_miti5' }, { who: 'svetlana', t: L`Ultimo alla base offre la birra spaziale!`, v: 's_svetlana11' }] },
+      { img: 'st22_3', cam: 'right', fx: ['dust', 'sparkle'], narr: { t: L`Crateri, polvere grigia e la Terra che brilla nel cielo.`, v: 's_narr90' }, lines: [{ who: 'costa', t: L`Da quassù non si vede nemmeno una trota.`, v: 's_costa8' }] },
+      { img: 'st22_4', cam: 'punch', fx: ['shake'], lines: [{ who: 'forestale21', t: L`Polizia Spaziale! Moto senza targa sulla Luna? Verbale intergalattico!`, v: 's_forestale41' }, { who: 'renard', t: L`Ma qui non c'è nemmeno la strada!`, v: 's_renard6' }] },
+    ],
+    end: { t: L`Costruisci la base, pianta la bandiera… e occhio alla Forestale spaziale!`, v: 's_narr91' },
+  },
+  lunafine: {
+    title: L`Gran finale`, name: L`La bandiera EDT sulla Luna`,
+    scenes: [
+      { img: 'st22_5', cam: 'out', fx: ['fireworks', 'sparkle'], narr: { t: L`Ventuno regni, dalla Valle fino alla Luna. L'EDT ha conquistato tutto.`, v: 's_narr92' }, lines: [{ who: 'forestale21', t: L`Va bene, avete vinto voi. Ma questo verbale lo incornicio.`, v: 's_forestale42' }, { who: 'gabbah', t: L`EDT per sempre! Fino alla Luna e ritorno!`, v: 's_gabbah37' }] },
+    ],
     end: { t: L`Fine… per ora. Grazie per aver giocato con l'Enduro Drinking Team!`, v: 's_narr8' },
   },
   // @@MONDI-STORY
 };
-export const STORY_ORDER = ['intro', 'passo', 'cava', 'finale', 'marocco', 'fine', 'oktober', 'oktofine', 'hallo', 'hallofine', 'natale', 'natalefine', 'capodanno', 'capofine', 'dakar', 'dakarfine', 'gusta', 'gustafine', 'fest', 'festfine', 'sard', 'sardfine', 'battle', 'battlefine', 'frattura', 'frattfine', 'corsica', 'corsicafine', 'carnevale', 'carnevalefine', 'farwest', 'farwestfine', 'sagra', 'sagrafine'];
+export const STORY_ORDER = ['intro', 'passo', 'cava', 'finale', 'marocco', 'fine', 'oktober', 'oktofine', 'hallo', 'hallofine', 'natale', 'natalefine', 'capodanno', 'capofine', 'dakar', 'dakarfine', 'gusta', 'gustafine', 'fest', 'festfine', 'sard', 'sardfine', 'battle', 'battlefine', 'frattura', 'frattfine', 'corsica', 'corsicafine', 'carnevale', 'carnevalefine', 'farwest', 'farwestfine', 'sagra', 'sagrafine', 'hardenduro', 'hardendurofine', 'islanda', 'islandafine', 'luna', 'lunafine'];
 
 let opts = {};
 export function initStory(o) { opts = o; }   // { I, SRC, voiceSrc, duck, canVoice, click }

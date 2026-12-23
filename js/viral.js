@@ -216,6 +216,15 @@ export const PAGES = [
   { id: 'sagra', name: L`Sagra di paese`, prize: 800, items: [
     ['sag1', L`Si apre la sagra`, 'st19_1', 1], ['sag2', L`La salsiccia gigante`, 'st19_2', 1], ['sag3', L`La griglia`, 'b_griglia18', 1], ['sag4', L`Il liscio in balera`, 'st19_5', 3],
     ['sag5', L`La Forestale della Pro Loco`, 'forestale18', 2], ['sag6', L`L'albero della cuccagna`, 'st19_3', 2], ['sag7', L`La piazza del campanile`, 'b_campanile18', 2], ['sag8', L`Gli gnocchi`, 'tz17_g', 1]] },
+  { id: 'hardenduro', name: L`Hard Enduro`, prize: 800, items: [
+    ['har1', L`Il volantino della gara`, 'st20_1', 1], ['har2', L`Sepolti nel fango`, 'st20_2', 1], ['har3', L`La salita impossibile`, 'b_salita19', 1], ['har4', L`Il podio del fango`, 'st20_5', 3],
+    ['har5', L`La Forestale commissario`, 'forestale19', 2], ['har6', L`Turbo Purcello`, 'st20_3', 2], ['har7', L`Il ponte di tronchi`, 'b_ponte19', 2], ['har8', L`La borraccia`, 'tz18_b', 1]] },
+  { id: 'islanda', name: L`Islanda`, prize: 800, items: [
+    ['isl1', L`Benvenuti in Islanda`, 'st21_1', 1], ['isl2', L`Più pecore che persone`, 'st21_2', 1], ['isl3', L`Il geyser`, 'b_geyser20', 1], ['isl4', L`L'aurora boreale`, 'st21_5', 3],
+    ['isl5', L`La Forestale islandese`, 'forestale20', 2], ['isl6', L`Doccia gratis`, 'st21_3', 2], ['isl7', L`Il campo dell'aurora`, 'b_aurora20', 2], ['isl8', L`La pecora islandese`, 'tz19_s', 1]] },
+  { id: 'luna', name: L`Luna EDT`, prize: 800, items: [
+    ['lun1', L`Il decollo`, 'st22_1', 1], ['lun2', L`Salti a gravità zero`, 'st22_2', 1], ['lun3', L`La birreria a gravità zero`, 'b_birreria21', 1], ['lun4', L`La bandiera EDT sulla Luna`, 'st22_5', 3],
+    ['lun5', L`La Forestale spaziale`, 'forestale21', 2], ['lun6', L`La Terra dal cratere`, 'st22_3', 2], ['lun7', L`La bandiera EDT`, 'b_bandiera21', 2], ['lun8', L`L'alieno`, 'tz20_a', 1]] },
   // @@MONDI-ALBUM
 ];
 const RAR = { 1: [L`Comune`, 10], 2: [L`Rara`, 4], 3: ['D\'oro', 1] };
@@ -225,7 +234,7 @@ export const albumCount = () => ALL.filter((s) => X.save.album[s.id]).length;
 export const albumTotal = () => ALL.length;
 // pesca una figurina (le d'oro sono rare); restituisce { s, dup }
 // pagine dell'album di ogni scenario: le figurine che vinci sono quelle dello scenario in cui giochi
-const ZONE_PAGES = [['piloti', 'giro1'], ['forestale', 'momenti'], ['giro2', 'momenti'], ['marocco'], ['okt'], ['hallo'], ['natale'], ['capodanno'], ['dakar'], ['gusta'], ['fest'], ['sard'], ['battle'], ['frattura'], ['corsica'], ['carnevale'], ['farwest'], ['sagra']];
+const ZONE_PAGES = [['piloti', 'giro1'], ['forestale', 'momenti'], ['giro2', 'momenti'], ['marocco'], ['okt'], ['hallo'], ['natale'], ['capodanno'], ['dakar'], ['gusta'], ['fest'], ['sard'], ['battle'], ['frattura'], ['corsica'], ['carnevale'], ['farwest'], ['sagra'], ['hardenduro'], ['islanda'], ['luna']];
 export const zonePage = () => Math.max(0, PAGES.findIndex((p) => p.id === (ZONE_PAGES[X.zone ? X.zone() : 0] || ['piloti'])[0]));
 export function drawSticker() {
   const zp = ZONE_PAGES[X.zone ? X.zone() : 0] || ZONE_PAGES[0];

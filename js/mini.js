@@ -6,7 +6,7 @@ import { CHARS } from './kingdom.js';
 let X = null;
 export const MINI_EVERY = 5;
 const GAMES = ['trapano', 'memory', 'fuga', 'spina'];
-const NAMES = () => ({ trapano: L`Il trapano di Gusta`, memory: L`Memory dei piloti`, fuga: L`Fuga dalla Forestale`, spina: L`Lo spillatore` });
+const NAMES = () => ({ trapano: L`Il trapano di Gusta`, memory: L`Memory dei piloti`, fuga: L`Acchiappa la Forestale`, spina: L`Lo spillatore` });
 const PLAY = () => ({ trapano: playTrapano, memory: playMemory, fuga: playFuga, spina: playSpina });
 const WHO = { trapano: 'gusta', memory: 'gabbah', fuga: 'forestale', spina: 'purcello' };
 const ICONS = { trapano: 'b_trapano', memory: 'c_gabbah', fuga: 'forestale', spina: 'b_spina11' };
@@ -42,13 +42,13 @@ export function openMiniStage() {
   const talk = {
     trapano: L`Alt! Ogni <b>${MINI_EVERY} livelli</b> si passa dal mio banco. Prima di ripartire mi devi chiodare una gomma: è un attimo, e ti pago in monete.`,
     memory: L`Fermi tutti! Ogni <b>${MINI_EVERY} livelli</b> c'è la <b>tappa minigioco</b>. Prima di ripartire vediamo se ti ricordi le facce della squadra: ti pago in monete.`,
-    fuga: L`Fermo lì! Moto senza targa sul sentiero: favorisca i documenti… Come sarebbe <b>che scappa</b>?!`,
+    fuga: L`Mi nascondo nei cespugli e vi becco tutti! Se riesci a prendermi <b>prima che sparisca</b>… ma non toccare i tuoi amici!`,
     spina: L`Stasera al bancone ci sei tu! Ogni <b>${MINI_EVERY} livelli</b> si spilla: boccali pieni fino alla tacca, schiuma giusta e niente sprechi.`,
   }[g];
   const how = {
     trapano: L`Tocca <b>TRAPANA!</b> quando la lancetta è nel verde. 10 chiodi, 3 errori al massimo.`,
     memory: L`Gira le carte e trova le <b>8 coppie</b> di piloti in 60 secondi.`,
-    fuga: L`Scappa nel bosco con la jeep alle spalle: tocca a <b>sinistra</b> o a <b>destra</b> per cambiare corsia, al <b>centro</b> per saltare i tronchi. Resisti <b>45 secondi</b>.`,
+    fuga: L`Dai cespugli spunta la Forestale: <b>toccala</b> prima che si nasconda, ma <b>non toccare gli amici</b> EDT. Hai <b>40 secondi</b>.`,
     spina: L`Tieni premuto <b>SPILLA</b> e lascia quando la birra arriva alla tacca. Se trabocca è un errore: tre e sei fuori.`,
   }[g];
   X.showCard(`<h2>${L`Tappa minigioco`}</h2>${X.speakerHTML(WHO[g], talk)}
@@ -277,275 +277,104 @@ function playMemory() {
   });
 }
 
-// ---------------- 3) Fuga dalla Forestale ----------------
-// 22/12: rifatta da zero. Fuga vista da dietro lungo il sentiero nel bosco: curve, saliscendi, tre corsie.
-// Destra/sinistra per schivare sassi e fango, SALTA per i tronchi messi di traverso, birre = turbo.
-// La jeep della Forestale è alle spalle: a ogni botta si avvicina, alla terza ti prende.
-const F3V = 116;   // da alzare insieme a ?v= quando cambia js/fuga3d.js
-let f3p = null;
-const load3d = () => f3p || (f3p = (() => { const c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) return Promise.reject(new Error('no webgl')); return new Function('u', 'return import(u)')(new URL('fuga3d.min.js?v=' + F3V, location.href).href); })().catch((e) => { f3p = null; throw e; }));
+// ---------------- 3) Acchiappa la Forestale ----------------
+// 24/12: al posto della Fuga (rifatta tante volte senza convincere). Dai cespugli spuntano la Forestale e i piloti EDT:
+// si tocca solo la Forestale, mai gli amici. Più vai avanti, più spuntano veloci e in tanti.
+const AK_FOR = Array.from({ length: 21 }, (_, i) => (i ? 'forestale' + (i + 1) : 'forestale'));
+const AK_BUSH = `<svg class="ak-bush" viewBox="0 0 200 90" preserveAspectRatio="none" aria-hidden="true">
+  <defs><radialGradient id="akg1" cx="40%" cy="30%" r="70%"><stop offset="0" stop-color="#7ccf4f"/><stop offset=".6" stop-color="#3f9a2f"/><stop offset="1" stop-color="#256b1f"/></radialGradient>
+  <radialGradient id="akg2" cx="45%" cy="25%" r="75%"><stop offset="0" stop-color="#9be163"/><stop offset=".55" stop-color="#4fae36"/><stop offset="1" stop-color="#2c7a24"/></radialGradient></defs>
+  <ellipse cx="100" cy="86" rx="98" ry="8" fill="rgba(0,0,0,.28)"/>
+  <circle cx="30" cy="62" r="30" fill="url(#akg1)"/><circle cx="170" cy="62" r="30" fill="url(#akg1)"/>
+  <circle cx="62" cy="48" r="34" fill="url(#akg2)"/><circle cx="138" cy="48" r="34" fill="url(#akg2)"/><circle cx="100" cy="56" r="36" fill="url(#akg2)"/>
+  <rect x="4" y="62" width="192" height="26" rx="12" fill="#2f8526"/>
+  <g fill="#c7f08f" opacity=".55"><circle cx="52" cy="34" r="5"/><circle cx="92" cy="40" r="4"/><circle cx="128" cy="32" r="5"/><circle cx="158" cy="50" r="3.5"/><circle cx="24" cy="52" r="3.5"/></g>
+  <g fill="#ff5f7a"><circle cx="70" cy="60" r="4"/><circle cx="146" cy="66" r="3.5"/><circle cx="112" cy="44" r="3"/></g><g fill="#fff3a0"><circle cx="70" cy="60" r="1.5"/><circle cx="146" cy="66" r="1.3"/></g>
+</svg>`;
 function playFuga() {
   stop(); alive = true;
-  const DUR = 45, LIVES = 3;
+  const DUR = 40, LIVES = 3;
+  const friends = Object.keys(CHARS).filter((k) => !/^forestale/.test(k) && CHARS[k] && CHARS[k].img && /^c_/.test(CHARS[k].img));
+  let score = 0, lives = LIVES, combo = 0, best = 0, hits = 0, t0 = 0, last = 0, nextSpawn = 0.9, bonus = 0, over = false, saidHi = false;
   const sg = stage('fuga', {
-    title: L`Fuga dalla Forestale`,
-    hud: `<span id="fgTime">⏱ ${DUR}s</span><span id="fgLife">${'⛑️'.repeat(LIVES)}</span><span id="fgGap">🍺 0/4</span><span id="fgScore">0</span>`,
-    scene: `<div class="fuga-run fg3" id="fgRun"><canvas id="fgCv"></canvas><b class="fg-msg" id="fgMsg"></b><i class="fg-turbo" id="fgTurbo"></i><b class="fg-kmh" id="fgKmh"></b>
-      <div class="fg-ctl"><span>◀</span><span>${L`SALTA`}</span><span>▶</span></div></div>`,
-    intro: L`Scappa nel bosco! Tocca a <span class="g">SINISTRA</span> o a <span class="g">DESTRA</span> per cambiare corsia, tocca al <span class="g">CENTRO</span> per saltare i tronchi.<small>Sassi e tronchi = botta · fango = rallenti · 4 birre = turbo · resisti 45 secondi</small>`,
-    demo: `<i class="dm-moto" style="background-image:${X.I('fx_moto')}"></i><i class="dm-rock" style="background-image:${X.I('o_sasso1')}"></i>`,
+    title: L`Acchiappa la Forestale`,
+    hud: `<span id="akTime">⏱ ${DUR}s</span><span id="akLife">${'❤️'.repeat(LIVES)}</span><span id="akCombo"></span><span id="akScore">0</span>`,
+    scene: `<div class="ak-run" id="akRun" style="background-image:${X.I('mg_fuga')}">${[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => `<div class="ak-hole r${Math.floor(i / 3)}" data-i="${i}"><div class="ak-win"><i class="ak-pop"></i></div>${AK_BUSH}</div>`).join('')}<b class="ak-flash" id="akFlash"></b></div>`,
+    intro: L`Dai cespugli spunta la <span class="g">FORESTALE</span>: toccala prima che si nasconda! <span class="g">Non toccare gli amici</span> EDT.<small>Forestale d'oro = tanti punti · birra = +3 secondi · 3 amici colpiti e hai finito · 40 secondi</small>`,
+    demo: `<div class="dm-ak"><i style="background-image:${X.I('forestale')}"></i><i style="background-image:${X.I('c_gabbah')}"></i></div>`,
     onGo: () => { raf = requestAnimationFrame(tick); },
   });
-  const run = document.getElementById('fgRun'), cv = document.getElementById('fgCv'), cx = cv.getContext('2d');
-  const turboBar = document.getElementById('fgTurbo');
-  const img = {};
-  const FALL = { fg_rider: 'fx_moto', fg_jeepf: 'mg_jeep', fg_bg: 'mg_fuga_loop', fg_tree: 'b_albero' };   // se manca un disegno nuovo usa quello vecchio
-  const src = (n) => (X.I(n).match(/url\(['"]?(.*?)['"]?\)/) || [])[1];
-  for (const n of ['fg_rider', 'fg_jeepf', 'fg_bg', 'fg_tree', 'o_sasso1', 'o_sasso2', 'mg_tronco', 'mg_fango', 't0_birra']) {
-    const im = new Image(); if (FALL[n]) im.onerror = () => { im.onerror = null; im.src = src(FALL[n]); }; im.src = src(n); img[n] = im;
-  }
-  const ok = (im) => im && im.complete && im.naturalWidth;
-  // 22/12: il disegno in 3D vero si carica a parte mentre leggi le istruzioni; se il telefono non ce la fa resta quello piatto
-  let r3 = null;
-  load3d().then((m) => { if (alive && document.getElementById('fgRun') === run) { r3 = m.create(run); cv.style.display = 'none'; } }).catch((e) => console.warn('fuga3d', e));
-
-  // ---- strada: segmenti lunghi SEGL, ognuno con curva e altezza ----
-  const SEGL = 200, ROADW = 2000, CAMH = 1000, D = 0.84, DRAW = 140, LANE = ROADW / 3;
-  const segs = [];
-  let genCurve = 0, genHill = 0, secLeft = 0, secCurve = 0, secHill = 0, lastY = 0;
-  const addSeg = () => {
-    if (secLeft <= 0) { secLeft = 25 + Math.floor(Math.random() * 40); secCurve = segs.length < 40 ? 0 : (Math.random() - 0.5) * 5; secHill = segs.length < 40 ? 0 : (Math.random() - 0.5) * 30; }
-    secLeft--; genCurve += (secCurve - genCurve) * 0.05; genHill += (secHill - genHill) * 0.05;
-    lastY += genHill;
-    lastY *= 0.995;
-    segs.push({ curve: genCurve, y: lastY });
+  const run = document.getElementById('akRun');
+  const holes = [...run.querySelectorAll('.ak-hole')].map((el) => ({ el, pop: el.querySelector('.ak-pop'), kind: null, up: 0, life: 0, who: '', gone: 0 }));
+  const flash = document.getElementById('akFlash');
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  const spawn = (el) => {
+    const free = holes.filter((h) => !h.kind && h.gone <= 0); if (!free.length) return;
+    const h = pick(free), r = Math.random();
+    h.kind = el > 4 && r < 0.27 ? 'amico' : r > 0.95 ? 'oro' : r > 0.91 && el > 8 ? 'birra' : 'for';
+    h.who = h.kind === 'amico' ? pick(friends) : h.kind === 'birra' ? 't0_birra' : pick(AK_FOR);
+    h.life = Math.max(0.62, 1.3 - el * 0.018) * (h.kind === 'amico' ? 1.15 : h.kind === 'oro' ? 0.8 : 1); h.up = 0;
+    h.pop.style.backgroundImage = X.I(h.kind === 'amico' ? CHARS[h.who].img : h.who);
+    h.el.className = h.el.className.replace(/ (up|k-\w+|bonk|ouch)/g, '') + ' up k-' + h.kind;
   };
-  const seg = (z) => { const i = Math.floor(z / SEGL); while (segs.length <= i + DRAW + 2) addSeg(); return segs[Math.max(0, i)]; };
-  const hAt = (z) => { const i = Math.floor(z / SEGL), t = z / SEGL - i; seg(z); const a = segs[i] || segs[0], b2 = segs[i + 1] || a; return a.y + (b2.y - a.y) * t; };
-
-  // ---- oggetti ----
-  const things = [];
-  let nextZ = 12000, lastZ = 0, lastLog = false;   // i primi secondi senza ostacoli, per capire i comandi
-  const SPR = { rock: [600, 520], log: [ROADW * 1.05, 380], mud: [620, 190], beer: [300, 300], tree: [1500, 2200] };
-  const spawnUpTo = (zMax, el) => {
-    while (nextZ < zMax) {
-      const lvl = Math.min(1, el / 40), r = Math.random();
-      const vRef = 4500 + el * 70;                              // distanze a tempo: con la moto più veloce gli ostacoli non si accavallano
-      const isLog = el > 6 && r < 0.16 + lvl * 0.06;
-      if (isLog && lastLog) { nextZ += vRef * 0.5; lastLog = false; continue; }
-      if (isLog) { if (nextZ - lastZ < vRef * 1.0) nextZ = lastZ + vRef * 1.0; things.push({ k: 'log', z: nextZ, lane: 0 }); }
-      else {
-        const n = el < 12 || r < 0.55 ? 1 : 2;                         // uno o due ostacoli affiancati: c'è sempre una corsia libera
-        const lanes = [-1, 0, 1].sort(() => Math.random() - 0.5);
-        for (let i = 0; i < n; i++) things.push({ k: Math.random() < 0.3 ? 'mud' : 'rock', z: nextZ, lane: lanes[i], im: Math.random() < 0.5 ? 'o_sasso1' : 'o_sasso2' });
-        if (Math.random() < 0.55) things.push({ k: 'beer', z: nextZ + 900, lane: lanes[2] });
-      }
-      lastZ = nextZ; lastLog = isLog;
-      nextZ += vRef * ((el < 10 ? 1.3 : Math.max(0.6, 1.0 - lvl * 0.35)) + Math.random() * 0.35 + (isLog ? 0.5 : 0));
+  const hide = (h, cls) => { h.kind = null; h.gone = 0.25; h.el.classList.remove('up'); if (cls) { h.el.classList.add(cls); setTimeout(() => h.el.classList.remove(cls), 450); } };
+  const star = (h, text, cls = '') => { const b = document.createElement('b'); b.className = 'ak-txt ' + cls; b.textContent = text; h.el.appendChild(b); setTimeout(() => b.remove(), 800); };
+  const hud = () => {
+    document.getElementById('akLife').textContent = '❤️'.repeat(Math.max(0, lives)) + '🖤'.repeat(LIVES - Math.max(0, lives));
+    document.getElementById('akScore').textContent = score;
+    document.getElementById('akCombo').textContent = combo >= 3 ? `🔥 x${mult()}` : '';
+  };
+  const mult = () => (combo >= 15 ? 3 : combo >= 10 ? 2.5 : combo >= 6 ? 2 : combo >= 3 ? 1.5 : 1);
+  const tap = (h) => {
+    if (!alive || over || !t0 || !h.kind) return;
+    const k = h.kind;
+    if (k === 'amico') {
+      lives -= 1; combo = 0; X.sfx.bad(); hide(h, 'ouch'); star(h, L`Ahia! È un amico!`, 'ko');
+      flash.classList.remove('on'); void flash.offsetWidth; flash.classList.add('on');
+      if (VOICED.includes(h.who) && X.voice) X.voice(h.who, -1, 0);
+      if (navigator.vibrate) navigator.vibrate(120);
+    } else if (k === 'birra') { bonus += 3; X.sfx.pop(); hide(h, 'bonk'); star(h, L`+3 secondi`, 'gold'); }
+    else {
+      combo += 1; best = Math.max(best, combo); hits += 1;
+      const got = Math.round((k === 'oro' ? 15 : 5) * mult()); score += got;
+      X.sfx.hammer(); if (k === 'oro') X.sfx.star(); if (combo >= 3 && combo % 3 === 0) X.sfx.combo(Math.min(5, combo / 3));
+      hide(h, 'bonk'); star(h, (k === 'oro' ? '⭐ ' : '') + '+' + got, k === 'oro' ? 'gold' : '');
+      if (!saidHi && X.voice) { saidHi = true; X.voice('forestale', -1, 0); }
     }
+    hud();
+    if (lives <= 0) end();
   };
-  const trees = []; let treeZ = 0;
-  const treesUpTo = (zMax) => { while (treeZ < zMax) { trees.push({ z: treeZ, side: Math.random() < 0.5 ? -1 : 1, off: 1.3 + Math.random() * 1.4 }); if (Math.random() < 0.5) trees.push({ z: treeZ + 200, side: trees[trees.length - 1].side * -1, off: 1.3 + Math.random() * 1.4 }); treeZ += 500 + Math.random() * 700; } };
-
-  // ---- stato ----
-  let camZ = 0, speed = 0, px = 0, lane = 0, jy = 0, jvy = 0, t0 = 0, last = 0, lives = LIVES, over = false, score = 0, beers = 0, beerRun = 0;
-  let turbo = 0, slow = 0, hitT = 0, shake = 0, tilt = 0, learn = true, nextTree = 0;
-  const PLAYZ = 980;
-  const msg = (t) => { const mm = document.getElementById('fgMsg'); if (mm) { mm.textContent = t; mm.classList.remove('on'); void mm.offsetWidth; mm.classList.add('on'); } };
-  const move = (d) => { if (!alive || over || !t0) return; const nl = Math.max(-1, Math.min(1, lane + d)); if (nl !== lane) { lane = nl; X.sfx.click(); } };
-  const jump = () => { if (!alive || over || !t0) return; if (jy <= 0.1) { jvy = 1750; jy = 45; X.sfx.swap(); } else wantJump = 0.3; };   // stacca subito da terra; se sei ancora in aria salta appena atterri
-  // comandi: tocco a sinistra/centro/destra
-  let wantJump = 0;
-  // 22/12: si reagisce appena il dito tocca (prima solo quando lo alzavi: i salti partivano tardi)
-  sg.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('.mg-top') || document.getElementById('mgIntro')) return; e.preventDefault();
-    const f = e.clientX / innerWidth; if (f < 0.35) move(-1); else if (f > 0.65) move(1); else jump();
+  run.addEventListener('pointerdown', (e) => {
+    const hEl = e.target.closest('.ak-hole'); if (!hEl) return; e.preventDefault();
+    tap(holes[+hEl.dataset.i]);
   });
-  const kd = (e) => { if (e.key === 'ArrowLeft') move(-1); else if (e.key === 'ArrowRight') move(1); else if (e.key === ' ' || e.key === 'ArrowUp') { e.preventDefault(); jump(); } };
-  addEventListener('keydown', kd);
-  const end = (escaped) => {
-    over = true; removeEventListener('keydown', kd);
-    if (!escaped) X.sfx.bad();
-    const total = Math.round(score + (escaped ? 60 : 0) + (escaped && lives === LIVES ? 40 : 0));
-    setTimeout(() => {
-      if (!alive) return;
-      const line = escaped
-        ? (lives === LIVES ? L`Sparito nel bosco senza un graffio… Questo verbale lo scrivo contro ignoti.` : L`Mi è scappato anche stavolta! La prossima volta porto il quad.`)
-        : L`Preso! Documenti, libretto e quella birra la sequestro io.`;
-      finish('fuga', total, line);
-    }, escaped ? 400 : 1200);
+  const end = () => {
+    if (over) return; over = true;
+    const line = lives <= 0 ? L`Ah, picchiate pure gli amici? Verbale per tutti, e la birra la sequestro io.`
+      : hits >= 40 ? L`Basta, basta! Mi arrendo… questo cappello non lo ritrovo più.`
+        : L`Mi hai preso un po' di volte, ma la prossima volta porto i rinforzi.`;
+    setTimeout(() => { if (alive) finish('fuga', score + best * 2, line); }, 700);
   };
-  const hit = (k) => {
-    if (turbo > 0) { score += 5; X.sfx.crack(); msg(L`Spazzato!`); return; }
-    if (hitT > 0) return;
-    lives -= 1; hitT = 1.2; speed *= 0.45; shake = 16; X.sfx.bad(); X.sfx.crack();
-    msg(lives > 0 ? (k === 'log' ? L`Tronco! Salta!` : L`Botta!`) : L`Preso!`);
-  };
-
-  const update = (dt, el) => {
-    const top = (4500 + el * 70) * (turbo > 0 ? 1.45 : 1) * (slow > 0 ? 0.55 : 1);
-    speed += (top - speed) * Math.min(1, dt * (speed < top ? 1.2 : 3));
-    camZ += speed * dt;
-    px += (lane * LANE - px) * Math.min(1, dt * 12);
-    tilt += ((lane * LANE - px) / LANE * 0.35 - tilt) * Math.min(1, dt * 10);
-    if (wantJump > 0) { wantJump -= dt; if (jy <= 0) { wantJump = 0; jump(); } }
-    if (jy > 0 || jvy > 0) { jvy -= 3600 * dt; jy = Math.max(0, jy + jvy * dt); if (jy === 0) { jvy = 0; } }
-    if (turbo > 0) turbo -= dt; if (slow > 0) slow -= dt; if (hitT > 0) hitT -= dt;
-    spawnUpTo(camZ + DRAW * SEGL, el);
-    const pz = camZ + PLAYZ;
-    for (const o of things) {
-      if (o.done) continue;
-      if (o.z < pz - 300) { o.done = true; if (o.k === 'log' || o.k === 'rock') { score += 3; if (learn && o.k === 'log') learn = false; } continue; }
-      if (Math.abs(o.z - pz) > 160) continue;
-      const near = o.k === 'log' || Math.abs(o.lane * LANE - px) < LANE * (o.k === 'beer' ? 0.6 : 0.45);
-      if (!near) continue;
-      if (o.k === 'beer') { o.done = true; beers++; beerRun++; score += 5; X.sfx.pop(); msg('+5 🍺'); if (beerRun >= 4) { beerRun = 0; turbo = 4; X.sfx.power(); msg(L`TURBO!`); } }
-      else if (o.k === 'mud') { if (jy < 60) { o.done = true; slow = 0.9; shake = 6; X.sfx.splash(); msg(L`Fango!`); } }
-      else if (jy < (o.k === 'log' ? 40 : 200)) { o.done = true; o.smash = 0.01; hit(o.k); }
-    }
-    score += speed * dt * 0.0007;
-    shake *= Math.pow(0.02, dt);
-  };
-
-  const draw = (el) => {
-    const dpr = Math.min(2, devicePixelRatio || 1), W0 = run.clientWidth, H0 = run.clientHeight;
-    if (cv.width !== Math.round(W0 * dpr) || cv.height !== Math.round(H0 * dpr)) { cv.width = Math.round(W0 * dpr); cv.height = Math.round(H0 * dpr); }
-    const W = cv.width, H = cv.height, HOR = H * 0.4;
-    const shx = (Math.random() - 0.5) * shake * dpr, shy = (Math.random() - 0.5) * shake * dpr;
-    cx.save(); cx.translate(shx, shy);
-    // sfondo: cielo e bosco in fondo, scorre un po' nelle curve
-    const bg = img.fg_bg; const s0 = seg(camZ + PLAYZ);
-    cx.fillStyle = '#8fd3ff'; cx.fillRect(-20, -20, W + 40, H + 40);
-    bgOff -= s0.curve * speed * 0.000004 * W;
-    if (ok(bg)) { const bh = HOR * 1.25, bw = bh * bg.naturalWidth / (bg.naturalHeight * 0.55); const off = (bgOff % bw + bw) % bw; for (let x = off - bw; x < W; x += bw) cx.drawImage(bg, 0, 0, bg.naturalWidth, bg.naturalHeight * 0.55, x, HOR - bh + 6 * dpr, bw, bh); }
-    { const gg = cx.createLinearGradient(0, HOR - 14 * dpr, 0, HOR + 30 * dpr); gg.addColorStop(0, 'rgba(79,150,52,0)'); gg.addColorStop(0.35, '#4f9634'); gg.addColorStop(1, '#4f9634'); cx.fillStyle = gg; cx.fillRect(-20, HOR - 14 * dpr, W + 40, H); }
-    // strada dal più vicino al più lontano, ritagliando dietro i dossi
-    const baseI = Math.floor(camZ / SEGL), camY = hAt(camZ + PLAYZ) + CAMH;
-    let x = 0, dx = 0, maxY = H;
-    const pts = [];
-    const pOff = camZ % SEGL;
-    for (let n = 0; n < DRAW; n++) {
-      const sgm = seg((baseI + n) * SEGL);
-      const z = n * SEGL - pOff;
-      if (z < 30) { x += dx; dx += sgm.curve; continue; }
-      const sc = D / (z / 1000) / 1000;
-      const X0 = W / 2 + sc * (x - px * 0.6) * W / 2;
-      const Y0 = HOR + sc * (camY - sgm.y) * H / 2;
-      const RW = sc * ROADW * W / 2;
-      pts.push({ X: X0, Y: Y0, RW, sc, n, z, clip: maxY });
-      if (Y0 < maxY) maxY = Y0;
-      x += dx; dx += sgm.curve;
-    }
-    for (let i = pts.length - 1; i > 0; i--) {
-      const a = pts[i], b2 = pts[i - 1];
-      if (b2.Y <= a.Y) continue;    // nascosto da un dosso
-      const stripe = Math.floor((baseI + a.n) / 3) % 2;
-      cx.fillStyle = stripe ? '#5aa53c' : '#4f9634'; cx.fillRect(0, a.Y, W, b2.Y - a.Y + 1);
-      const quad = (w1, w2, col) => { cx.fillStyle = col; cx.beginPath(); cx.moveTo(a.X - w1, a.Y); cx.lineTo(a.X + w1, a.Y); cx.lineTo(b2.X + w2, b2.Y); cx.lineTo(b2.X - w2, b2.Y); cx.closePath(); cx.fill(); };
-      quad(a.RW * 1.12, b2.RW * 1.12, stripe ? '#7a5a2e' : '#6a4c24');
-      quad(a.RW, b2.RW, stripe ? '#c59858' : '#be9052');
-      if (stripe) for (const f of [-1 / 3, 1 / 3]) { cx.fillStyle = 'rgba(120,85,45,.55)'; cx.beginPath(); const w1 = a.RW * 0.025, w2 = b2.RW * 0.025; cx.moveTo(a.X + a.RW * f * 2 - w1, a.Y); cx.lineTo(a.X + a.RW * f * 2 + w1, a.Y); cx.lineTo(b2.X + b2.RW * f * 2 + w2, b2.Y); cx.lineTo(b2.X + b2.RW * f * 2 - w2, b2.Y); cx.fill(); }
-    }
-    // sprite (alberi + oggetti) dal più lontano al più vicino
-    const sprites = [];
-    const at = (z) => { const i = Math.floor((z - camZ + pOff) / SEGL); return pts.find((q) => q.n === i); };
-    treesUpTo(camZ + DRAW * SEGL);
-    while (nextTree < trees.length && trees[nextTree].z < camZ - 500) nextTree++;
-    for (let i = nextTree; i < trees.length && trees[i].z < camZ + DRAW * SEGL; i++) { const t = trees[i]; sprites.push({ z: t.z, k: 'tree', xw: t.side * t.off * ROADW }); }
-    for (const o of things) { if ((o.done && !o.smash) || o.z < camZ + 100 || o.z > camZ + DRAW * SEGL) continue; sprites.push({ z: o.z, k: o.k, xw: o.lane * LANE * (o.k === 'log' ? 0 : 1), o }); }
-    sprites.sort((a, b2) => b2.z - a.z);
-    for (const s of sprites) {
-      const p = at(s.z); if (!p) continue;
-      const im = s.k === 'tree' ? img.fg_tree : s.k === 'rock' ? img[s.o.im] : s.k === 'log' ? img.mg_tronco : s.k === 'mud' ? img.mg_fango : img.t0_birra;
-      if (s.k !== 'rock' && !ok(im)) continue;
-      const [ww, hh] = SPR[s.k];
-      const w = p.sc * ww * W / 2, h = s.k === 'tree' && ok(im) ? w * im.naturalHeight / im.naturalWidth : p.sc * hh * W / 2;
-      let X2 = p.X + p.sc * s.xw * W / 2, Y2 = p.Y;
-      if (s.k === 'beer') Y2 -= p.sc * 250 * W / 2 + Math.sin(el * 6 + s.z) * 4 * dpr;
-      if (Y2 - h > p.clip && s.k !== 'tree') continue;
-      cx.save();
-      if (s.o && s.o.smash) { s.o.smash += 0.04; cx.globalAlpha = Math.max(0, 1 - s.o.smash); X2 += s.o.smash * 200 * (s.o.lane || 1); Y2 -= s.o.smash * 160; if (s.o.smash > 1) s.o.smash = 0; }
-      if (s.k === 'beer') { cx.shadowColor = '#ffd34d'; cx.shadowBlur = 14 * dpr; }
-      if (s.k === 'rock') rock(X2, Y2, w, h, s.o.seed || (s.o.seed = 1 + Math.random() * 999)); else cx.drawImage(im, X2 - w / 2, Y2 - h, w, h);
-      cx.restore();
-    }
-    // la moto, vista da dietro
-    const rm = img.fg_rider;
-    if (ok(rm)) {
-      const rw = W * 0.25, rh = rw * rm.naturalHeight / rm.naturalWidth;
-      const pp = pts.find((q) => q.z >= PLAYZ - SEGL) || pts[0];
-      const baseY = HOR + D / PLAYZ * CAMH * H / 2 + rh * 0.04;   // la strada sotto la moto è sempre alla stessa altezza: niente tremolio
-      let rx = W / 2; { const k = pts.findIndex((q) => q.z >= PLAYZ); const q1 = pts[k], q0 = pts[k - 1]; if (q1 && q0) { const f = (PLAYZ - q0.z) / (q1.z - q0.z); rx = q0.X + (q1.X - q0.X) * f + D / PLAYZ * px * W / 2; } else if (q1) rx = q1.X + D / PLAYZ * px * W / 2; }
-      const bob = 0;
-      // ombra
-      cx.fillStyle = 'rgba(0,0,0,.28)'; cx.beginPath(); cx.ellipse(rx, baseY - 4 * dpr, rw * 0.22 * (1 - Math.min(0.5, jy / 600)), rw * 0.05, 0, 0, 7); cx.fill();
-      const lift = jy * D / PLAYZ * H / 2;
-      cx.save(); cx.translate(rx, baseY - lift + bob); cx.rotate(tilt);
-      if (turbo > 0) { cx.shadowColor = '#ff8a00'; cx.shadowBlur = 24 * dpr; }
-      if (hitT > 0 && Math.floor(el * 14) % 2) cx.globalAlpha = 0.45;
-      cx.drawImage(rm, -rw / 2, -rh, rw, rh); cx.restore();
-      // polvere dalla ruota
-      if (jy <= 0 && Math.random() < 0.7) dust.push({ x: rx + (Math.random() - 0.5) * rw * 0.2, y: baseY - 6 * dpr, vx: (Math.random() - 0.5) * 2, vy: -Math.random() * 1.5, t: 0, col: slow > 0 ? '90,58,26' : '216,185,138' });
-    }
-    for (let i = dust.length - 1; i >= 0; i--) { const d = dust[i]; d.t += 1 / 40; if (d.t > 1) { dust.splice(i, 1); continue; } d.x += d.vx * dpr; d.y += (d.vy + 2.5) * dpr; cx.fillStyle = `rgba(${d.col},${(1 - d.t) * 0.55})`; cx.beginPath(); cx.arc(d.x, d.y, (5 + d.t * 18) * dpr, 0, 7); cx.fill(); }
-    if (turbo > 0) { cx.strokeStyle = 'rgba(255,255,255,.6)'; cx.lineWidth = 3 * dpr; cx.beginPath(); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + el; const r0 = W * 0.25 + ((el * 2 + i * 0.37) % 1) * W * 0.5; cx.moveTo(W / 2 + Math.cos(a) * r0, HOR + Math.sin(a) * r0 * 0.6); cx.lineTo(W / 2 + Math.cos(a) * (r0 + 50 * dpr), HOR + Math.sin(a) * (r0 + 50 * dpr) * 0.6); } cx.stroke(); }
-    // lo specchietto: la jeep della Forestale che ti insegue, più botte prendi più è vicina
-    const jm = img.fg_jeepf;
-    if (ok(jm)) {
-      const near = Math.min(1, (LIVES - lives) / LIVES + (over && lives <= 0 ? 0.4 : 0));
-      const mw = W * 0.46, mh = mw * 0.42, mx = W / 2 - mw / 2, my = 8 * dpr;
-      cx.save();
-      cx.beginPath(); cx.ellipse(W / 2, my + mh / 2, mw / 2 + 6 * dpr, mh / 2 + 6 * dpr, 0, 0, 7); cx.fillStyle = '#1d1d1f'; cx.fill();
-      cx.beginPath(); cx.ellipse(W / 2, my + mh / 2, mw / 2, mh / 2, 0, 0, 7); cx.clip();
-      const sk = cx.createLinearGradient(0, my, 0, my + mh); sk.addColorStop(0, '#9fdcff'); sk.addColorStop(0.45, '#d8f1ff'); sk.addColorStop(0.46, '#5aa53c'); sk.addColorStop(1, '#4f9634');
-      cx.fillStyle = sk; cx.fillRect(mx, my, mw, mh);
-      cx.fillStyle = '#c59858'; cx.beginPath(); cx.moveTo(W / 2 - mw * 0.04, my + mh * 0.46); cx.lineTo(W / 2 + mw * 0.04, my + mh * 0.46); cx.lineTo(W / 2 + mw * 0.45, my + mh); cx.lineTo(W / 2 - mw * 0.45, my + mh); cx.fill();
-      const jw = mw * (0.32 + near * 0.5), jh = jw * jm.naturalHeight / jm.naturalWidth;
-      const jx = W / 2 - jw / 2 + Math.sin(el * 1.3) * mw * 0.08, jyy = my + mh * (0.5 + near * 0.25) - jh * 0.45 + Math.abs(Math.sin(el * 11)) * 2 * dpr;
-      cx.drawImage(jm, jx, jyy, jw, jh);
-      if (near > 0.5 && Math.floor(el * 4) % 2) { cx.fillStyle = 'rgba(40,120,255,.25)'; cx.fillRect(mx, my, mw, mh); }
-      const gl = cx.createLinearGradient(mx, my, mx + mw, my + mh); gl.addColorStop(0, 'rgba(255,255,255,.35)'); gl.addColorStop(0.3, 'rgba(255,255,255,0)'); cx.fillStyle = gl; cx.fillRect(mx, my, mw, mh);
-      cx.restore();
-    }
-    cx.restore();
-  };
-  let bgOff = 0, ctlOff = false, ryS = 0; const dust = [];
-  // un sasso vero: forma irregolare grigia con luce in alto a sinistra
-  const rock = (x, y, w, h, sd) => {
-    const r = (k) => { const v = Math.sin(sd * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
-    cx.fillStyle = 'rgba(0,0,0,.3)'; cx.beginPath(); cx.ellipse(x, y - h * 0.02, w * 0.55, h * 0.1, 0, 0, 7); cx.fill();
-    cx.beginPath();
-    const N = 9;
-    for (let i = 0; i <= N; i++) { const a = Math.PI + i / N * Math.PI; const rr = 0.78 + r(i % N) * 0.3; const px2 = x + Math.cos(a) * w * 0.5 * rr, py2 = y - Math.max(0, -Math.sin(a)) * h * rr - h * 0.04; i ? cx.lineTo(px2, py2) : cx.moveTo(px2, py2); }
-    cx.closePath();
-    const g = cx.createLinearGradient(x - w * 0.4, y - h, x + w * 0.3, y);
-    g.addColorStop(0, '#c9c4bb'); g.addColorStop(0.45, '#8f8a82'); g.addColorStop(1, '#55514c');
-    cx.fillStyle = g; cx.fill(); cx.lineWidth = Math.max(1, w * 0.025); cx.strokeStyle = '#3d3a36'; cx.stroke();
-    cx.strokeStyle = 'rgba(40,38,35,.55)'; cx.lineWidth = Math.max(1, w * 0.018); cx.beginPath(); cx.moveTo(x - w * 0.1, y - h * 0.75); cx.lineTo(x + w * 0.02, y - h * 0.45); cx.lineTo(x - w * 0.06, y - h * 0.2); cx.stroke();
-    cx.fillStyle = 'rgba(255,255,255,.35)'; cx.beginPath(); cx.ellipse(x - w * 0.18, y - h * 0.72, w * 0.12, h * 0.07, -0.4, 0, 7); cx.fill();
-  };
-
   const tick = (t) => {
-    if (!alive || !document.getElementById('fgCv')) { stop(); removeEventListener('keydown', kd); if (r3) { r3.dispose(); r3 = null; } return; }
+    if (!alive || !document.getElementById('akRun')) { stop(); return; }
     if (!t0) t0 = t;
     const dt = last ? Math.min(0.05, (t - last) / 1000) : 0; last = t;
-    const el = (t - t0) / 1000;
-    if (!over) update(dt, el);
-    if (r3) { try { r3.render({ camZ, PLAYZ, px, jy, tilt, speed, things, lives, LIVES, over, turbo, slow, hitT, shake, el }); } catch (err) { console.warn('fuga3d', err); r3.dispose(); r3 = null; cv.style.display = ''; } } else draw(el);
-    if (over) { raf = requestAnimationFrame(tick); return; }
-    if (!learn && el > 8 && !ctlOff) { ctlOff = true; hint('', false); }
-    if (learn) { const nx = things.filter((o) => !o.done && o.z > camZ + PLAYZ && o.z < camZ + PLAYZ + speed * 0.6 && (o.k === 'log' || (o.k !== 'beer' && Math.abs(o.lane * LANE - px) < LANE * 0.55))).sort((a, b2) => a.z - b2.z)[0]; hint(nx ? (nx.k === 'log' ? L`TRONCO! Tocca al centro per SALTARE` : L`Ostacolo! Cambia corsia`) : L`Sinistra / destra per schivare, centro per saltare`, !!nx); }
-    else hint('');
-    if (el > 14) learn = false;
-    turboBar.style.width = turbo > 0 ? Math.max(0, turbo / 4 * 100) + '%' : '0';
-    const left = Math.max(0, DUR - el);
-    document.getElementById('fgTime').textContent = '⏱ ' + Math.ceil(left) + 's';
-    document.getElementById('fgLife').textContent = '⛑️'.repeat(Math.max(0, lives)) + '✖️'.repeat(LIVES - Math.max(0, lives));
-    document.getElementById('fgGap').textContent = turbo > 0 ? '🔥 TURBO' : `🍺 ${beerRun}/4`;
-    document.getElementById('fgScore').textContent = Math.round(score);
-    { const k = document.getElementById('fgKmh'); if (k) k.textContent = Math.round(speed * 0.018) + ' km/h'; }
-    if (lives <= 0) { end(false); raf = requestAnimationFrame(tick); return; }
-    if (left <= 0) { end(true); raf = requestAnimationFrame(tick); return; }
+    const el = (t - t0) / 1000, left = DUR + bonus - el;
+    if (!over) {
+      nextSpawn -= dt;
+      const up = holes.filter((h) => h.kind).length, maxUp = Math.min(4, 1 + Math.floor(el / 9));
+      if (nextSpawn <= 0 && up < maxUp) { spawn(el); nextSpawn = Math.max(0.3, 0.85 - el * 0.014) * (0.7 + Math.random() * 0.6); }
+      for (const h of holes) {
+        if (h.gone > 0) h.gone -= dt;
+        if (!h.kind) continue;
+        h.up += dt;
+        if (h.up >= h.life) { if (h.kind === 'for' || h.kind === 'oro') { combo = 0; star(h, L`Scappata!`, 'ko'); hud(); } hide(h); }
+      }
+      if (el < 6) hint(L`Tocca la <b>Forestale</b>, non gli amici!`, holes.some((h) => h.kind === 'for'));
+      else if (el < 7) hint('');
+      document.getElementById('akTime').textContent = '⏱ ' + Math.max(0, Math.ceil(left)) + 's';
+      if (left <= 0) { for (const h of holes) if (h.kind) hide(h); end(); }
+    }
     raf = requestAnimationFrame(tick);
   };
 }

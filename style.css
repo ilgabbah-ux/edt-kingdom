@@ -1603,3 +1603,28 @@ details.sf-how summary{font-weight:800;cursor:pointer;text-align:center}
 .world.cur em { background: #ffd34d; color: var(--ink); }
 .world.locked > span { filter: saturate(.55) brightness(.85); }
 .world.on { outline: 3px solid #ffb300; outline-offset: -1px; }
+/* 24/12 Acchiappa la Forestale */
+.mg-stage .mg-body>.ak-run{flex:1 1 auto;min-height:0}
+.ak-run{position:relative;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:4px 2px;padding:30% 2px 6px;border:4px solid var(--ink);border-radius:18px;overflow:hidden;background:#5aa53c center top/100% auto no-repeat;touch-action:none;user-select:none;-webkit-user-select:none}
+.ak-run::before{content:'';position:absolute;inset:auto 0 0 0;height:80%;background:repeating-linear-gradient(180deg,rgba(255,255,255,.05) 0 26px,rgba(0,0,0,.04) 26px 52px),linear-gradient(#5aa53c00,#5aa53c 9%,#3f8a2c);pointer-events:none}
+.ak-hole{position:relative;z-index:1;cursor:pointer}
+.ak-hole.r0{transform:scale(.84);transform-origin:50% 100%}.ak-hole.r1{transform:scale(.93);transform-origin:50% 100%}
+.ak-win{position:absolute;left:-8%;right:-8%;top:-100%;bottom:26%;overflow:hidden;pointer-events:none}
+.ak-pop{position:absolute;left:0;right:0;bottom:0;height:100%;background:center bottom/contain no-repeat;transform:translateY(105%);transition:transform .11s ease-out}
+.ak-hole.up .ak-pop{transform:translateY(4%)}
+.ak-hole.bonk .ak-pop{transition:transform .25s ease-in;transform:translateY(105%) scale(1.15,.75);filter:brightness(1.5)}
+.ak-hole.ouch .ak-pop{transition:transform .3s ease-in;transform:translateY(105%) rotate(-12deg)}
+.ak-hole.k-oro .ak-pop{filter:sepia(.7) saturate(2.2) brightness(1.15) drop-shadow(0 0 10px #ffd34d)}
+.ak-hole.k-birra .ak-pop{background-size:60%;filter:drop-shadow(0 0 10px #ffd34d)}
+.ak-bush{position:absolute;left:-6%;width:112%;bottom:0;height:56%;pointer-events:none}
+.ak-txt{position:absolute;left:50%;top:10%;transform:translateX(-50%);z-index:5;white-space:nowrap;font:400 22px var(--fd);color:#fff;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;pointer-events:none;animation:aktxt .8s ease-out forwards}
+.ak-txt.gold{color:#ffd34d;font-size:26px}.ak-txt.ko{color:#ff8a7a;font-size:16px}
+@keyframes aktxt{0%{opacity:0;transform:translate(-50%,10px) scale(.7)}20%{opacity:1;transform:translate(-50%,0) scale(1.1)}100%{opacity:0;transform:translate(-50%,-28px) scale(1)}}
+.ak-flash{position:absolute;inset:0;z-index:4;background:rgba(255,40,40,.35);opacity:0;pointer-events:none}
+.ak-flash.on{animation:akflash .4s ease-out}
+@keyframes akflash{0%{opacity:1}100%{opacity:0}}
+.mg-fuga .mg-hint{min-height:34px}
+.dm-ak{position:relative;width:180px;height:100px;margin:0 auto}
+.dm-ak i{position:absolute;bottom:0;width:80px;height:90px;background:center bottom/contain no-repeat;animation:dmak 1.6s infinite}
+.dm-ak i:first-child{left:6px}.dm-ak i:last-child{right:6px;animation-delay:.8s}
+@keyframes dmak{0%,100%{transform:translateY(40%);opacity:.3}40%,60%{transform:translateY(0);opacity:1}}

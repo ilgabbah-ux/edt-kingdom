@@ -118,14 +118,17 @@ const PW = { grappa: 5, bomb: 3, mH: 2, mV: 2, drone: 2 };   // quanto vale un p
 // Sui telefoni lenti ci si ferma dopo `ms` millesimi: almeno un giro completo c'è sempre.
 export function bestHint(board, goals, rounds = 4, ms = 80) {
   const tries = candidates(board).map((mv) => ({ mv, sc: mv[1] ? 0 : 1 }));   // a parità, meglio i due tocchi: si capiscono di più
-  const wantDrop = goals.some((g) => g.type === 'drop' && g.done < g.n);
+  // un fusto raccolto vale come uno sceso fino in fondo (9 righe), se no conviene non raccoglierlo mai
+  const drop = goals.find((g) => g.type === 'drop' && g.done < g.n);
+  const last = drop && goals.reduce((s, g) => s + Math.max(0, g.n - g.done), 0) === 1;   // manca solo l'ultimo fusto: conta farlo scendere, non tenere da parte potenziamenti
+  const rowW = last ? 12 : 5, powW = last ? 0.3 : 1;
   const t0 = performance.now();
   for (let i = 0; i < rounds && (i === 0 || performance.now() - t0 < ms * i / (i + 1)); i++) {
     for (const t of tries) {
       const sim = { board: clone(board), goals: goals.map((g) => ({ ...g })), ticketCleared: false };
       play(sim, ...t.mv);
-      t.sc += progress(sim.goals) * 100 + (wantDrop ? dropDepth(sim.board) * 2 : 0);
-      for (const row of sim.board.grid) for (const x of row) if (x && x.power) t.sc += PW[x.power];
+      t.sc += progress(sim.goals) * 100 + (drop ? (dropDepth(sim.board) + 9 * sim.goals.find((g) => g.type === 'drop').done) * rowW : 0);
+      for (const row of sim.board.grid) for (const x of row) if (x && x.power) t.sc += PW[x.power] * powW;
     }
   }
   return tries.length ? tries.reduce((a, b) => (b.sc > a.sc ? b : a)).mv : null;

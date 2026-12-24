@@ -215,6 +215,20 @@ export class Board {
 
   // bersaglio del drone: prima i goal ancora aperti
   droneTarget(goals, exclude = new Set()) {
+    // fusti da far scendere: contano le tessere sotto un fusto (fino al primo ostacolo che lo blocca), prima quelle del fusto più vicino al fondo
+    const under = new Map();
+    if (goals.some((g) => g.type === 'drop' && g.done < g.n))
+      for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+        if (!this.grid[r][c]?.drop) continue;
+        const col = [];
+        for (let y = r + 1; y < ROWS; y++) {
+          const t = this.grid[y][c];
+          if (this.hole[y][c] || t?.drop) continue;
+          col.push(key(y, c));
+          if (t && (t.rock || t.chain)) break;
+        }
+        for (const k of col) under.set(k, Math.max(under.get(k) || 0, 5.5 + 1 / col.length));
+      }
     const cands = [];
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
       const k = key(r, c);
@@ -234,6 +248,7 @@ export class Board {
         if (gl.type === 'mud' && this.mud[r][c] > 0) w += 5;
         if (gl.type === 'tile' && t && t.color === gl.t && !t.power) w += 3;
       }
+      w += under.get(k) || 0;
       cands.push([k, w]);
     }
     const maxW = Math.max(...cands.map((x) => x[1]));

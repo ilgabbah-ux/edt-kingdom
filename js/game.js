@@ -4,6 +4,7 @@ import { BUDDIES, BUDDY, unlockedBuddies } from './piloti.js';
 import { Board, ROWS, COLS, key, unkey, inside, newTile } from './engine.js';
 import { getLevel, MAX_LEVEL, isHard, isSuper, endlessZone } from './levels.js';
 import { BUILDINGS, CHARS, ZONES, zoneOfLevel } from './kingdom.js';
+import { bestHint } from './consiglio.js';
 import * as FX from './fx.js';
 import * as AU from './audio.js';
 import * as RANK from './rank.js';
@@ -2699,7 +2700,7 @@ function clearHint() {
 function showHint() {
   clearHint();
   if (G.busy || G.over || !G.board) return;
-  const mv = G.board.bestMove(G.goals) || G.board.findMove();
+  const mv = bestHint(G.board, G.goals);
   if (!mv) return;
   const fx = $('#fx');
   let cells = mv.filter(Boolean), tip = '';
@@ -2709,6 +2710,7 @@ function showHint() {
   else if (pw.length === 1) {
     const power = G.board.get(...pw[0]).power;
     if (power === 'grappa' && cells.length === 2) { cells = [pw[0], cells.find((x) => x !== pw[0])]; tip = L`<b>Scambiala</b> con la tessera vicina: toglie tutte quelle uguali!`; }
+    else if (cells.length === 2) { cells = [pw[0], cells.find((x) => x !== pw[0])]; tip = L`<b>Spostalo</b> sulla tessera vicina e parte da lì: non serve un tris!`; }
     else { cells = pw; tip = L`<b>Tocca 2 volte</b> e parte: non serve un tris!`; }
   }
   for (const [r, c] of cells) {

@@ -2259,4 +2259,5 @@ export default {
 "<b>Scambiali tra loro</b>: fanno una super combo!": "<b>Swap them</b>: they make a super combo!",
 "<b>Scambiala</b> con la tessera vicina: toglie tutte quelle uguali!": "<b>Swap it</b> with the tile next to it: it clears all the matching ones!",
 "<b>Tocca 2 volte</b> e parte: non serve un tris!": "<b>Tap twice</b> to set it off: no match needed!",
+"<b>Spostalo</b> sulla tessera vicina e parte da lì: non serve un tris!": "<b>Move it</b> onto the tile next to it and it goes off from there: no match needed!",
 };

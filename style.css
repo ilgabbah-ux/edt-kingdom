@@ -1217,7 +1217,9 @@ p.small { font-size: 12px; } p.small a { color: #1f5fd6; }
 .codebox b { font: 400 30px var(--fd); letter-spacing: 4px; color: #ffd34d; }
 .cloudok { font-weight: 800; color: #2a8a37; }
 #card .nickin + .nickin { margin-top: 6px; }
-#card > .btn-share#cCl { display: block; margin: 8px auto 0; }
+.btn.wide { display: block; width: 100%; margin: 8px auto 0; }
+.codein { position: relative; }
+.codein #cEye { position: absolute; right: 6px; top: 6px; width: 44px; height: 44px; border: 0; background: none; font-size: 20px; }
 .stkinline { display: flex; align-items: center; gap: 10px; margin: 4px auto; padding: 4px 12px 4px 6px; max-width: 300px; border-radius: 12px; background: #fff7e0; border: 2px solid #e8c56a; text-align: left; animation: stkNew .7s .5s cubic-bezier(.2,1.6,.4,1) both; }
 .stkinline i { width: 40px; height: 52px; flex: none; border-radius: 6px; background: #fff center/cover no-repeat; box-shadow: 0 2px 0 rgba(0,0,0,.2); border: 2px solid #fff; }
 .stkinline b { display: block; font-size: 14px; color: #6a4a1a; }

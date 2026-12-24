@@ -2614,7 +2614,7 @@ async function winLevel() {
       cAgain: async () => { hideCard(); await afterWin(); goHome(); const again = () => (pendingStar || G.building ? setTimeout(again, 200) : openLevel(n)); setTimeout(again, 500); } });
   async function afterWin() {
   setTimeout(() => cloudPush(), 1500);
-  if (G.level && G.level.endless && RANK.getNick()) RANK.infSubmit(save.level - MAX_LEVEL - 1, V.riderTag()).catch(() => {}); await announceBuddies(); if (sticker && V.stickerNeedsPopup(sticker)) await V.revealSticker(sticker); if (chest) await V.openChest(); if (G.evRew && G.evRew.length) { const l = G.evRew; G.evRew = []; await V.eventRewardsPopup(l); } }
+  if (G.level && G.level.endless && RANK.getNick()) RANK.infSubmit(save.level - MAX_LEVEL - 1, V.riderTag()).catch(() => {}); await announceBuddies(); if (sticker && V.stickerNeedsPopup(sticker)) await V.revealSticker(sticker); if (chest) await V.openChest(); if (G.evRew && G.evRew.length) { const l = G.evRew; G.evRew = []; await V.eventRewardsPopup(l); } await maybeSafe(); }
   // le stelle si riempiono una alla volta, poi fuochi d'artificio
   const ar = app.getBoundingClientRect();
   for (let k = 1; k <= stars; k++) {
@@ -3712,17 +3712,18 @@ function appFirstRun(next) {
   };
   const fresh = (save.level || 1) <= 1 && !Object.keys(save.steps || {}).length;
   if (!fresh) return gift();
-  showCard(L`<div class="instico"></div><h2>Hai già giocato nel browser?</h2>${speakerHTML('gabbah', L`Se hai copiato i progressi prima di installare, incollali qui e riparti da dove eri.`)}
-    <textarea id="pasteBox" class="pastebox" rows="2" placeholder="${L`Incolla qui il link dei progressi`}"></textarea>
-    <div class="row"><button id="cNew" class="btn btn-gray">${L`Comincio da zero`}</button><button id="cPaste" class="btn btn-play">📋 ${L`Incolla`}</button></div>
-    <button id="cCl" class="btn btn-share">☁️ ${L`Ho un salvataggio online`}</button>`, {
+  showCard(`<div class="instico"></div><h2>${L`Hai già giocato?`}</h2>${speakerHTML('gabbah', L`Se hai reinstallato il gioco o cambiato telefono, riprendi i tuoi progressi e riparti da dove eri.`)}
+    <button id="cCl" class="btn btn-play wide">☁️ ${L`Ho nome e codice`}</button>
+    <textarea id="pasteBox" class="pastebox" rows="2" placeholder="${L`Oppure incolla qui il messaggio o il link dei progressi`}"></textarea>
+    <div class="row"><button id="cNew" class="btn btn-gray">${L`Comincio da zero`}</button><button id="cPaste" class="btn btn-share">📋 ${L`Incolla`}</button></div>`, {
     cNew: () => { hideCard(); gift(); },
-    cCl: () => cloudLoadCard(),
+    cCl: () => cloudLoadCard(() => appFirstRun(next)),
     cPaste: async () => {
       let t = $('#pasteBox').value;
       if (!t) try { t = await navigator.clipboard.readText(); $('#pasteBox').value = t || ''; } catch { /* */ }
       if (!t) { toast(L`Tieni premuto nel riquadro e scegli Incolla`, 1800); return; }
-      V.readProgressLink(t, () => appFirstRun(next));
+      const k = readSafe(t);
+      if (k) cloudResume(k.name, k.code, () => appFirstRun(next)); else V.readProgressLink(t, () => appFirstRun(next));
     },
   });
 }
@@ -3836,7 +3837,7 @@ addEventListener('visibilitychange', () => { if (document.visibilityState === 'h
 async function openCloud() {
   if (!RANK.getNick()) {
     showCard(L`<h2>☁️ Salvataggio online</h2>${speakerHTML('purcello', L`Scegli un nome e i tuoi progressi si salvano online da soli. Se cambi telefono li ritrovi con <b>nome e codice</b>.`)}
-      <div class="row"><button id="cLoad" class="btn btn-gray">${L`Ho già un salvataggio`}</button><button id="cName" class="btn btn-play">${L`Scegli il nome`}</button></div>`, { cName: askNick, cLoad: cloudLoadCard });
+      <div class="row"><button id="cLoad" class="btn btn-gray">${L`Ho già un salvataggio`}</button><button id="cName" class="btn btn-play">${L`Scegli il nome`}</button></div>`, { cName: askNick, cLoad: () => cloudLoadCard() });
     return;
   }
   showCard(L`<h2>☁️ Salvataggio online</h2><p class="rkload">Controllo il salvataggio…</p>`, {});
@@ -3850,38 +3851,116 @@ async function openCloud() {
   const code = RANK.getCode();
   showCard(L`<h2>☁️ Salvataggio online</h2>${r.taken ? `<p class="losswarn">${L`Il nome <b>${RANK.getNick()}</b> è già usato da un altro telefono: scegline un altro dalla classifica.`}</p>` : `<p class="cloudok">✅ ${L`Salvato come <b>${RANK.getNick()}</b> · ${fmtAgo(save.cloudAt)}`}</p>`}
     <div class="codebox"><small>${L`Il tuo codice segreto`}</small><b id="myCode">${code}</b></div>
-    <p class="small">${L`Segnati nome e codice: su un altro telefono, iPad o PC li inserisci in <b>Impostazioni › Salvataggio online › Carica</b> e ritrovi tutto. Il gioco salva da solo dopo ogni vittoria.`}</p>
+    <p class="small">${L`Segnati nome e codice: su un altro telefono, iPad o PC li inserisci in <b>Impostazioni › Salvataggio online › Carica</b> e ritrovi tutto. Il gioco salva da solo dopo ogni vittoria.`}</p>${r.taken ? '' : safeRow()}
     <div class="row"><button id="cLoad" class="btn btn-gray">${L`Carica`}</button><button id="cCopyC" class="btn btn-share">📋 ${L`Copia`}</button><button id="cOk" class="btn btn-play">Ok</button></div>`, {
-    cOk: hideCard, cLoad: cloudLoadCard,
-    cCopyC: () => { const t = L`EDT Kingdom · nome: ${RANK.getNick()} · codice: ${code}`; try { navigator.clipboard.writeText(t).then(() => toast(L`Copiato!`, 900), () => prompt('', t)); } catch { prompt('', t); } },
+    ...safeBinds(), cOk: hideCard, cLoad: () => cloudLoadCard(),
+    cCopyC: () => { const t = safeText(); save.safeOk = 1; persist(); try { navigator.clipboard.writeText(t).then(() => toast(L`Copiato!`, 900), () => prompt('', t)); } catch { prompt('', t); } },
   });
 }
-function cloudLoadCard() {
-  showCard(L`<h2>☁️ Carica i progressi</h2><p>${L`Inserisci il nome e il codice segreto del salvataggio (li trovi sull'altro dispositivo in Impostazioni › Salvataggio online).`}</p>
-    <input id="clName" class="nickin" maxlength="16" placeholder="${L`Nome`}" value="${RANK.getNick().replace(/"/g, '')}">
-    <input id="clCode" class="nickin" maxlength="12" placeholder="${L`Codice`}" autocapitalize="off" autocomplete="off" spellcheck="false">
+// back = cosa fare con "Indietro" (alla prima apertura si torna alla domanda di partenza, se no si chiude e basta)
+function cloudLoadCard(back = hideCard, name0 = RANK.getNick(), code0 = '') {
+  showCard(`<h2>☁️ ${L`Carica i progressi`}</h2><p>${L`Inserisci il nome e il codice segreto del salvataggio.`}</p>
+    <form id="clForm" autocomplete="on">
+    <input id="clName" name="username" class="nickin" maxlength="16" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="${L`Nome`}" value="${esc(name0)}">
+    <div class="codein"><input id="clCode" name="password" type="password" class="nickin" maxlength="12" autocomplete="current-password" placeholder="${L`Codice`}" value="${esc(code0)}"><button type="button" id="cEye" aria-label="${L`Mostra il codice`}">👁</button></div>
+    </form>
+    <p class="small">${L`Non lo ricordi? Cerca «EDT Kingdom» su WhatsApp, guarda fra le password del telefono, oppure aprilo sull'altro dispositivo in Impostazioni › Salvataggio online.`}</p>
     <div class="row"><button id="cNo" class="btn btn-gray">${L`Indietro`}</button><button id="cGo" class="btn btn-play">${L`Carica`}</button></div>`, {
-    cNo: hideCard,
+    cNo: back,
+    cEye: () => { const i = $('#clCode'); i.type = i.type === 'password' ? 'text' : 'password'; },
     cGo: async () => {
       const name = $('#clName').value.trim(), code = $('#clCode').value.trim().toLowerCase();
       if (name.length < 2 || code.length < 4) { toast(L`Servono nome e codice`, 1200); return; }
       const b = $('#cGo'); b.disabled = true; b.textContent = '…';
-      let r; try { r = await RANK.cloudLoad(name, code); } catch { r = null; }
-      if (b) { b.disabled = false; b.textContent = L`Carica`; }
-      if (!r) { toast(L`Niente rete: riprova`, 1400); return; }
-      if (r.unsupported) { toast(L`Il salvataggio online parte a breve`, 1600); return; }
-      if (r.err === 'locked') { toast(L`Troppi tentativi: riprova domani`, 1800); return; }
-      if (r.none) { toast(L`Nessun salvataggio con questo nome`, 1600); return; }
-      if (r.wrong) { toast(L`Codice sbagliato`, 1400); return; }
-      let sv = null; try { sv = await V.unpackSave(r.data); } catch { /* */ }
-      if (!sv) { toast(L`Salvataggio illeggibile`, 1400); return; }
-      showCard(L`<h2>Progressi trovati</h2><p>${L`Livello <b>${sv.level || 1}</b> · <b>${sv.coins || 0}</b> monete · salvato ${fmtAgo(r.at ? Date.parse(r.at) : 0)}.`}</p><p class="small">${L`Quelli che ci sono adesso su questo dispositivo (livello ${save.level}) vengono sostituiti.`}</p>
-        <div class="row"><button id="cNo" class="btn btn-gray">${L`No`}</button><button id="cYes" class="btn btn-play">${L`Carica`}</button></div>`, {
-        cNo: hideCard,
-        cYes: () => { sv.cloudAt = Date.now(); if (isStandalone()) sv.appBonus = sv.appBonus || 0; RANK.setCode(code); try { localStorage.setItem(SAVE_KEY, JSON.stringify(sv)); RANK.setNick(name); } catch { /* */ } location.reload(); },
-      });
+      await cloudResume(name, code, back);
+      b.disabled = false; b.textContent = L`Carica`;
     },
   });
+  $('#clForm').onsubmit = (e) => { e.preventDefault(); $('#cGo').click(); };
+}
+// cerca il salvataggio online e, se c'è, chiede conferma. false = non caricato (il motivo è già sullo schermo)
+async function cloudResume(name, code, back = hideCard) {
+  let r; try { r = await RANK.cloudLoad(name, code); } catch { r = null; }
+  const no = (t, ms) => { toast(t, ms); return false; };
+  if (!r) return no(L`Niente rete: riprova`, 1400);
+  if (r.unsupported) return no(L`Il salvataggio online parte a breve`, 1600);
+  if (r.err === 'locked') return no(L`Troppi tentativi: riprova domani`, 1800);
+  if (r.none) return no(L`Nessun salvataggio con questo nome`, 1600);
+  if (r.wrong) return no(L`Codice sbagliato`, 1400);
+  let sv = null; try { sv = await V.unpackSave(r.data); } catch { /* */ }
+  if (!sv) return no(L`Salvataggio illeggibile`, 1400);
+  showCard(L`<h2>Progressi trovati</h2><p>${L`Livello <b>${sv.level || 1}</b> · <b>${sv.coins || 0}</b> monete · salvato ${fmtAgo(r.at ? Date.parse(r.at) : 0)}.`}</p><p class="small">${L`Quelli che ci sono adesso su questo dispositivo (livello ${save.level}) vengono sostituiti.`}</p>
+    <div class="row"><button id="cNo" class="btn btn-gray">${L`No`}</button><button id="cYes" class="btn btn-play">${L`Carica`}</button></div>`, {
+    cNo: back,
+    cYes: () => { sv.cloudAt = Date.now(); if (isStandalone()) sv.appBonus = sv.appBonus || 0; RANK.setCode(code); try { localStorage.setItem(SAVE_KEY, JSON.stringify(sv)); RANK.setNick(name); } catch { /* */ } location.reload(); },
+  });
+  return true;
+}
+// ---------- METTI AL SICURO: nome e codice fuori dal gioco, perché chi disinstalla perde tutto quello che c'è dentro ----------
+// 1) fra le password del telefono (Chrome/Android: tornano da sole dopo aver reinstallato)  2) in un messaggio WhatsApp a se stessi
+const canKeep = () => !!(window.PasswordCredential && navigator.credentials);
+const safeLink = () => V.gameURL() + '#riprendi=' + encodeURIComponent(RANK.getNick() + '~' + RANK.getCode());
+const safeText = () => L`EDT Kingdom · nome: ${RANK.getNick()} · codice: ${RANK.getCode()}` + '\n' + L`Per riprendere i progressi apri: ${safeLink()}`;
+// legge nome e codice da un link "riprendi" o dal messaggio intero incollato
+function readSafe(t) {
+  t = String(t || '');
+  const ok = (n, c) => { n = RANK.cleanNick(n); c = String(c).toLowerCase(); return n.length > 1 && /^[a-z0-9]{4,12}$/.test(c) ? { name: n, code: c } : null; };
+  const m = t.match(/#riprendi=([^\s#&]+)/);
+  if (m) { try { const v = decodeURIComponent(m[1]), i = v.lastIndexOf('~'); return i > 0 ? ok(v.slice(0, i), v.slice(i + 1)) : null; } catch { return null; } }
+  const w = t.match(/(?:nome|name): (.+?) · (?:codice|code): ([a-z0-9]{4,12})/i);
+  return w ? ok(w[1], w[2]) : null;
+}
+async function keepOnPhone() {
+  try { await navigator.credentials.store(new window.PasswordCredential({ id: RANK.getNick(), password: RANK.getCode(), name: 'EDT Kingdom' })); return true; } catch { return false; }
+}
+async function findOnPhone() {
+  if (!canKeep()) return null;
+  try { const c = await navigator.credentials.get({ password: true, mediation: 'optional' }); return c && c.password ? readSafe('#riprendi=' + encodeURIComponent(c.id + '~' + c.password)) : null; } catch { return null; }
+}
+const safeRow = () => `${canKeep() ? `<button id="cKeep" class="btn btn-play wide">🔑 ${L`Salva fra le password`}</button>` : ''}<button id="cWa" class="btn btn-share wide">💬 ${L`Mandamelo su WhatsApp`}</button>`;
+const safeBinds = () => ({
+  cKeep: async () => { sfx.click(); if (await keepOnPhone()) { save.safeOk = 1; persist(); toast(L`Se il telefono te lo chiede, tocca Salva`, 2200); } else toast(L`Qui non si può: usa WhatsApp o Copia`, 1800); },
+  cWa: () => { sfx.click(); window.open('https://wa.me/?text=' + encodeURIComponent(safeText()), '_blank', 'noopener'); save.safeOk = 1; persist(); },
+});
+function safeCard(done) {
+  const end = () => { hideCard(); done(); };
+  if (!RANK.getNick()) {
+    showCard(`<h2>🔐 ${L`Metti al sicuro i progressi`}</h2>${speakerHTML('purcello', L`Sei al livello <b>${save.level}</b>, ma se cancelli il gioco perdi tutto! Scegli un nome e ti salvo i progressi online.`)}
+      <input id="sfNick" class="nickin" maxlength="16" placeholder="${L`Il tuo nome`}"><p class="small">${L`È il nome che si vede anche in classifica.`}</p>
+      <div class="row"><button id="cNo" class="btn btn-gray">${L`Dopo`}</button><button id="cOk" class="btn btn-play">${L`Salva`}</button></div>`, {
+      cNo: end,
+      cOk: async () => {
+        const n = nickFrom($('#sfNick').value); if (!n) return;
+        const b = $('#cOk'); b.disabled = true; b.textContent = '…';
+        RANK.setNick(n);
+        const r = await cloudPush(true);
+        if (r && r.saved) { safeCard(done); return; }
+        RANK.setNick('');
+        b.disabled = false; b.textContent = L`Salva`;
+        toast(r && r.taken ? L`Nome già preso: scegline un altro` : L`Niente rete: riprova`, 1800);
+      },
+    });
+    return;
+  }
+  showCard(`<h2>🔐 ${L`Metti al sicuro i progressi`}</h2>${speakerHTML('purcello', L`Se cancelli il gioco o cambi telefono, con <b>nome e codice</b> riparti da dove eri. Tienili fuori dal gioco!`)}
+    <div class="codebox"><small>${esc(RANK.getNick())} · ${L`Il tuo codice segreto`}</small><b>${RANK.getCode()}</b></div>
+    ${safeRow()}<p class="small">${L`Non darlo ad altri: chi ha il codice può usare il tuo salvataggio.`}</p>
+    <div class="row"><button id="cOk" class="btn btn-gray">${L`Fatto`}</button></div>`, { ...safeBinds(), cOk: end });
+}
+// dopo una vittoria, dal livello 5: al massimo 3 volte, a distanza di almeno 2 giorni, finché nome e codice non sono al sicuro
+function maybeSafe() {
+  if (save.safeOk || save.level < 5 || (save.safeAsk || 0) >= 3 || !navigator.onLine) return null;
+  const day = Math.floor(Date.now() / 864e5); if (save.safeDay && day - save.safeDay < 2) return null;
+  save.safeAsk = (save.safeAsk || 0) + 1; save.safeDay = day; persist();
+  return new Promise((r) => safeCard(r));
+}
+// si apre il link "riprendi" del messaggio WhatsApp
+async function readSafeLink() {
+  const k = readSafe(location.hash); if (!k) return false;
+  try { history.replaceState(null, '', location.pathname + location.search); } catch { /* */ }
+  if (k.code === RANK.getCode() && k.name === RANK.getNick()) return false;   // è già questo telefono
+  if (!(await cloudResume(k.name, k.code))) cloudLoadCard(hideCard, k.name, k.code);
+  return true;
 }
 function confirmReset() {
   showCard(L`<h2 class="red">Ricominci da zero?</h2>
@@ -3972,6 +4051,7 @@ const firstStory = !save.story.intro;
 const offerEvent = () => { const ep = V.eventProgress(); if (!ep || save.evSeen === ep.st.id) return false; save.evSeen = ep.st.id; persist(); V.openEvent(); return true; };
 const goParam = (() => { try { return new URLSearchParams(location.search).get('go'); } catch { return null; } })();
 const startup = async () => { if (/[?&]stats\b/.test(location.search)) { openStats(); return; } updateBadge();
+  if (await readSafeLink()) return;
   if (isStandalone() && !save.appBonus) { await new Promise((r) => appFirstRun(r)); } if (SFIDA.readLink()) return; if (await V.readProgressLink()) return; if (V.readGift()) return; if (currentZone().id === 'oktober' && !save.story.oktober && save.story.marocco) { if (!save.story.fine) await showStory('fine'); await showStory('oktober'); viewZone = null; renderHome(); }
   if (currentZone().id === 'hallo' && !save.story.hallo && save.story.oktober) { if (!save.story.oktofine) await showStory('oktofine'); await showStory('hallo'); viewZone = null; renderHome(); }
   for (const [zid, prev, pre] of [['natale', 'hallo', 'hallofine'], ['capodanno', 'natale', 'natalefine'], ['dakar', 'capodanno', 'capofine'], ['gusta', 'dakar', 'dakarfine'], ['fest', 'gusta', 'gustafine'], ['sard', 'fest', 'festfine'], ['battle', 'sard', 'sardfine'], ['frattura', 'battle', 'battlefine'], ['corsica', 'frattura', 'frattfine'], ['carnevale', 'corsica', 'corsicafine'], ['farwest', 'carnevale', 'carnevalefine'], ['sagra', 'farwest', 'farwestfine'], ['hardenduro', 'sagra', 'sagrafine'], ['islanda', 'hardenduro', 'hardendurofine'], ['luna', 'islanda', 'islandafine']]) if (currentZone().id === zid && !save.story[zid] && save.story[prev]) { if (!save.story[pre]) await showStory(pre); await showStory(zid); viewZone = null; renderHome(); } if (goParam === 'album') { V.openAlbum(V.zonePage()); return; } if (MINI.MINI_GAMES.includes(goParam)) { MINI.tryMini(goParam); return; } if (goParam === 'gioca' && !checkDaily()) { openLevel(); return; } if (!offerResume() && !V.offerChallenge() && !checkDaily()) offerEvent(); };
@@ -3982,7 +4062,12 @@ if (!save.welcomed) {
   // primo minuto: storia (saltabile) e poi dritti nel livello 1, oppure nella sfida dell'amico
   if (/[?&]duello=/.test(location.search)) preload.then(() => setTimeout(() => SFIDA.readLink(), 400));
   else if (/[?&]salva=/.test(location.search)) preload.then(() => V.readProgressLink());
-  else preload.then(() => setTimeout(async () => { if (isStandalone()) { await new Promise((r) => appFirstRun(r)); if (save.level > 1) return; } await showStory('intro'); if (!V.offerChallenge()) { startLevel(1); toast(L`Scambia due tessere vicine!`, 1600); } }, 500));
+  else if (readSafe(location.hash)) preload.then(() => setTimeout(readSafeLink, 500));
+  else preload.then(() => setTimeout(async () => {
+    // reinstallato: se nome e codice sono fra le password del telefono si riprende da lì
+    const k = await findOnPhone();
+    if (k && await new Promise((r) => cloudResume(k.name, k.code, () => { hideCard(); r(false); }).then((ok) => { if (!ok) r(false); }))) return;
+    if (isStandalone()) { await new Promise((r) => appFirstRun(r)); if (save.level > 1) return; } await showStory('intro'); if (!V.offerChallenge()) { startLevel(1); toast(L`Scambia due tessere vicine!`, 1600); } }, 500));
 }
 
 // per i test automatici

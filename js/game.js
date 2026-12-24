@@ -115,6 +115,7 @@ function showCard(html, binds = {}) {
   setFast(false);
   $('#card').innerHTML = html;
   $('#card').classList.toggle('precard', html.includes('class="prebox"'));
+  $('#overlay').classList.toggle('win', html.includes('class="wintitle"'));   // stemma EDT che sporge sopra la scheda
   $('#card').scrollTop = 0;
   $('#overlay').classList.remove('hidden');
   for (const [id, fn] of Object.entries(binds)) {

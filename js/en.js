@@ -2236,4 +2236,7 @@ export default {
 "Livelli {0}–{1}": "Levels {0}–{1}",
 "Tutti i mondi": "All worlds",
 "Aperti <b>{0}</b> su <b>{1}</b>. Tocca un mondo per vedere la sua mappa, anche se è ancora chiuso.": "Unlocked: <b>{0}</b> of <b>{1}</b>. Tap a world to see its map, even if it's still locked.",
+"<b>Scambiali tra loro</b>: fanno una super combo!": "<b>Swap them</b>: they make a super combo!",
+"<b>Scambiala</b> con la tessera vicina: toglie tutte quelle uguali!": "<b>Swap it</b> with the tile next to it: it clears all the matching ones!",
+"<b>Tocca 2 volte</b> e parte: non serve un tris!": "<b>Tap twice</b> to set it off: no match needed!",
 };

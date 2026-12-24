@@ -2692,10 +2692,9 @@ function retryOrHome() {
 }
 
 // ---------- suggerimenti ----------
-// ---------- suggerimenti ----------
 function clearHint() {
   clearTimeout(G.hintT);
-  document.querySelectorAll('.hintring,.hinthand').forEach((e) => e.remove());
+  document.querySelectorAll('.hintring,.hinthand,.hinttip').forEach((e) => e.remove());
 }
 function showHint() {
   clearHint();
@@ -2703,7 +2702,15 @@ function showHint() {
   const mv = G.board.bestMove(G.goals) || G.board.findMove();
   if (!mv) return;
   const fx = $('#fx');
-  const cells = mv.filter(Boolean);
+  let cells = mv.filter(Boolean), tip = '';
+  // con un potenziamento non serve un tris: lo si dice, altrimenti la manina sembra indicare uno scambio sbagliato
+  const pw = cells.filter((x) => G.board.get(...x)?.power);
+  if (pw.length === 2) tip = L`<b>Scambiali tra loro</b>: fanno una super combo!`;
+  else if (pw.length === 1) {
+    const power = G.board.get(...pw[0]).power;
+    if (power === 'grappa' && cells.length === 2) { cells = [pw[0], cells.find((x) => x !== pw[0])]; tip = L`<b>Scambiala</b> con la tessera vicina: toglie tutte quelle uguali!`; }
+    else { cells = pw; tip = L`<b>Tocca 2 volte</b> e parte: non serve un tris!`; }
+  }
   for (const [r, c] of cells) {
     const d = document.createElement('div');
     d.className = 'hintring';
@@ -2712,13 +2719,19 @@ function showHint() {
   }
   const [a, b] = cells;
   const h = document.createElement('div');
-  h.className = 'hinthand';
+  h.className = 'hinthand' + (cells.length === 1 ? ' tap' : '');
   h.textContent = '👆';
   const S = G.S;
   h.style.setProperty('--x1', (a[1] + .5) * S + 'px'); h.style.setProperty('--y1', (a[0] + .75) * S + 'px');
   const bb = b || a;
   h.style.setProperty('--x2', (bb[1] + .5) * S + 'px'); h.style.setProperty('--y2', (bb[0] + .75) * S + 'px');
   fx.appendChild(h);
+  if (tip) {
+    const t = document.createElement('div');
+    t.className = 'hinttip';
+    t.innerHTML = `<i style="background-image:${POWER_URI[G.board.get(...pw[0]).power]}"></i><span>${tip}</span>`;
+    fx.appendChild(t);
+  }
 }
 function scheduleHint() {
   clearHint();

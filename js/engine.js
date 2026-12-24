@@ -482,6 +482,10 @@ export class Board {
       const ta = this.get(...a), tb = this.get(...b);
       if (!this.isSwappable(ta) || !this.isSwappable(tb)) return -1;
       if (ta.power && tb.power) return 30 + PW[ta.power] + PW[tb.power];
+      if (ta.power === 'grappa' || tb.power === 'grappa') {   // la grappa toglie il colore con cui la scambi: meglio quello dell'obiettivo, mai un fusto
+        const o = ta.power ? tb : ta;
+        return o.color < 0 ? -1 : 12 + PW.grappa + (wantTile.has(o.color) ? 2 : 0);
+      }
       if (ta.power || tb.power) return 12 + PW[(ta.power || tb.power)];
       this.swap(a, b);
       const groups = this.findMatches([a, b]);

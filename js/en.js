@@ -2256,4 +2256,7 @@ export default {
 "Se hai reinstallato il gioco o cambiato telefono, riprendi i tuoi progressi e riparti da dove eri.": "If you reinstalled the game or changed phone, get your progress back and carry on where you left off.",
 "Ho nome e codice": "I have name and code",
 "Oppure incolla qui il messaggio o il link dei progressi": "Or paste the message or progress link here",
+"<b>Scambiali tra loro</b>: fanno una super combo!": "<b>Swap them</b>: they make a super combo!",
+"<b>Scambiala</b> con la tessera vicina: toglie tutte quelle uguali!": "<b>Swap it</b> with the tile next to it: it clears all the matching ones!",
+"<b>Tocca 2 volte</b> e parte: non serve un tris!": "<b>Tap twice</b> to set it off: no match needed!",
 };

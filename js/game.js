@@ -2531,23 +2531,27 @@ async function winLevel() {
   } else { skipBtn(); FX.banner(L`Livello superato!`, '', '#ffd34d'); FX.flash(.3); await sleep(1100); }
   // bonus mosse avanzate: moto che partono a caso
   const b = G.board;
-  const shots = Math.min(left, 12), perMove = !G.exhibit && n >= save.level ? 6 : 2;
+  // le mosse si contano tutte, una per una; le moto in griglia sono al massimo 12. Le monete mostrate sono quelle pagate davvero più sotto
+  const perMove = G.exhibit ? 0 : (n >= save.level ? 3 : 1) * (lv.superHard ? 3 : lv.hard ? 2 : 1);
+  const free = [];
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const t = b.grid[r][c]; if (t && !t.rock && !t.power && !t.chain && !t.drop) free.push([r, c]); }
+  const shots = left;
   if (shots > 0) {
-    FX.banner(left >= 8 ? L`Giro Easy finale!` : L`Mosse avanzate!`, L`ogni mossa avanzata = una moto e +${perMove} monete`, '#7ee06a');
+    FX.banner(left >= 8 ? L`Giro Easy finale!` : L`Mosse avanzate!`, perMove ? L`ogni mossa avanzata = +${perMove} monete` : '', '#7ee06a');
     fastTip();
     const cells = new Set();
     skipBtn();
     for (let i = 0; i < shots && !G.skipEnd; i++) {
-      const r = Math.floor(Math.random() * ROWS), c = Math.floor(Math.random() * COLS);
-      const t = b.grid[r][c];
-      if (!t || t.rock || t.power || t.chain) continue;
-      t.power = Math.random() < 0.5 ? 'mH' : 'mV'; t.color = -1;
-      refreshArt(t);
-      cells.add(key(r, c));
-      G.moves--; renderMoves();
-      { const [cx, cy] = cellCenter(r, c), cp = document.createElement('div'); cp.className = 'coinpop'; cp.innerHTML = `+${perMove} ${IC_C}`;
-        cp.style.left = cx + 'px'; cp.style.top = cy + 'px'; app.appendChild(cp); setTimeout(() => cp.remove(), 900); beep(880 + i * 40, .05, 'triangle', .06); }
-      await sleep(i < 3 ? 120 : 75);
+      G.moves--; renderMoves(); beep(880 + Math.min(i, 24) * 40, .05, 'triangle', .06);
+      if (i < 12 && free.length) {
+        const [r, c] = free.splice(Math.floor(Math.random() * free.length), 1)[0], t = b.grid[r][c];
+        t.power = Math.random() < 0.5 ? 'mH' : 'mV'; t.color = -1;
+        refreshArt(t);
+        cells.add(key(r, c));
+        if (perMove) { const [cx, cy] = cellCenter(r, c), cp = document.createElement('div'); cp.className = 'coinpop'; cp.innerHTML = `+${perMove} ${IC_C}`;
+          cp.style.left = cx + 'px'; cp.style.top = cy + 'px'; app.appendChild(cp); setTimeout(() => cp.remove(), 900); }
+      }
+      await sleep(i < 3 ? 120 : i < 12 ? 75 : 40);
     }
     if (!G.skipEnd) await resolve({ pending: [{ cells }] });
   }
@@ -3110,7 +3114,7 @@ const HELP = {
   shield: { img: 'u_scudo', t: L`Scudo di Miti`, d: L`Solo coi boss. Costa <b>150 monete</b> e para il prossimo lancio di sassi della Forestale.` },
   hint: { img: 'u_stella', t: L`Aiuto`, d: L`Ti mostra una mossa buona (cerchio arancio e manina) e ti ricorda come togliere gli ostacoli. È gratis.` },
   pre: { img: 'p_tanica', t: L`Aiuti di partenza`, d: L`Prima del livello puoi mettere in griglia una Moto, una Tanica o una Grappa (con le monete o gratis se li hai vinti). Se vinci più livelli di fila li ricevi in <b>regalo</b>.` },
-  coins: { img: 'u_moneta', t: L`Monete`, d: L`Le guadagni vincendo (50 più 10 per ogni mossa avanzata; meno se rigiochi un livello) e col premio del giorno. Servono per gli aiuti: <b>Martello</b> 100, <b>Scudo</b> 150, aiuti di partenza (Moto 60, Tanica 90, Grappa 140) e <b>+5 mosse</b> quando perdi (200). Per costruire servono le stelle, non le monete.` },
+  coins: { img: 'u_moneta', t: L`Monete`, d: L`Le guadagni vincendo (15 più 3 per ogni mossa avanzata; meno se rigiochi un livello) e col premio del giorno. Servono per gli aiuti: <b>Martello</b> 100, <b>Scudo</b> 150, aiuti di partenza (Moto 60, Tanica 90, Grappa 140) e <b>+5 mosse</b> quando perdi (200). Per costruire servono le stelle, non le monete.` },
   // campo base
   build: { img: 'b_cantiere', t: L`Costruire`, d: L`Ogni edificio ha <b>3 pezzi</b> e ogni pezzo costa <b>da 2 a 4 stelle</b> (più vai avanti, più costa). Tocca <b>Costruisci</b> o il cantiere con la freccia. Finita una zona, se ne apre una nuova.` },
   zones: { img: 'map2_bg', t: L`Zone`, d: L`Prima <b>La Valle</b>, poi <b>Il Passo</b> sulla neve (dal livello 31) e <b>La Cava</b> (dal livello 61), ognuna con edifici, ostacoli e boss nuovi. Tocca il cartello in alto per vedere tutti i mondi, anche quelli ancora chiusi.` },

@@ -3828,6 +3828,7 @@ function openSettings() {
   showCard(L`<h2>Impostazioni</h2>${togglesHTML()}
     <button id="cCloud" class="btn btn-play">☁️ Salvataggio online</button>
     <button id="cMove" class="btn btn-share">📲 Porta i progressi su un altro telefono/iPad</button>
+    <a class="btn btn-share" href="https://endurodrinkingteam.com/shop.html" target="_blank" rel="noopener">👕 Shop EDT: maglie e felpe</a>
     <div class="row"><button id="cReset" class="btn btn-red">Ricomincia da zero</button></div>
     <p class="small privlink"><a href="privacy.html" target="_blank" rel="noopener">Informativa privacy</a> · EDT Kingdom v${GAME_V}</p>
     <div class="row"><button id="cClose" class="btn btn-play">Fatto</button></div>`,

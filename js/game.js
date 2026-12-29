@@ -1480,7 +1480,11 @@ function renderGoals(bumpIdx = -1) {
     const pp = Math.ceil(pct), mood = pp <= 0 ? L`😵 Forestale K.O.!` : pp > 75 ? L`😠 Forestale furiosa` : pp > 45 ? L`😤 Forestale arrabbiata` : pp > 15 ? L`😩 Forestale stanca` : L`😵 Forestale quasi K.O.`;
     $('#bossTxt').textContent = `${mood} · ${pp}%`;
     $('#bossbar').classList.toggle('lowhp', pp > 0 && pp <= 15);
-    $('#bossCount').textContent = G.boss.count;
+    // che cosa sta per tirare (l'ostacolo di questo mondo) e fra quante mosse
+    $('#bossRock').style.backgroundImage = ROCK_URI[1];
+    $('#bossCount').textContent = Math.max(0, G.boss.count);
+    $('#bossMv').textContent = G.boss.count === 1 ? L`MOSSA` : L`MOSSE`;
+    $('.bosscount').classList.toggle('soon', G.boss.count === 1);
   }
 }
 function goalInfo(gl) {
@@ -2955,6 +2959,7 @@ function showPreview(cell, t) {
   let i = 0;
   for (const k of cells) {
     const [r, c] = unkey(k);
+    if (G.board.hole[r][c]) continue;   // griglie sagomate: niente riquadri fuori dal bordo
     const d = document.createElement('div');
     d.className = 'prevcell' + (k === key(...cell) ? ' src' : '');
     d.style.transform = pos(r, c);
@@ -3099,7 +3104,7 @@ const HELP = {
   time: { img: 'u_nuvola', t: L`Livello a tempo`, d: L`Niente mosse contate: hai un <b>orologio</b>. Fai gli obiettivi prima che finisca il tempo. Più tempo avanza, più stelle prendi.` },
   ice: { img: 'o_ghiaccio', t: L`Ghiaccio`, d: L`Al Passo le tessere possono essere congelate: non si spostano finché non le metti in un tris o le colpisci con un potenziamento.` },
   multa: { img: 'o_multa', t: L`Multa`, d: L`Copre la casella. Si toglie con un tris accanto. Attento: se in un turno <b>non togli nessuna multa</b>, la Forestale ne aggiunge un'altra.` },
-  boss: { img: 'forestale', t: L`La Forestale (boss)`, d: L`Ogni tessera che rompi le toglie <b>pazienza</b> (la barra rossa). Ogni poche mosse (il numero col sasso) ti tira dei <b>sassi</b> sulla griglia. Svuota la barra per vincere.` },
+  boss: { img: 'forestale', t: L`La Forestale (boss)`, d: L`Ogni tessera che rompi le toglie <b>pazienza</b> (la barra rossa). Ogni poche mosse ti tira degli <b>ostacoli</b> sulla griglia: il riquadro a destra dice quali e <b>fra quante mosse</b> arrivano. Svuota la barra per vincere.` },
   // aiuti
   hammer: { img: 'u_martello', t: L`Martello di Renard`, d: L`Costa <b>100 monete</b>. Tocca il martello, poi tocca una casella: spacca quella tessera o ostacolo senza usare mosse.` },
   shield: { img: 'u_scudo', t: L`Scudo di Miti`, d: L`Solo coi boss. Costa <b>150 monete</b> e para il prossimo lancio di sassi della Forestale.` },

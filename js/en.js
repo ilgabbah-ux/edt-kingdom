@@ -1,5 +1,6 @@
 // English dictionary (auto-generated)
 export default {
+"Sulla griglia: <b>{0} caselle</b>, ma quelle col <b>×2</b> ({1}) contano doppio. Totale <b>{2}</b>.": "On the grid: <b>{0} cells</b>, but the ones with <b>×2</b> ({1}) count double. Total <b>{2}</b>.",
 "Tocca la griglia per accelerare »": "Tap the board to speed up »",
 "Salta »": "Skip »",
 "Moto": "Bike",
@@ -287,7 +288,7 @@ export default {
 "Le bare si aprono con i tris <b>accanto</b> o con un potenziamento.": "Coffins open with matches <b>next to</b> them or with a power-up.",
 "Ogni turno che non paghi un conto, se ne aggiunge un altro. Pagate, pagate!": "Every turn you don't pay a bill, another one shows up. Pay up, pay up!",
 "Cerca le tessere dell'obiettivo in alto: fai tris con quelle, il resto viene da sé.": "Look for the goal tiles at the top: match those, the rest takes care of itself.",
-"Il fango si pulisce solo facendo tris <b>sopra</b> le pozze. Quelle col 2 vanno fatte due volte.": "Mud only gets cleaned by matching <b>on top of</b> the puddles. The ones with a 2 need it twice.",
+"Il fango si pulisce solo facendo tris <b>sopra</b> le pozze. Quelle col ×2 vanno fatte due volte.": "Mud only gets cleaned by matching <b>on top of</b> the puddles. The ones with a 2 need it twice.",
 "I sassi si spaccano facendo un tris <b>accanto</b>. Moto e taniche li prendono anche da lontano.": "Rocks break when you match <b>next to</b> them. Bikes and jerrycans hit them from afar too.",
 "Le casse si aprono con un tris lì vicino. Una tanica ne apre tante in un colpo.": "Crates open with a match right next to them. One jerrycan opens loads in one go.",
 "I pezzi incatenati non si spostano: mettili in un tris con le tessere vicine e la catena salta.": "Chained pieces can't move: match them with nearby tiles and the chain snaps.",

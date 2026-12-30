@@ -203,13 +203,15 @@ button { font-family: inherit; cursor: pointer; border: 0; }
 
 /* fango vivo */
 .mud { will-change: auto; }
-.mud.on { animation: mudwob 3s ease-in-out infinite; }
-@keyframes mudwob { 50% { scale: 1.06; } }
+/* il respiro sta sul disegno interno: su .mud 'scale' ingrandiva anche lo spostamento e la pozza scivolava fuori casella */
+.mud::before { content: ''; position: absolute; inset: 0; background: var(--m, none) center / 100% 100% no-repeat; }
+.mud.on::before { animation: mudwob 3s ease-in-out infinite; animation-delay: var(--md, 0s); }
+@keyframes mudwob { 50% { transform: scale(1.06); } }
 .mudbadge { position: absolute; left: 0; top: 0; width: var(--cell); height: var(--cell); pointer-events: none; z-index: 3; }
 .mudbadge { font-size: 0; }
-.mudbadge::after { content: '2'; position: absolute; right: 1px; bottom: 1px; width: 17px; height: 17px; border-radius: 50%; background: #3a1f0a; color: #ffe2b0; border: 2px solid #ffe2b0; font: 800 11px/13px var(--fb); text-align: center; box-shadow: 0 1px 2px rgba(0,0,0,.5); }
+.mudbadge::after { content: '×2'; position: absolute; right: 1px; bottom: 1px; width: 22px; height: 17px; border-radius: 9px; background: #3a1f0a; color: #ffe2b0; border: 2px solid #ffe2b0; font: 800 11px/13px var(--fb); text-align: center; box-shadow: 0 1px 2px rgba(0,0,0,.5); }
 #board .tile { z-index: 1; }
-@media (prefers-reduced-motion: reduce) { .mud { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .mud.on::before { animation: none; } }
 
 /* griglia a forma libera */
 #board { background: transparent !important; border: 0 !important; box-shadow: none !important; backdrop-filter: none !important; overflow: visible !important; }

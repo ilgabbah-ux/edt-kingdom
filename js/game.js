@@ -1492,7 +1492,10 @@ function goalInfo(gl) {
   if (gl.type === 'tile') { tipBubble('t0_birra', L`Togli <b>${goalLeft(gl)}</b> di queste tessere facendo tris con loro.`, goalURI(gl)); return; }
   const zl = lvZone(G.level.n);
   const k = gl.type === 'chain' && zl ? CHAIN_K[zl] : gl.type === 'multa' ? MULTA_K[zl] || 'multa' : (ZONE_OBS[zl] && ZONE_OBS[zl][gl.type]) || gl.type;
-  const h = HELP[k]; if (h) tipBubble(h.img, `<b>${h.t}</b>: ${h.d}`);
+  const h = HELP[k]; if (!h) return;
+  // le caselle col ×2 valgono due: si dice il conto vero, se no il numero dell'obiettivo sembra sbagliato
+  const vs = gl.type === 'mud' ? G.board.mud.flatMap((row, r) => row.filter((v, c) => v && !G.board.gem[r][c])) : [], two = vs.filter((v) => v > 1).length;
+  tipBubble(h.img, `<b>${h.t}</b>: ${h.d}${two ? '<br>' + L`Sulla griglia: <b>${vs.length} caselle</b>, ma quelle col <b>×2</b> (${two}) contano doppio. Totale <b>${vs.length + two}</b>.` : ''}`);
 }
 function tipBubble(img, html, uri) {
   $('#coach')?.remove();
@@ -1672,14 +1675,14 @@ function renderMud() {
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
     const v = G.board.mud[r][c];
     const m = G.mudEls[r][c];
-    m.style.backgroundImage = v ? (G.board.gem[r][c] ? TREASURE_URI : MUD_URI[v]) : 'none';
+    m.style.setProperty('--m', v ? (G.board.gem[r][c] ? TREASURE_URI : MUD_URI[v]) : 'none');
     m.style.opacity = v ? 1 : 0;
     m.classList.toggle('on', !!v);
     G.badges[r][c].hidden = v < 2;
     G.ticketEls[r][c].classList.toggle('on', !!G.board.ticket[r][c] && !front);
     const tb = G.tkBadges[r][c]; tb.hidden = !(G.board.ticket[r][c] && front);
     if (!tb.hidden) tb.style.backgroundImage = MULTA_URI;
-    m.style.animationDelay = ((r * 7 + c * 3) % 10) * -0.3 + 's';
+    m.style.setProperty('--md', ((r * 7 + c * 3) % 10) * -0.3 + 's');
   }
 }
 function repositionAll(instant = true) {
@@ -2056,7 +2059,7 @@ function gemPop(r, c) {
   const [x, y] = cellCenter(r, c);
   FX.burst(x, y, '#ffd34d', 14, 1.4); FX.ring(x, y, G.S * .9, '#fff3a8', 6); FX.glow(x, y, G.S, 'rgba(255,220,90,.9)');
   const m = G.mudEls[r][c];
-  const ghost = m.cloneNode(); ghost.className = 'mud'; ghost.style.opacity = 1; ghost.style.backgroundImage = CHEST_URI; ghost.style.zIndex = 30;
+  const ghost = m.cloneNode(); ghost.className = 'mud'; ghost.style.opacity = 1; ghost.style.setProperty('--m', CHEST_URI); ghost.style.zIndex = 30;
   m.parentNode.appendChild(ghost);
   ghost.animate([{ transform: pos(r, c) + ' scale(.6)', opacity: 1 }, { transform: pos(r, c) + ' translateY(-30%) scale(1.5)', opacity: 1, offset: .45 }, { transform: pos(r, c) + ' translateY(-60%) scale(1.2)', opacity: 0 }], { duration: 700, easing: 'ease-out' }).onfinish = () => ghost.remove();
 }
@@ -2859,7 +2862,7 @@ const COACH = {
   coffin: ['luigi', L`Le bare si aprono con i tris <b>accanto</b> o con un potenziamento.`],
   bill: ['forestale5', L`Ogni turno che non paghi un conto, se ne aggiunge un altro. Pagate, pagate!`],
   tile: ['gabbah', L`Cerca le tessere dell'obiettivo in alto: fai tris con quelle, il resto viene da sé.`],
-  mud: ['mirco', L`Il fango si pulisce solo facendo tris <b>sopra</b> le pozze. Quelle col 2 vanno fatte due volte.`],
+  mud: ['mirco', L`Il fango si pulisce solo facendo tris <b>sopra</b> le pozze. Quelle col ×2 vanno fatte due volte.`],
   rock: ['purcello', L`I sassi si spaccano facendo un tris <b>accanto</b>. Moto e taniche li prendono anche da lontano.`],
   crate: ['gabbah', L`Le casse si aprono con un tris lì vicino. Una tanica ne apre tante in un colpo.`],
   chain: ['renard', L`I pezzi incatenati non si spostano: mettili in un tris con le tessere vicine e la catena salta.`],

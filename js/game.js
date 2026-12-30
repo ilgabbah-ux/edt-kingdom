@@ -1621,7 +1621,7 @@ function buildBoardDOM() {
   b.innerHTML = '';
   G.els.clear();
   const frames = { 'fr-sh': [], 'fr-gold': [], 'fr-in': [] };
-  G.ticketEls = Array.from({ length: ROWS }, () => []); G.mudEls = []; G.badges = Array.from({ length: ROWS }, () => []); G.badgeEls = [];
+  G.ticketEls = Array.from({ length: ROWS }, () => []); G.mudEls = []; G.badges = Array.from({ length: ROWS }, () => []); G.badgeEls = []; G.tkBadges = Array.from({ length: ROWS }, () => []);
   for (let r = 0; r < ROWS; r++) {
     G.mudEls.push([]);
     for (let c = 0; c < COLS; c++) {
@@ -1650,6 +1650,10 @@ function buildBoardDOM() {
       bd.style.transform = pos(r, c);
       G.badgeEls.push(bd);
       G.badges[r].push(bd);
+      const tb = document.createElement('div');   // segnalino sopra la tessera: bandiere, multe ecc. stanno sotto e certe tessere le coprivano del tutto
+      tb.className = 'tkbadge'; tb.hidden = true; tb.style.transform = pos(r, c);
+      tb.appendChild(document.createElement('i'));
+      G.tkBadges[r].push(tb);
     }
   }
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (G.board.grid[r][c]) {
@@ -1658,6 +1662,7 @@ function buildBoardDOM() {
   }
   b.prepend(...frames['fr-sh'], ...frames['fr-gold'], ...frames['fr-in']);
   G.badgeEls.forEach((bd) => b.appendChild(bd));
+  G.tkBadges.flat().forEach((tb) => b.appendChild(tb));
   renderMud();
 }
 function renderMud() {
@@ -1669,6 +1674,8 @@ function renderMud() {
     m.classList.toggle('on', !!v);
     G.badges[r][c].hidden = v < 2;
     G.ticketEls[r][c].classList.toggle('on', !!G.board.ticket[r][c]);
+    const tb = G.tkBadges[r][c]; tb.hidden = !G.board.ticket[r][c];
+    if (!tb.hidden) tb.firstChild.style.backgroundImage = MULTA_URI;
     m.style.animationDelay = ((r * 7 + c * 3) % 10) * -0.3 + 's';
   }
 }
@@ -1683,6 +1690,7 @@ function repositionAll(instant = true) {
     if (instant) { void el.offsetWidth; el.style.transition = ''; }
   }
   G.badgeEls?.forEach((bd, i) => { bd.style.transform = pos(Math.floor(i / COLS), i % COLS); });
+  G.tkBadges?.flat().forEach((el, i) => { el.style.transform = pos(Math.floor(i / COLS), i % COLS); });
   G.ticketEls?.flat().forEach((el, i) => { el.style.transform = pos(Math.floor(i / COLS), i % COLS); });
   document.querySelectorAll('.cellframe').forEach((el) => { el.style.transform = pos(+el.dataset.r, +el.dataset.c); });
   document.querySelectorAll('.cellbg,#board > .mud').forEach((el, i) => {

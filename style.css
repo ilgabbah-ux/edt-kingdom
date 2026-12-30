@@ -218,10 +218,8 @@ button { font-family: inherit; cursor: pointer; border: 0; }
 .cellbg.hole { display: none; }
 .ticket { position: absolute; left: 0; top: 0; width: var(--cell); height: var(--cell); background: url('img/o_multa.webp') center/104% no-repeat; opacity: 0; transition: opacity .25s; pointer-events: none; }
 .ticket.on { opacity: 1; }
-/* segnalino sopra la tessera: si vede sempre quali caselle hanno ancora la bandiera / multa / acqua da togliere */
-.tkbadge { position: absolute; left: 0; top: 0; width: var(--cell); height: var(--cell); pointer-events: none; z-index: 3; }
-.tkbadge::before { content: ''; position: absolute; inset: 2px; border: 2px solid #ff4b3a; border-radius: 9px; }
-.tkbadge i { position: absolute; left: 0; top: 0; width: 46%; height: 46%; border-radius: 50%; background: #fff6dc center/84% no-repeat; border: 2px solid #ff4b3a; box-shadow: 0 1px 3px rgba(0,0,0,.5); box-sizing: border-box; }
+/* bandiere, vespe, meteoriti ecc.: davanti alla tessera, grandi, con la tessera che spunta dietro */
+.tkbadge { position: absolute; left: 0; top: 0; width: var(--cell); height: var(--cell); pointer-events: none; z-index: 3; background: 0 100%/68% no-repeat; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 2px 2px rgba(0,0,0,.55)); }
 .tkbadge[hidden] { display: none; }
 .tile.chained::after { content: ''; position: absolute; inset: -6%; background: url('img/o_catena.webp') center/100% no-repeat; pointer-events: none; }
 

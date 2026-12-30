@@ -1650,9 +1650,8 @@ function buildBoardDOM() {
       bd.style.transform = pos(r, c);
       G.badgeEls.push(bd);
       G.badges[r].push(bd);
-      const tb = document.createElement('div');   // segnalino sopra la tessera: bandiere, multe ecc. stanno sotto e certe tessere le coprivano del tutto
+      const tb = document.createElement('div');   // bandiere, vespe, meteoriti ecc. davanti alla tessera: da dietro certe tessere le coprivano del tutto
       tb.className = 'tkbadge'; tb.hidden = true; tb.style.transform = pos(r, c);
-      tb.appendChild(document.createElement('i'));
       G.tkBadges[r].push(tb);
     }
   }
@@ -1665,7 +1664,11 @@ function buildBoardDOM() {
   G.tkBadges.flat().forEach((tb) => b.appendChild(tb));
   renderMud();
 }
+// mondi dove l'oggetto (foglio, pozza, macchia) è più largo della tessera e si vede bene anche da sotto; negli altri sta davanti
+const TICKET_UNDER = new Set([0, 1, 2, 3, 10]);
+const ticketFront = () => !TICKET_UNDER.has(lvZone(G.level.n));
 function renderMud() {
+  const front = ticketFront();
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
     const v = G.board.mud[r][c];
     const m = G.mudEls[r][c];
@@ -1673,9 +1676,9 @@ function renderMud() {
     m.style.opacity = v ? 1 : 0;
     m.classList.toggle('on', !!v);
     G.badges[r][c].hidden = v < 2;
-    G.ticketEls[r][c].classList.toggle('on', !!G.board.ticket[r][c]);
-    const tb = G.tkBadges[r][c]; tb.hidden = !G.board.ticket[r][c];
-    if (!tb.hidden) tb.firstChild.style.backgroundImage = MULTA_URI;
+    G.ticketEls[r][c].classList.toggle('on', !!G.board.ticket[r][c] && !front);
+    const tb = G.tkBadges[r][c]; tb.hidden = !(G.board.ticket[r][c] && front);
+    if (!tb.hidden) tb.style.backgroundImage = MULTA_URI;
     m.style.animationDelay = ((r * 7 + c * 3) % 10) * -0.3 + 's';
   }
 }
@@ -2475,7 +2478,7 @@ async function endTurn() {
       mg.n++; renderMud(); renderGoals();
       const [r, c] = cell; const [x, y] = cellCenter(r, c);
       FX.ring(x, y, G.S, '#ffd646', 6);
-      G.ticketEls[r][c].animate([{ transform: pos(r, c) + ' scale(0) rotate(-40deg)' }, { transform: pos(r, c) + ' scale(1.2)' }, { transform: pos(r, c) }], { duration: 420, easing: 'ease-out' });
+      (ticketFront() ? G.tkBadges : G.ticketEls)[r][c].animate([{ transform: pos(r, c) + ' scale(0) rotate(-40deg)' }, { transform: pos(r, c) + ' scale(1.2)' }, { transform: pos(r, c) }], { duration: 420, easing: 'ease-out' });
       sfx.whistle();
       coach('multa');
     }

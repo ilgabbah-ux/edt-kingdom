@@ -446,6 +446,73 @@ const SHOP_PACKS = [
   { id: 'kit', name: L`Kit del pilota`, desc: L`2 Moto, 1 Tanica, 1 Martello`, cost: 380, give: { mH: 2, bomb: 1, hammer: 1 } },
   { id: 'boss', name: L`Kit anti-Forestale`, desc: L`2 Tanica, 1 Grappa, 2 +5 mosse`, cost: 780, give: { bomb: 2, grappa: 1, moves: 2 } },
 ];
+// ---------- Ruota d'oro (31/12/2026: "Mettiamo qualcosa per spendere monete") ----------
+// Si paga ogni giro. In media tornano indietro circa 110 monete su 500: il resto sono aiuti, figurine, stelle e decorazioni.
+// w = probabilità su 100, mostrata anche al giocatore
+const GOLD_SPIN = 500;
+const GWHEEL = [
+  { w: 18, c: '#2f5fa8', img: 'u_moneta', n: 200, name: L`200 monete`, give: () => { save.coins += 200; } },
+  { w: 20, c: '#e8322a', img: 'p_moto', n: 2, name: L`2 Moto`, give: () => addInv('mH', 2) },
+  { w: 14, c: '#ffffff', img: '', ico: '📒', n: 3, name: L`3 figurine`, stk: 3 },
+  { w: 16, c: '#ffd34d', img: 'p_grappa', n: 1, name: L`1 Grappa`, give: () => addInv('grappa', 1) },
+  { w: 14, c: '#2f5fa8', img: 'u_nuvola', n: 2, name: L`2 volte +5 mosse`, give: () => addInv('moves', 2) },
+  { w: 8, c: '#e8322a', img: 'u_stella', n: 1, name: L`1 stella`, give: () => { save.stars += 1; } },
+  { w: 7, c: '#ffffff', img: 'e_regalo', n: '', name: L`Decorazione a sorpresa`, deco: true },
+  { w: 3, c: '#ffd34d', img: 'o_forziere', n: 2500, name: L`2500 monete`, give: () => { save.coins += 2500; }, jackpot: true },
+];
+const addInv = (k, n) => { save.inv[k] = (save.inv[k] || 0) + n; };
+let gwBusy = false, gwRot = 0;
+function goldWheelHTML() {
+  const n = GWHEEL.length, seg = 360 / n;
+  const grad = GWHEEL.map((s, i) => `${s.c} ${i * seg}deg ${(i + 1) * seg}deg`).join(',');
+  const labels = GWHEEL.map((s, i) => `<span style="transform:rotate(${i * seg + seg / 2}deg)"><b style="color:${s.c === '#ffffff' || s.c === '#ffd34d' ? '#1b3566' : '#fff'}">${s.img ? `<i style="background-image:${I(s.img)}"></i>` : `<em>${s.ico}</em>`}<small>${s.n}</small></b></span>`).join('');
+  return `<p class="small">${L`Ogni giro costa <b>${GOLD_SPIN} monete</b> e si vince sempre qualcosa.`}</p>
+    <div class="wheelbox gold"><div class="wptr"></div><div class="wheel" id="gwheel" style="background:conic-gradient(${grad});transform:rotate(${gwRot}deg)">${labels}<div class="whub"></div></div></div>
+    <button id="gwSpin" class="btn btn-play gwspin"${gwBusy ? ' disabled' : ''}>${L`GIRA!`} <small>${GOLD_SPIN} ${IC_C}</small></button>
+    <p id="gwRes" class="gwres"></p>
+    <div class="gwodds"><b>${L`Cosa si vince`}</b>${GWHEEL.map((s) => `<span>${s.name}<i>${s.w}%</i></span>`).join('')}</div>`;
+}
+function spinGold() {
+  if (gwBusy) return;
+  if (save.coins < GOLD_SPIN) { toast(L`Servono ${GOLD_SPIN} monete`, 1200); return; }
+  let x = Math.random() * 100, idx = 0;
+  while (idx < GWHEEL.length - 1 && (x -= GWHEEL[idx].w) >= 0) idx++;
+  const s = GWHEEL[idx], seg = 360 / GWHEEL.length;
+  // si paga e si incassa subito: se il gioco si chiude mentre gira, il premio non va perso
+  save.coins -= GOLD_SPIN;
+  const shown = save.coins;
+  let deco = null, stk = [];
+  if (s.deco) { const fresh = DECOS.filter((d) => !decoSt().own[d.k]); deco = pick(fresh.length ? fresh : DECOS); decoSt().own[deco.k] = (decoSt().own[deco.k] || 0) + 1; }
+  else if (s.stk) for (let k = 0; k < s.stk; k++) stk.push(V.drawSticker());
+  else s.give();
+  persist(); gwBusy = true; sfx.coin();
+  const coinsUI = (v) => { $('#hCoins').textContent = v; const c = document.querySelector('.shcoins b'); if (c) c.textContent = v; };
+  coinsUI(shown);
+  const w = document.getElementById('gwheel'), btn = document.getElementById('gwSpin'), res = document.getElementById('gwRes');
+  btn.disabled = true; res.textContent = ''; w.scrollIntoView({ block: 'center' });
+  gwRot += 360 * 6 + (360 - (idx * seg + seg / 2)) + (Math.random() - .5) * seg * .6 - (gwRot % 360);
+  w.style.transition = 'transform 3.4s cubic-bezier(.12,.75,.15,1)'; w.style.transform = `rotate(${gwRot}deg)`;
+  let tick = 0; const ti = setInterval(() => { beep(900 - tick * 12, .02, 'square', .03); if (++tick > 32) clearInterval(ti); }, 95);
+  setTimeout(async () => {
+    gwBusy = false; coinsUI(save.coins); $('#hStars').textContent = save.stars - pendingStar;
+    sfx.coin(); if (s.jackpot) sfx.win(); fireworks(s.jackpot ? 2600 : 600);
+    const here = w.isConnected && !$('#overlay').classList.contains('hidden');   // ha cambiato scheda mentre girava: il premio c'è già, basta dirlo
+    if (!here) { toast(L`Hai vinto: ${deco ? deco.name : s.name}`, 1600); const b = document.getElementById('gwSpin'); if (b) b.disabled = false; return; }
+    if (stk.length) { hideCard(); for (const r of stk) await V.revealSticker(r); openShop(6); return; }
+    btn.disabled = false;
+    res.innerHTML = L`Hai vinto: <b>${deco ? deco.name : s.name}</b>!`;
+    if (deco) { const b = document.createElement('button'); b.className = 'btn btn-gray'; b.textContent = L`Metti sulla mappa`; b.onclick = () => startPlacing(deco.k); res.appendChild(b); }
+  }, 3600);
+}
+// ---------- Scommessa sul livello ----------
+// Si gioca senza regali, aiuti di partenza e compagno: con quelli le 3 stelle sarebbero troppo facili e le monete aumenterebbero invece di calare.
+// save.bet = { n: livello, a: monete puntate }, già scalate alla partenza; save.betDay conta quelle di oggi
+const BETS = [200, 500, 1000], BET_MAX = 3, BET_FROM = 21;
+const betsToday = () => (save.betDay && save.betDay.d === dayKey() ? save.betDay.n : 0);
+const betOK = (n) => n >= save.level && n >= BET_FROM && betsToday() < BET_MAX && save.coins >= BETS[0];
+const betNeed = (lv) => Math.ceil((lv.time || lv.moves) / 2);   // le mosse (o i secondi) da avanzare per le 3 stelle
+function placeBet(n, a) { save.coins -= a; save.bet = { n, a }; save.betDay = { d: dayKey(), n: betsToday() + 1 }; persist(); }
+function dropBet() { if (save.bet) { delete save.bet; persist(); } }
 let shopTab = -1;
 function openShop(tab = 0) {
   if (G.building || pendingStar) return;
@@ -455,7 +522,7 @@ function openShop(tab = 0) {
   const keep = shopTab === tab && ov && !ov.classList.contains('hidden') ? [ov, ...ov.querySelectorAll('*')].filter((e) => e.scrollTop > 0).map((e) => [e.id ? '#' + e.id : e.className ? '.' + String(e.className).trim().split(/\s+/).join('.') : null, e.scrollTop]).filter(([sel]) => sel) : [];
   shopTab = tab;
   setTimeout(() => keep.forEach(([sel, top]) => { const e = sel === '#overlay' ? ov : ov.querySelector(sel); if (e) e.scrollTop = top; }), 0);
-  const TABS = [[4, L`Stelle`], [5, L`Decora`], [0, L`Aiuti`], [1, L`Figurine`], [2, L`Stile`], [3, L`Campo Base`]];   // la scheda Stelle (4) va per prima
+  const TABS = [[6, L`Ruota d'oro`], [4, L`Stelle`], [5, L`Decora`], [0, L`Aiuti`], [1, L`Figurine`], [2, L`Stile`], [3, L`Campo Base`]];   // Ruota e Stelle per prime
   const tabs = `<div class="gtabs">${TABS.map(([i, t]) => `<button class="gtab${i === tab ? ' on' : ''}" data-sh="${i}">${t}</button>`).join('')}</div>`;
   let body = '';
   if (tab === 0) {
@@ -483,6 +550,8 @@ function openShop(tab = 0) {
       <h3 class="shsub">${L`Ospiti del regno`}</h3><p class="small">${L`Invita i piloti a vivere nel tuo regno: ${GUEST_COST} monete l'uno.`}</p>
       <div class="shgrid">${guests.map((d) => { const own = decoSt().own[d.k] || 0, free = decoFree(d.k);
         return `<button class="shit${own ? ' own' : ''}" data-dk="${d.k}"><span class="pi guest" style="background-image:${I(d.k)}"></span><b>${d.name}</b><i>${own ? (free > 0 ? L`Metti` : L`Nel regno ✔`) : d.cost + ' ' + IC_C}</i></button>`; }).join('')}</div>`;
+  } else if (tab === 6) {
+    body = goldWheelHTML();
   } else if (tab === 4) {
     const nb = nextBuilding(), need = nb ? Math.max(0, stepCost() - save.stars) : 0;
     body = `<p class="small">${L`Le stelle servono per costruire il regno. Qui le compri con le monete: la prima di oggi costa <b>${STAR_BASE}</b>, ogni altra <b>${STAR_STEP}</b> in più. Domani i prezzi ripartono. La classifica conta solo le stelle vinte nei livelli.`}</p>
@@ -498,6 +567,7 @@ function openShop(tab = 0) {
   showCard(`<h2>${L`Negozio`}</h2><p class="shcoins">${IC_C} <b>${save.coins}</b></p>${tabs}<div class="shbody">${body}</div>
     <div class="row"><button id="cClose" class="btn btn-play">${L`Chiudi`}</button></div>`, { cClose: () => { shopTab = -1; hideCard(); renderHome(); }, cPil: () => V.openPilot(() => openShop(2)) });
   document.querySelectorAll('.gtab[data-sh]').forEach((b) => { b.onclick = () => openShop(+b.dataset.sh); });
+  if (tab === 6) document.getElementById('gwSpin').onclick = spinGold;
   const pay = (cost) => { if (save.coins < cost) { toast(L`Servono ${cost} monete`, 1200); return false; } save.coins -= cost; persist(); sfx.coin(); return true; };   // suono breve: comprando di fila non si accavallano le fanfare
   document.querySelectorAll('[data-dk]').forEach((b) => { b.onclick = () => {
     const d = decoOf(b.dataset.dk); if (!d) return;
@@ -2633,6 +2703,11 @@ async function winLevel() {
   save.coins += coins;
   save.level = Math.max(save.level, n + 1);
   if (save.infResume && save.level > MAX_LEVEL) { save.level = Math.max(save.level, save.infResume); delete save.infResume; }   // finiti i mondi nuovi: si torna nel Giro infinito dal proprio record
+  let betRes = '';
+  if (save.bet && save.bet.n === n) {   // scommessa: 3 stelle e si incassa il doppio
+    const a = save.bet.a, ok = stars === 3; delete save.bet; if (ok) save.coins += a * 2;
+    betRes = `<div class="betres${ok ? ' ok' : ''}">🎲 ${ok ? L`Scommessa vinta: <b>+${a * 2} monete</b>` : L`Scommessa persa: servivano 3 stelle`}</div>`;
+  }
   if (first) MINI.miniOnWin(n);   // ogni 5 livelli nuovi: pausa con un minigioco
   persist();
   submitScore();
@@ -2658,7 +2733,7 @@ async function winLevel() {
     <div class="stars3 fill">${[1, 2, 3].map((k) => `<i class="ic ic-star slot" data-k="${k}"></i>`).join('')}</div>
     <p class="winsub">${stars === 3 ? L`Perfetto! Tre stelle piene.` : L`Con meno mosse usate prendi ${stars === 1 ? L`fino a 3` : L`la terza`} ${IC_S}`}</p>
     <p>${gainTxt}${gainTxt ? ' · ' : ''}<b>+${coins} ${IC_C}</b>${nb && gain ? L`<br>Con ${stepCost()} ${IC_S} costruisci un pezzo di <b>${nb.name}</b>.` : ''}</p>
-    ${giroChest}${first && !giroChest ? streakStrip() : ''}${chRes}
+    ${betRes + giroChest}${first && !giroChest ? streakStrip() : ''}${chRes}
     ${first ? '' : `<div class="cheer">${speakerHTML(who, line)}</div>`}
     ${sticker ? (V.stickerNeedsPopup(sticker) ? L`<p class="stkhint">📒 Hai trovato una figurina!</p>` : V.stickerInline(sticker)) : ''}
     <div class="row sharerow${n <= 5 ? ' hidden' : ''}"><button id="cShare" class="btn btn-share">📣 Condividi e sfida</button><button id="cVid" class="btn btn-share vid">🎬 Video TikTok</button></div>
@@ -2699,6 +2774,8 @@ async function loseLevel() {
   }
   G.over = true; AU.tense(false);
   clearRun();
+  // con le mosse finite le 3 stelle non sono più possibili: la scommessa è persa anche comprando +5 mosse
+  const lostBet = save.bet ? save.bet.a : 0; dropBet(); $('#gBet').textContent = '';
   V.chestTick(false);
   if (!G.exhibit && !G.duel && G.level && G.level.n <= MAX_LEVEL) { save.lost = save.lost || {}; save.lost[G.level.n] = (save.lost[G.level.n] || 0) + 1; persist(); }
   const leftN = G.goals.reduce((a, g) => a + goalLeft(g), 0), totN = G.goals.reduce((a, g) => a + g.n, 0);
@@ -2721,7 +2798,7 @@ async function loseLevel() {
   const lossHTML = lossList.length && !G.exhibit ? `<p class="losswarn">${L`Se molli perdi`} ${lossList.join(L` e `)}!</p>` : '';
   const left = G.goals.filter((g) => g.done < g.n).map((g) => `<span class="lmiss"><i style="background-image:${goalURI(g)}"></i>${goalLeft(g)}</span>`).join(' ');
   showCard(L`${near ? `<h2 class="red nearh">${L`Ti manca${leftN === 1 ? '' : L`no`} solo ${leftN}!`}</h2>` : ''}${speakerHTML('purcello', L`${near ? L`Eri a un passo!` : loseLine()}<br>Ti mancano: ${left}<br> ${free ? L`Dai, per stavolta ti regalo io <b>5 mosse</b>!` : ownMoves ? L`Usa una delle tue <b>+5 mosse</b>.` : price < 200 ? L`Per un soffio: <b>${G.time ? L`+20 secondi` : L`+5 mosse`}</b> a metà prezzo, solo <b>${price} ${IC_C}</b>!` : L`Con <b>${price} ${IC_C}</b> hai <b>${G.time ? L`20 secondi` : L`5 mosse`}</b> in più.`}`)}
-    ${lossHTML}<div class="row">
+    ${(lostBet ? `<div class="betres">🎲 ${L`Scommessa persa: -${lostBet} monete`}</div>` : '') + lossHTML}<div class="row">
       <button id="cQuit" class="btn btn-gray">Mollo</button>
       <button id="cMore" class="btn btn-play" ${canBuy ? '' : 'disabled style="filter:grayscale(1)"'}>${G.time ? L`+20 secondi` : L`+5 mosse`}${free ? ` <small>${L`gratis`}</small>` : ownMoves ? ` <small>(x${save.inv.moves})</small>` : ''}</button>
     </div>`, {
@@ -3162,6 +3239,8 @@ const HELP = {
   hint: { img: 'u_stella', t: L`Aiuto`, d: L`Ti mostra una mossa buona (cerchio arancio e manina) e ti ricorda come togliere gli ostacoli. È gratis.` },
   pre: { img: 'p_tanica', t: L`Aiuti di partenza`, d: L`Prima del livello puoi mettere in griglia una Moto, una Tanica o una Grappa (con le monete o gratis se li hai vinti). Se vinci più livelli di fila li ricevi in <b>regalo</b>.` },
   coins: { img: 'u_moneta', t: L`Monete`, d: L`Le guadagni vincendo (15 più 3 per ogni mossa avanzata; meno se rigiochi un livello) e col premio del giorno. Servono per gli aiuti: <b>Martello</b> 100, <b>Scudo</b> 150, aiuti di partenza (Moto 60, Tanica 90, Grappa 140) e <b>+5 mosse</b> quando perdi (200). Per costruire servono le stelle, non le monete.` },
+  gwheel: { img: 'o_forziere', t: L`Ruota d'oro`, d: L`Tocca le monete in alto e scegli <b>Ruota d'oro</b>: ogni giro costa ${GOLD_SPIN} monete e vinci aiuti, figurine, stelle, decorazioni o monete.` },
+  bet: { img: 'u_moneta', t: L`Scommessa sul livello`, d: L`Prima di un livello nuovo (dal ${BET_FROM}) puoi puntare monete: se prendi <b>3 stelle</b> raddoppi, se no le perdi. Si parte senza regali, aiuti e compagno. Al massimo ${BET_MAX} al giorno.` },
   // campo base
   build: { img: 'b_cantiere', t: L`Costruire`, d: L`Ogni edificio ha <b>3 pezzi</b> e ogni pezzo costa <b>da 2 a 4 stelle</b> (più vai avanti, più costa). Tocca <b>Costruisci</b> o il cantiere con la freccia. Finita una zona, se ne apre una nuova.` },
   zones: { img: 'map2_bg', t: L`Zone`, d: L`Prima <b>La Valle</b>, poi <b>Il Passo</b> sulla neve (dal livello 31) e <b>La Cava</b> (dal livello 61), ognuna con edifici, ostacoli e boss nuovi. Tocca il cartello in alto per vedere tutti i mondi, anche quelli ancora chiusi.` },
@@ -3181,7 +3260,7 @@ const GUIDE = [
   [L`Come si gioca`, ['swap', 'goals', 'stars', 'hint']],
   [L`Potenziamenti`, ['mH', 'bomb', 'drone', 'grappa', 'combo']],
   [L`Ostacoli`, ['mud', 'rock', 'crate', 'chain', 'ice', 'tape', 'sand', 'garland', 'web', 'multa', 'water', 'bill', 'potion', 'pumpkin', 'coffin', 'dune', 'spice', 'redmud', 'barrel', 'bottles', 'beer', 'snowblock', 'icecrate', 'slush', 'marble', 'cement', 'greymud', 'slime', 'gem', 'velox', 'gomme', 'drop', 'mug', 'time', 'boss']],
-  [L`Aiuti`, ['coins', 'hammer', 'shield', 'pre']],
+  [L`Aiuti`, ['coins', 'hammer', 'shield', 'pre', 'gwheel', 'bet']],
   [L`Campo Base`, ['build', 'zones', 'daily', 'weekly', 'levels', 'rank']],
   [L`Extra`, ['album', 'chest', 'weekend', 'share', 'gold', 'helper']],
 ];
@@ -3455,7 +3534,7 @@ function offerResume() {
   if (!R || !R.grid) return false;
   showCard(L`<h2>Partita in corso</h2>${speakerHTML('gabbah', L`Eri a metà del <b>livello ${R.n}</b> con <b>${R.moves} mosse</b> rimaste. Riprendiamo da lì?`)}
     <div class="row"><button id="cDrop" class="btn btn-gray">Lascia stare</button><button id="cRes" class="btn btn-play">Riprendi</button></div>`, {
-    cDrop: () => { clearRun(); save.streak = 0; persist(); hideCard(); setTimeout(checkDaily, 300); },
+    cDrop: () => { clearRun(); dropBet(); save.streak = 0; persist(); hideCard(); setTimeout(checkDaily, 300); },
     cRes: () => { hideCard(); resumeRun(); },
   });
   return true;
@@ -3468,6 +3547,8 @@ async function startLevel(n, extras = [], resume = null, challenge = false) {
   const lv = getLevel(n, lvZone(n));
   G.exhibit = (challenge && n > save.level) || !!G.daily;   // il livello del giorno non fa avanzare la mappa   // sfida di un amico su un livello non ancora sbloccato: si gioca ma non fa avanzare
   G.level = lv;
+  const onBet = !!save.bet && save.bet.n === n && !G.exhibit;
+  if (save.bet && !onBet) dropBet();   // livello con scommessa abbandonato
   const dSeed = challenge && save.challenge && save.challenge.n === n && save.challenge.seed ? save.challenge.seed : 0;
   G.seed = G.daily ? G.daily.seed : dSeed || (1 + Math.floor(Math.random() * 2147483000));
   G.board = new Board(lv, seededRng(G.seed));
@@ -3478,7 +3559,7 @@ async function startLevel(n, extras = [], resume = null, challenge = false) {
   G.ticketCleared = false; G.explainQ = new Set(); G.coached = new Set(); G.lastProg = 0; G.idleMoves = 0;
   G.over = false; G.busy = false; G.hammer = false; G.shield = false; G.sel = null; G.droneFix = null; G.helped = false; G.moveCount = 0; G.lastCall = false; G.lastBeat = 0; G.boughtMore = false; G.buys = 0;
   G.time = lv.time || 0; G.timeLeft = resume && resume.time != null ? resume.time : G.time;
-  G.buddyObj = resume ? (resume.buddy ? BUDDY[resume.buddy] : null) : challenge || G.daily ? null : curBuddy(); G.freeHammer = 0; G.buddySaved = !!(resume && resume.bsaved); G.sprinted = !!(resume && resume.sprint); G.nearSaid = false;
+  G.buddyObj = resume ? (resume.buddy ? BUDDY[resume.buddy] : null) : challenge || G.daily || onBet ? null : curBuddy(); G.freeHammer = 0; G.buddySaved = !!(resume && resume.bsaved); G.sprinted = !!(resume && resume.sprint); G.nearSaid = false;
   clearPreview(); clearHint();
   if (resume) {
     const b = G.board;
@@ -3500,6 +3581,7 @@ async function startLevel(n, extras = [], resume = null, challenge = false) {
   }
   $('#goals').innerHTML = '';
   $('#gLevel').textContent = n;
+  $('#gBet').textContent = onBet ? `🎲 ≥${betNeed(lv)}` : '';
   $('#game').classList.toggle('hardlv', !!lv.hard && !lv.superHard);
   $('#game').classList.toggle('superlv', !!lv.superHard);
   $('#bossbar').classList.toggle('hidden', !G.boss);
@@ -3535,6 +3617,7 @@ async function startLevel(n, extras = [], resume = null, challenge = false) {
   renderMoves();
   if (extras.length) placeStartPowers(extras);
   setTimeout(() => { if (G.level === lv && !G.busy) saveRun(); }, 100);
+  if (onBet && !resume) FX.banner(L`Scommessa: ${save.bet.a} monete`, lv.time ? L`avanza almeno ${betNeed(lv)} secondi` : L`avanza almeno ${betNeed(lv)} mosse`, '#ffd34d');
   if (resume) { FX.banner(L`Si riparte!`, L`Livello ${n}`, '#ffd34d'); return; }
   setTimeout(async () => {
     if (G.level !== lv || G.over) return;
@@ -3607,7 +3690,8 @@ async function openLevel(num) {
   const fails = save.fail && save.fail.n === n ? save.fail.c : 0;
   const help = fails >= 5 ? ['bomb', 'mH'] : fails >= 3 ? ['bomb'] : [];
   const helpHTML = help.length ? `<div class="failhelp">${speakerHTML('purcello', fails >= 5 ? L`Questo livello ti sta facendo dannare. Parti con una <b>Tanica</b> e una <b>Moto</b> gratis, offro io.` : L`Ci hai già provato ${fails} volte: ti regalo una <b>Tanica</b> in griglia per partire meglio.`)}</div>` : '';
-  const chosen = new Set();
+  const chosen = new Set(); let bet = 0;
+  const betTxt = (a) => (a ? L`Avanza almeno <b>${lv.time ? L`${betNeed(lv)} secondi` : L`${betNeed(lv)} mosse`}</b> e incassi <b>${a * 2}</b>, se no le perdi. Si parte senza regali, aiuti e compagno.` : L`Vinci con 3 stelle e raddoppi. Oggi te ne restano ${BET_MAX - betsToday()}.`);
   const preHTML = PRE.map((p) => {
     const gift = gifts.includes(p.id);
     const own = save.inv[p.id] || 0;
@@ -3616,13 +3700,16 @@ async function openLevel(num) {
       <b>${gift ? L`Regalo` : own ? L`Ne hai ${own}` : p.cost + ' ' + IC_C}</b></button>`;
   }).join('');
   const streak = save.streak || 0;
+  const betHTML = betOK(n) ? `<div class="betbox"><b>🎲 ${L`Scommetti sul livello`}</b><div class="betrow">${BETS.map((a) => `<button class="betb" data-bet="${a}"${a > save.coins ? ' disabled' : ''}>${a} ${IC_C}</button>`).join('')}</div>
+    <small id="betTxt">${betTxt(0)}</small></div>` : '';
   const bestHTML = n < save.level ? `<div class="bestrow">${[1, 2, 3].map((k) => `<i class="ic ic-star${k <= best ? '' : ' off'}"></i>`).join('')}<span>${best >= 3 ? L`già perfetto` : L`record: prova a fare meglio`}</span></div>` : '';
   showCard(L`${lv.hard ? `<div class="hardtag${lv.superHard ? ' sup' : ''}">${lv.superHard ? L`💀 SUPER DIFFICILE` : L`🔥 DIFFICILE`}</div>` : ''}<h2${lv.hard ? ` class="${lv.superHard ? 'purple' : 'red'}"` : ''}>${lv.boss ? L`Arriva la Forestale!` : L`Livello ${lv.n}`}</h2>${lv.hard ? `<p class="hardnote${lv.superHard ? ' sup' : ''}">${lv.superHard ? L`Poche mosse e tanta strada. Se lo vinci: <b>monete triple</b> e <b>+2 ${IC_S} bonus</b>.` : L`Meno mosse del solito. Se lo vinci: <b>monete doppie</b> e <b>+1 ${IC_S} bonus</b>.`}</p>` : ''}${bestHTML}${intro}
     ${newsHTML + helpHTML}<div class="goalrow">${goalsHTML}</div><p>Hai <b>${lv.moves} mosse</b>${lv.boss ? L`. Svuota la sua pazienza prima che ti riempia di sassi!` : ''}</p>
     <div class="prebox"><div class="prehead">${streak ? L`🔥 Serie di vittorie: <b>${streak}</b>` : L`Parti con un aiuto?`}<span>${streak ? L`regali già in griglia` : L`vinci di fila per averli gratis`}</span></div>
-    <div class="prerow">${preHTML}</div><div class="prehelp"><b>Moto</b> pulisce una riga · <b>Tanica</b> esplode intorno · <b>Grappa</b> via un colore</div></div>
+    <div class="prerow">${preHTML}</div><div class="prehelp"><b>Moto</b> pulisce una riga · <b>Tanica</b> esplode intorno · <b>Grappa</b> via un colore</div></div>${betHTML}
     <div class="row"><button id="cBack" class="btn btn-gray">Indietro</button><button id="cPlay" class="btn btn-play">Gioca!</button></div>`,
   { cBack: hideCard, cBuddy: () => openBuddyPicker(() => openLevel(n)), cPlay: () => {
+    if (bet) { news.forEach((k) => { save.seen[k] = 1; }); dropBet(); placeBet(n, bet); hideCard(); startLevel(lv.n); return; }
     let cost = 0;
     chosen.forEach((id) => { if (save.inv[id] > 0) save.inv[id]--; else cost += PRE.find((p) => p.id === id).cost; });
     save.coins -= cost; persist();
@@ -3630,9 +3717,15 @@ async function openLevel(num) {
     hideCard(); startLevel(lv.n, [...gifts, ...help, ...chosen]);
   } });
   const total = () => [...chosen].reduce((sum, id) => sum + (save.inv[id] > 0 ? 0 : PRE.find((p) => p.id === id).cost), 0);
+  document.querySelectorAll('.betb').forEach((b) => { b.onclick = () => {
+    sfx.click(); const a = +b.dataset.bet; bet = bet === a ? 0 : a;
+    chosen.clear(); document.querySelectorAll('.pre').forEach((x) => x.classList.remove('on'));
+    document.querySelectorAll('.betb').forEach((x) => x.classList.toggle('on', +x.dataset.bet === bet));
+    $('#card').classList.toggle('betting', !!bet); $('#betTxt').innerHTML = betTxt(bet);
+  }; });
   document.querySelectorAll('.pre:not(.gift)').forEach((btn) => {
     btn.onclick = () => {
-      const id = btn.dataset.id;
+      const id = btn.dataset.id; if (bet) return;   // con la scommessa si parte senza aiuti
       if (chosen.has(id)) chosen.delete(id);
       else if (save.inv[id] > 0 || total() + PRE.find((p) => p.id === id).cost <= save.coins) chosen.add(id);
       else { toast(L`Monete finite!`, 900); return; }
@@ -4047,14 +4140,14 @@ function confirmReset() {
   } });
 }
 $('#btnSettings').onclick = openSettings;
-{ const cp = $('#hCoins') && $('#hCoins').closest('.pill'); if (cp) { cp.classList.add('shoppill'); cp.classList.toggle('newshop', !save.seen.shop); cp.onclick = () => { if (!save.seen.shop) { save.seen.shop = 1; persist(); cp.classList.remove('newshop'); } openShop(nextBuilding() ? 4 : 0); }; } }
+{ const cp = $('#hCoins') && $('#hCoins').closest('.pill'); if (cp) { cp.classList.add('shoppill'); cp.classList.toggle('newshop', !save.seen.shop); cp.onclick = () => { if (!save.seen.shop) { save.seen.shop = 1; persist(); cp.classList.remove('newshop'); } openShop(nextBuilding() && save.stars < stepCost() ? 4 : save.coins >= GOLD_SPIN ? 6 : 0); }; } }
 $('#btnBack').onclick = () => {
   if (G.busy) return;
   showCard(L`<h2>Pausa</h2>${togglesHTML()}
     <div class="row"><button id="cG" class="btn btn-gray">? Guida</button></div>
     <div class="row"><button id="cL" class="btn btn-red">Esci dal livello</button><button id="cS" class="btn btn-play">Riprendi</button></div>
     <p class="small">Se esci adesso perdi questo giro e la serie di vittorie.</p>`,
-  { cS: hideCard, cG: () => openGuide(), cL: () => { hideCard(); G.over = true; save.streak = 0; clearRun(); goHome(true); } });
+  { cS: hideCard, cG: () => openGuide(), cL: () => { hideCard(); G.over = true; save.streak = 0; clearRun(); dropBet(); goHome(true); } });
   bindToggles();
 };
 $('#bossbar').onclick = () => { if (G.boss) goalInfo({ type: 'boss' }); };

@@ -1659,3 +1659,27 @@ details.sf-how summary{font-weight:800;cursor:pointer;text-align:center}
   .zonesign .zarr { flex: none; }
 }
 @media (max-width: 340px) { .topbar .brandlogo { height: 48px !important; } .topbar .title.brand { top: calc(56px + var(--sat)); } }
+
+/* Ruota d'oro e scommessa sul livello (v139) */
+.wheelbox.gold { width: 236px; height: 236px; margin: 18px auto 14px; }
+.wheelbox.gold .wheel { border-color: #ffd34d; box-shadow: 0 0 0 4px #b06a00, 0 8px 0 4px #3a1d00, 0 14px 24px rgba(0,0,0,.4); }
+.wheelbox.gold .wheel span b { top: 6px; flex-direction: column; gap: 0; }
+.wheelbox.gold .wheel span b em { font-style: normal; font-size: 24px; line-height: 30px; }
+.wheelbox.gold .wheel span b small { font-size: 13px; line-height: 1; min-height: 13px; }
+.gwspin { display: block; margin: 0 auto; }
+.gwspin:disabled { filter: grayscale(.8); }
+.gwres { min-height: 24px; margin: 8px 0 4px; font-size: 16px; }
+.gwres .btn { display: block; margin: 6px auto 0; font-size: 15px; }
+.gwodds { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 10px; font-size: 12px; text-align: left; background: #fff; border: 2px solid #eadfc8; border-radius: 12px; padding: 6px 10px; }
+.gwodds > b { grid-column: 1 / -1; font-size: 13px; }
+.gwodds span { display: flex; justify-content: space-between; gap: 6px; } .gwodds i { font-style: normal; font-weight: 900; color: #b06a00; }
+.betbox { background: #fff; border: 3px solid var(--ink); border-radius: 16px; padding: 6px 8px; margin: 2px 0 6px; font: 800 14px var(--fb); }
+.betbox small { display: block; font: 700 12px/1.25 var(--fb); color: #8a5a2e; }
+.betrow { display: flex; gap: 8px; margin: 4px 0; }
+.betb { flex: 1; font: 800 14px var(--fb); background: #f3e2bd; border: 3px solid var(--ink); border-radius: 12px; padding: 4px 2px; box-shadow: 0 3px 0 var(--ink); }
+.betb.on { background: #ffe27a; transform: translateY(2px); box-shadow: 0 1px 0 var(--ink), 0 0 12px #ffd34d; }
+.betb:disabled { opacity: .45; }
+#card.betting .prebox, #card.betting .buddy { opacity: .35; pointer-events: none; }
+.gbet:not(:empty) { margin-left: 6px; }
+.betres { margin: 6px auto; padding: 6px 12px; max-width: 330px; border-radius: 12px; font-weight: 800; background: #ffe1dc; border: 2px solid #c4261b; color: #8f1a12; }
+.betres.ok { background: #e6ffd9; border-color: #2a8a37; color: #1f6a2a; }

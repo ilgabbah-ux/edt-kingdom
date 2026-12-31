@@ -15,7 +15,7 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://ilgabbah-ux.github.io/edt-kingdom/img/og.jpg">
-<link rel="stylesheet" href="style.css?v=137">
+<link rel="stylesheet" href="style.css?v=139">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon2-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -72,7 +72,7 @@
   <section id="game" class="screen">
     <header class="gamebar">
       <div class="gbtns"><button id="btnBack" class="round" aria-label="Pausa">II</button><button class="round radiob" aria-label="Radio EDT">📻</button></div>
-      <div class="goalwrap"><div class="goals" id="goals"></div><div class="lvlLabel ribbon">Livello <b id="gLevel">1</b></div></div>
+      <div class="goalwrap"><div class="goals" id="goals"></div><div class="lvlLabel ribbon">Livello <b id="gLevel">1</b><span id="gBet" class="gbet"></span></div></div>
       <div class="moves"><small>MOSSE</small><b id="moves">0</b></div>
     </header>
     <div id="bossbar" class="bossbar hidden">
@@ -104,7 +104,7 @@
   </div>
   <div id="toast" class="toast"></div>
 </div>
-<script src="game.min.js?v=137"></script>
+<script src="game.min.js?v=139"></script>
 <script>
 /* Aggiornamento automatico: a ogni apertura e a ogni ritorno nell'app controlla se c'è una versione nuova;
    se c'è, ricarica il gioco appena il giocatore è nel menu (mai in mezzo a un livello). */

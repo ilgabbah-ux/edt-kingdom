@@ -238,8 +238,19 @@ let pendingStar = 0;      // stelle in volo verso il contatore
 let viewZone = null;      // zona che si sta guardando
 
 // mappa scorrevole: sopra l'immagine c'è una fascia in più (alta quanto l'intestazione), così si può scorrere e vedere anche gli edifici in alto
-const MAPG = { W: 400, H: 700, band: 0, Hc: 700 };
+const MAPG = { W: 400, H: 700, head: 0, band: 0, Hc: 700 };   // head = intestazione, band = fascia in più
 function bldTop(b) { return b.ix != null ? bldXY(b)[1] : (MAPG.band + (14 + b.y * 0.72) / 100 * MAPG.H) / MAPG.Hc * 100; }
+// punto più alto e più basso di un edificio sulla mappa, in pixel (con la barra 0/3 e, sul prossimo lavoro, la freccia)
+const ARROW_H = 46;
+function bldSpan(b, arrow) { const y = bldTop(b) / 100 * MAPG.Hc, h = MAPG.W * 0.155; return [y - h - 6 - (arrow ? ARROW_H : 0), y + h]; }
+// scorrimento giusto per non lasciare edifici sotto il logo e il cartello del mondo: il prossimo lavoro prima di tutto
+function mapTopFor(zone, nb) {
+  const sp = zone.buildings.map((b) => bldSpan(b));
+  let top = Math.min(MAPG.band, Math.min(...sp.map((x) => x[0])) - MAPG.head);
+  top = Math.max(top, Math.min(MAPG.band, Math.max(...sp.map((x) => x[1])) - MAPG.H + 26));   // 26 = quanto la mappa entra sotto il pannello
+  if (nb) top = Math.min(top, bldSpan(nb, true)[0] - MAPG.head);
+  return Math.max(0, Math.round(top));
+}
 function bldX(b) { return b.ix != null ? bldXY(b)[0] : b.x; }
 // edifici posizionati sulle radure dell'immagine (zona Marocco)
 function bldXY(b) {
@@ -423,7 +434,7 @@ function stopPlacing() { placing = null; document.getElementById('placeBar')?.re
 function placeAt(e, map) {
   if (viewZone && zoneLocked(viewZone)) { toast(L`Questo mondo è ancora chiuso`, 1200); return; }
   const r = map.getBoundingClientRect();
-  const x = Math.round((e.clientX - r.left) / r.width * 1000) / 10, y = Math.round((e.clientY - r.top) / r.height * 1000) / 10;
+  const x = Math.round((e.clientX - r.left) / r.width * 1000) / 10, ex = MAPG.band - MAPG.head, k = r.height / MAPG.Hc, y = Math.round((e.clientY - r.top - ex * k) / (r.height - ex * k) * 1000) / 10;   // senza il cielo in più, che cambia da mondo a mondo
   const zid = (viewZone || currentZone()).id, at = decoSt().at;
   (at[zid] || (at[zid] = [])).push({ k: placing, x, y });
   persist(); sfx.coin(); stopPlacing(); renderHome();
@@ -560,7 +571,10 @@ function renderHome(popId = null) {
   $('#home').appendChild(sign);
   { const W = box.clientWidth || 400, H = box.clientHeight || 700;
     const band = Math.max(0, Math.round((sign.querySelector('.zlock') || sign).getBoundingClientRect().bottom - box.getBoundingClientRect().top + 6));
-    Object.assign(MAPG, { W, H, band, Hc: H + band }); }
+    Object.assign(MAPG, { W, H, head: band, band, Hc: H + band });
+    // mondi con edifici vicinissimi al bordo alto (Marocco): un po' di cielo in più, così scorrendo escono del tutto dal cartello
+    const miss = Math.ceil(band - Math.min(...zone.buildings.map((b) => bldSpan(b, true)[0])));
+    if (miss > 0) Object.assign(MAPG, { band: band + miss, Hc: H + band + miss }); }
   const map = document.createElement('div');
   map.className = 'mapin'; map.style.height = MAPG.Hc + 'px';
   { const k = Math.max(MAPG.W / 1280, MAPG.H / 1280), ox = (MAPG.W - 1280 * k) / 2, oy = (MAPG.H - 1280 * k) / 2;
@@ -573,7 +587,7 @@ function renderHome(popId = null) {
     const info = decoOf(d.k); if (!info) return;
     const el = document.createElement('div');
     el.className = 'deco' + (info.guest ? ' guest' : '');
-    Object.assign(el.style, { left: d.x + '%', top: d.y + '%', width: (info.w || 14) + '%', backgroundImage: I(d.k), zIndex: Math.round(d.y), animationDelay: (i % 5) * -0.6 + 's' });
+    Object.assign(el.style, { left: d.x + '%', top: (MAPG.band - MAPG.head) + d.y / 100 * (MAPG.Hc - MAPG.band + MAPG.head) + 'px', width: (info.w || 14) + '%', backgroundImage: I(d.k), zIndex: Math.round(d.y), animationDelay: (i % 5) * -0.6 + 's' });
     el.onclick = (e) => { if (placing) return; e.stopPropagation(); openDeco(zone.id, i); };
     map.appendChild(el);
   });
@@ -609,14 +623,16 @@ function renderHome(popId = null) {
   if (nb && zoneOf(nb) === zone && save.stars >= stepCost()) {
     const a = document.createElement('div');
     a.className = 'arrow'; a.textContent = '▼';
-    a.style.left = bldX(nb) + '%'; a.style.top = (bldTop(nb) - 12) + '%';
+    a.style.left = bldX(nb) + '%'; a.style.top = bldSpan(nb)[0] + 'px';
     map.appendChild(a);
   }
   // la moto che gira sul sentiero (solo se c'è almeno un edificio costruito nella zona)
   // moto sul sentiero tolta: non seguiva bene la strada
-  // posizione di partenza: come prima (fascia nascosta), ma se il prossimo lavoro è in alto lo mostriamo
-  { let top = sameZone ? prevTop : MAPG.band;
-    if (!sameZone && nb && zoneOf(nb) === zone) { const y = bldTop(nb) / 100 * MAPG.Hc; if (y - top < MAPG.band + 30) top = Math.max(0, y - MAPG.band - 40); }
+  // posizione di partenza: nessun edificio sotto l'intestazione, e il prossimo lavoro sempre in vista
+  { const nz = nb && zoneOf(nb) === zone ? nb : null, moved = nz && box.dataset.nb !== nz.id;
+    let top = sameZone ? prevTop : mapTopFor(zone, nz);
+    if (sameZone && moved) top = Math.min(top, Math.max(0, bldSpan(nz, true)[0] - MAPG.head));   // nuovo cantiere: lo si vede subito
+    box.dataset.nb = nz ? nz.id : '';
     box.scrollTop = top; }
   requestAnimationFrame(() => { fitSide(); fitTags(box); });
   rankBadge();
@@ -829,7 +845,7 @@ async function tryBuild() {
   const map = $('#map .mapin') || $('#map');
   const M = () => $('#map .mapin') || $('#map');
   const el0 = map.querySelector(`.bld[data-id="${nb.id}"]`);
-  { const box = $('#map'), y = bldTop(nb) / 100 * MAPG.Hc; if (y - box.scrollTop < MAPG.band + 30 || y - box.scrollTop > MAPG.H) box.scrollTop = Math.max(0, y - MAPG.band - 60); }
+  { const box = $('#map'), [t, bt] = bldSpan(nb, true); if (t - box.scrollTop < MAPG.head || bt - box.scrollTop > MAPG.H - 26) box.scrollTop = Math.max(0, t - MAPG.head); }
   map.style.transformOrigin = `${bldX(nb)}% ${bldTop(nb)}%`;
   map.style.transform = 'scale(1.45)';
   $('#hStars').textContent = save.stars;

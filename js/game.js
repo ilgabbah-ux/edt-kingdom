@@ -286,6 +286,12 @@ function fitTags(map) {
     const dy = under({ top: r.top, bottom: r.bottom, left: r.left + dx, right: r.right + dx });
     if (dx || dy) t.style.transform = `translate(${Math.round(dx)}px, ${Math.round(dy)}px)`;
   });
+  // i tondi dei piloti non escono dal bordo destro
+  map.querySelectorAll('.bld .resident').forEach((t) => {
+    t.style.translate = '';
+    const b = t.parentElement.getBoundingClientRect(), over = b.left + t.offsetLeft + t.offsetWidth - maxX;
+    if (over > 0) t.style.translate = `${-Math.ceil(over)}px 0`;
+  });
   // etichette che dopo lo spostamento si accavallano: quella più in basso scende sotto l'altra
   const tags = [...map.querySelectorAll('.bld .tag')].map((t) => ({ t, r: t.getBoundingClientRect() })).sort((a, b) => a.r.top - b.r.top);
   for (let i = 0; i < tags.length; i++) for (let j = i + 1; j < tags.length; j++) {
@@ -304,8 +310,35 @@ function fitMap() {
   const b = Math.max(0, hb.offsetHeight - 26) + 'px';
   $('#home').style.setProperty('--hb', (hb.offsetHeight + 14) + 'px');
   if (map.style.bottom !== b) map.style.bottom = b;
+  fitSide();
 }
-window.addEventListener('resize', () => { fitMap(); fitPlay(); });
+// margini di notch e barre contati due volte: certi telefoni Android tengono già il gioco sotto le barre di sistema ma dichiarano lo stesso i margini
+function fitSafe() {
+  const st = document.documentElement.style;
+  st.removeProperty('--sat'); st.removeProperty('--sab');
+  if (!/Android/i.test(navigator.userAgent)) return;
+  const pr = document.createElement('i');
+  pr.style.cssText = 'position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)';
+  document.body.appendChild(pr);
+  const cs = getComputedStyle(pr), t = parseFloat(cs.paddingTop) || 0, b = parseFloat(cs.paddingBottom) || 0; pr.remove();
+  if (t > 0 && b > 0 && innerWidth < innerHeight && screen.height - innerHeight >= t + b - 3) { st.setProperty('--sat', '0px'); st.setProperty('--sab', '0px'); }
+}
+// il menu laterale sta sempre fra le stelle e "Prossimo lavoro": prima i tasti si stringono, poi Album e Sfida passano in "Altro"
+function fitSide() {
+  const sb = document.querySelector('#home .sidebtns'), hb = document.querySelector('#home .homebar');
+  if (!sb || !hb || !hb.offsetHeight) return;
+  const fold = ['btnAlbum', 'btnSfida'].map((id) => document.getElementById(id));
+  sb.classList.remove('tight'); fold.forEach((e) => e.classList.remove('fold'));
+  if (sb.classList.contains('shut')) return;
+  const room = hb.offsetTop + 10 - 7 - sb.offsetTop;   // 10 = margine interno del pannello, 7 = ombra e respiro
+  if (sb.offsetHeight <= room) return;
+  const size = () => { const n = [...sb.children].filter((e) => e.offsetWidth && !e.classList.contains('sidetog')).length; return Math.floor((room - 26 - n * 5) / n); };
+  sb.classList.add('tight');
+  for (const e of fold) { if (size() >= 42) break; e.classList.add('fold'); }
+  sb.style.setProperty('--sb', Math.max(36, Math.min(58, size())) + 'px');
+}
+fitSafe();
+window.addEventListener('resize', () => { fitSafe(); fitMap(); fitPlay(); });
 // ---------------- edifici dorati e negozio ----------------
 // (giorno di oggi: dayKey, definita più sotto)
 const GOLD_COST = 600;
@@ -502,7 +535,7 @@ function openShop(tab = 0) {
   }; });
 }
 function renderHome(popId = null) {
-  fitMap(); setTimeout(sideUI, 0);
+  sideUI(); fitMap();
   renderWeekBadge(); renderDailyBadge();
   $('#albPct').textContent = `${V.albumCount()}/${V.albumTotal()}`;
   { const bd = $('#btnDiploma'); if (bd) bd.hidden = !(save.story.gustafine || save.story.hardendurofine || save.story.islandafine || save.story.lunafine || save.story.farwestfine || save.story.sagrafine || save.story.corsicafine || save.story.carnevalefine || save.story.festfine || save.story.sardfine || save.story.battlefine || save.story.frattfine || (save.story.dakarfine && !nextBuilding())); }
@@ -585,7 +618,7 @@ function renderHome(popId = null) {
   { let top = sameZone ? prevTop : MAPG.band;
     if (!sameZone && nb && zoneOf(nb) === zone) { const y = bldTop(nb) / 100 * MAPG.Hc; if (y - top < MAPG.band + 30) top = Math.max(0, y - MAPG.band - 40); }
     box.scrollTop = top; }
-  requestAnimationFrame(() => fitTags(box));
+  requestAnimationFrame(() => { fitSide(); fitTags(box); });
   rankBadge();
   // "Raccogli tutto" quando ci sono almeno 2 regali pronti
   { let ga = document.getElementById('giftAll'); const gr = giftsReady().length;
@@ -3707,6 +3740,8 @@ $('#btnMore').onclick = () => {
   sfx.click();
   const items = [['btnMiniHub', '🎮', L`Minigiochi`, L`la tappa ogni 5 livelli, la classifica e l'allenamento`], ['btnDiploma', '🎓', L`Attestato`, L`il tuo diploma EDT da condividere`], ['btnShareGame', '📣', L`Condividi il gioco`, L`manda il link agli amici`], ['btnInstall', '📲', L`Metti il gioco nella Home`, L`si apre come un'app`], ['btnGuide', '❓', L`Guida`, L`come si gioca, ostacoli e aiuti`]]
     .filter(([id]) => $('#' + id) && !$('#' + id).hidden);
+  if ($('#btnSfida').classList.contains('fold')) items.unshift(['btnSfida', '🥊', L`Sfida`, L`Sfida un amico`]);
+  if ($('#btnAlbum').classList.contains('fold')) items.unshift(['btnAlbum', '📒', L`Album`, `${V.albumCount()}/${V.albumTotal()}`]);
   showCard(L`<h2>Altro</h2><div class="morelist">${items.map(([id, ic, t, sub]) => `<button class="moreit" data-go="${id}"><span>${ic}</span><b>${t}<small>${sub}</small></b></button>`).join('')}</div><div class="row"><button id="cOk" class="btn btn-gray">${L`Chiudi`}</button></div>`, { cOk: hideCard });
   document.querySelectorAll('.moreit').forEach((b) => { b.onclick = () => { hideCard(); setTimeout(() => $('#' + b.dataset.go).onclick(), 120); }; });
 };
@@ -3794,7 +3829,7 @@ function sideUI() {
   const t = $('#btnSide'); t.querySelector('span').textContent = save.sideShut ? '»' : '«';
   t.classList.toggle('dot', !!save.sideShut && !!sb.querySelector('.sidebtn.ready:not([hidden])'));
 }
-$('#btnSide').onclick = () => { sfx.click(); save.sideShut = !save.sideShut; persist(); sideUI(); const m = $('#map'); if (m) fitTags(m); };
+$('#btnSide').onclick = () => { sfx.click(); save.sideShut = !save.sideShut; persist(); sideUI(); fitSide(); const m = $('#map'); if (m) fitTags(m); };
 sideUI();
 $('#btnEvent').onclick = () => { if (G.building || pendingStar) return; sfx.click(); V.openEvent(); };
 $('#btnAlbum').onclick = () => { if (G.building || pendingStar) return; sfx.click(); V.openAlbum(V.zonePage()); };
